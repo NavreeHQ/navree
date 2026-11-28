@@ -177,6 +177,8 @@ pub fn agra_theme() -> Theme {
 | `stat_value` | A stat's figure | 24 px, 600, line 1.2 |
 | `table_head` | A table's column headings | 13 px, 500; 14 px in a data table |
 | `sidebar_user` | The signed-in person's name in the sidebar | 14 px, 500 |
+| `item_title` | The title of an `Item`, a row or a card to choose | the text around it, weight 500 |
+| `item_description` | The description of an `Item` under its title | 13 px |
 | `page_title_mono` | A page's title drawn in the mono face (`AppPage::title_face(Face::Mono)`) | the page title's size, weight, line height and tracking |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
