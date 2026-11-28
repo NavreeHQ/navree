@@ -495,6 +495,15 @@ every `@navree/*` package carries the same version.
   bytes gzip; the segmented group's and the foot card's are in the sheets only a page that draws
   them loads. The short form lists a theme's roles by key, as it did, so one written before reads
   back as it did.
+- A theme can set the text of a plain timeline and of a fact card. `TypeScale` gains
+  `timeline_time` (an event's time, 12 px in the mono face), `timeline_title` (weight 600),
+  `timeline_detail` (13 px), `fact_label` (11 px, 600, in capitals), `fact_value` (18 px, 600)
+  and `fact_detail` (13 px), and `Sizes::timeline_time_width` is the width of the plain
+  timeline's column of times (72 px). The first group of the short form's type scale has no key
+  left, so these steps are written in a second group, `u`, whose keys start again at `a`; a
+  theme that sets none of them is written as before. The plain look's rules are in the looks
+  sheet, read only by a timeline drawn plain, and the fact card's three rules in the core sheet
+  read each step with today's value behind it, which grows the sheet by 67 bytes gzip.
 
 ### Fixed
 
