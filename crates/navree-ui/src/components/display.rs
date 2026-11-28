@@ -2197,6 +2197,35 @@ impl Text {
         self
     }
 
+    /// Draws it in the mono face with nothing behind it, at the size and in the colour of the
+    /// text around it: an id, a code or an amount in a sentence, in a table cell or in a
+    /// card's line. [`Text::code`] is the chip with a ground and a corner of its own, for
+    /// code set in prose; this is the plain figure. It works on [`muted`](Self::muted),
+    /// [`inline`](Self::inline) and [`tone`](Self::tone)d text, and with
+    /// [`strong`](Self::strong). It links the looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Text, render};
+    ///
+    /// let id = Text::new("lease_01HZ").inline().mono();
+    /// assert_eq!(
+    ///     render(&id.into()),
+    ///     r#"<span data-slot="text" data-mono>lease_01HZ</span>"#
+    /// );
+    /// ```
+    pub fn mono(mut self) -> Self {
+        self.el = self.el.flag("data-mono", true).uses(Uses::LOOKS);
+        self
+    }
+
+    /// Draws it in the medium weight, 500, in the colour it already has: a figure or a name that
+    /// leads a line, as a table's [`strong`](crate::table::Column::strong) column is. It links
+    /// the looks sheet.
+    pub fn strong(mut self) -> Self {
+        self.el = self.el.flag("data-strong", true).uses(Uses::LOOKS);
+        self
+    }
+
     /// Colours the words by what they mean: a balance at its limit in [`Tone::Danger`], a
     /// paid one in [`Tone::Success`]. It is the `data-tone` a [`Badge`] reads, drawn as the
     /// colour of the text and nothing else: no pill, no tint. It works on [`muted`](Self::muted)
