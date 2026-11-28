@@ -2882,6 +2882,7 @@
         "TopbarSizes",
         "PageSizes",
         "CardSizes",
+        "TableSizes",
         "Elevation",
         "Roles",
         "Inverse",
@@ -7413,7 +7414,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "parts-8767f05ae143.js"
+        "parts-4b0a47100b91.js"
       ],
       "captions": [],
       "slots": [
@@ -7468,7 +7469,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "parts-8767f05ae143.js"
+        "parts-4b0a47100b91.js"
       ],
       "captions": [],
       "slots": [
@@ -8289,7 +8290,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "parts-8767f05ae143.js"
+        "parts-4b0a47100b91.js"
       ],
       "captions": [],
       "slots": [
@@ -8344,7 +8345,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "parts-8767f05ae143.js"
+        "parts-4b0a47100b91.js"
       ],
       "captions": [],
       "slots": [
@@ -48423,7 +48424,7 @@
       "width": 820,
       "fit": true,
       "scripts": [
-        "count-up-e3e9aed1a65f.js"
+        "count-up-d6aacedb484c.js"
       ],
       "captions": [],
       "slots": [
@@ -51664,7 +51665,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "count-up-e3e9aed1a65f.js"
+        "count-up-d6aacedb484c.js"
       ],
       "captions": [],
       "slots": [
@@ -53813,7 +53814,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "count-up-e3e9aed1a65f.js"
+        "count-up-d6aacedb484c.js"
       ],
       "captions": [],
       "slots": [
@@ -54005,7 +54006,7 @@
       "fit": true,
       "scripts": [
         "charts-55462f9f9efa.js",
-        "count-up-e3e9aed1a65f.js"
+        "count-up-d6aacedb484c.js"
       ],
       "captions": [],
       "slots": [
@@ -54410,7 +54411,7 @@
       "fit": true,
       "scripts": [
         "charts-55462f9f9efa.js",
-        "count-up-e3e9aed1a65f.js"
+        "count-up-d6aacedb484c.js"
       ],
       "captions": [],
       "slots": [
