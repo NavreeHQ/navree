@@ -392,6 +392,22 @@ every `@navree/*` package carries the same version.
   of the shell honoured it. The shell is now applied to the path and the query, as the `AppShell`
   extractor does.
 
+### Security
+
+- The redactor no longer masks a name that only identifies or dates a secret. A name was a secret
+  when it contained a fragment (`token`, `api_key`, `password`, `secret`), so `api_key_id`,
+  `token_expires_at`, `password_changed_at`, `secret_rotated_at` and `token_count` were written
+  as `[redacted]` in logs, Logbook, Lighthouse and the audit trail, and an audit entry could not
+  say which key did something. A name whose last word is `id`, `ids`, `at`, `count`, `kind`,
+  `type` or `name`, after a fragment, is now shown. Everything else stays masked, by test:
+  `password_hash`, `api_key`, `x-api-key`, `api_key_value`, `client_secret`, `secret_key_base`,
+  `session_token` and `authorization`, and a name whose last word is the fragment itself. So does
+  a name whose last word is `id` or `ids` and whose word before it is `secret` (`secret_id`,
+  `client_secret_id`): it may be the credential itself, as in HashiCorp Vault's AppRole sign-in,
+  and an ambiguous name stays masked. A path marked secret (`with_secret_paths`) stays secret
+  whatever its name. This changes what a log or an audit entry shows by default: an app that needs
+  a name the rule frees masked marks its path with `with_secret_paths`.
+
 ## [1.7.0] - 2026-11-27
 
 ### Upgrading

@@ -167,7 +167,9 @@ Inject `Arc<navree::config::Config>`: `config.get_string("app.url")`,
 of the list the whole framework shares (also the logger, Logbook, Lighthouse,
 Fleet and the audit trail: `password`, `passwd`, `pwd`, `passphrase`,
 `secret`, `token`, `authorization`, `cookie`, `credential`, `dsn`, `api_key`,
-`apikey`, `private_key` and `connection_string`) or `key`, URL passwords and
+`apikey`, `private_key` and `connection_string`; a name that ends in `id`, `at`,
+`count`, `kind`, `type` or `name` after one, such as `api_key_id`, only names or
+dates a secret and is not masked) or `key`, URL passwords and
 secret-looking URL parameters (`?token=`): give secrets secret-looking names.
 
 ## Custom sources and environments
