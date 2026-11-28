@@ -486,7 +486,9 @@ round a ring. All of it follows light and dark.
 `.stagger(ms)` between marks and `.speed(Speed::Slow)`. It is off by default
 and always off for a reader who asks for less motion. `CountUp::new(value,
 text)` counts a figure up to its value; the text is what a reader without
-motion and a screen reader get.
+motion and a screen reader get. `.per_second(rate).places(n)` counts it on
+from the written value at a steady rate instead (an amount that ticks); it
+stands still under reduced motion and with no script.
 
 **Axes and marks** on `Chart::line`, `area` and `bar`:
 

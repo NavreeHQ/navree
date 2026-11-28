@@ -574,6 +574,14 @@ every `@navree/*` package carries the same version.
   not ask for it is the markup it was. The stages of something in time, each a bar that starts
   where the last ended on one axis, are a `Waterfall` of seconds with a suffix, which the docs now
   show and a test holds; stages that overlap are not drawn.
+- `CountUp::per_second` makes a figure count on at a steady rate from the value the page was
+  written with, where it counted up to it: an amount that ticks, or a count of what has been
+  served, as a `Stat`'s figure or on its own. `places` says how many decimals it shows as it counts
+  (`$4,820.00` is written as the value 4820, so the value cannot say). It shows the written value
+  plus the time that has passed at the rate, with its sign and its digits grouped as its locale
+  groups them, while the page is open and the figure is in view; a reader who asks for less motion,
+  or has no script, sees the value as written and it stands still. The count-up module grows by
+  84 bytes gzip (831 of its 1,024), and a figure with no rate is the markup it was.
 
 ### Fixed
 

@@ -222,6 +222,8 @@ pub struct CountUp {
     text: String,
     locale: Option<String>,
     motion: Motion,
+    rate: Option<f64>,
+    places: Option<u8>,
 }
 
 impl CountUp {
@@ -233,7 +235,37 @@ impl CountUp {
             text: text.into(),
             locale: None,
             motion: Motion::new().delay(200),
+            rate: None,
+            places: None,
         }
+    }
+
+    /// Counts on at `rate` per second from the value, which the page writes as it was when the
+    /// server drew it, instead of counting up to it: an amount that ticks, a counter of what
+    /// has been served. It shows the value plus the time that has passed at the rate, as long as
+    /// the page is open; a reader who asks for less motion, or has no script, sees the value as
+    /// written and it stands still. A rate that is zero or not a number, or a value that isn't
+    /// one, is no tick. [`places`](Self::places) says how many decimals it shows as it counts.
+    ///
+    /// ```
+    /// use navree_ui::charts::CountUp;
+    ///
+    /// let credits = CountUp::new(4820, "$4,820.00").per_second(0.0123).places(2);
+    /// let html = navree_ui::render(&credits.into());
+    /// assert!(html.contains(r#"data-rate="0.0123""#) && html.contains(r#"data-places="2""#));
+    /// assert!(html.contains(">$4,820.00<"));
+    /// ```
+    pub fn per_second(mut self, rate: f64) -> Self {
+        self.rate = (rate.is_finite() && rate != 0.0).then_some(rate);
+        self
+    }
+
+    /// How many decimals it shows while it counts on (0 to 6): the ones the value was written
+    /// with, which the value itself cannot say (`4820` for `$4,820.00`). Without it, the ones the
+    /// value has.
+    pub fn places(mut self, places: u8) -> Self {
+        self.places = Some(places.min(6));
+        self
     }
 
     /// The language the digits are grouped by while counting (`en-IN`, `de`): the
@@ -263,9 +295,18 @@ impl CountUp {
                 // The value with at most three decimals, as many as the module counts with.
                 let mut out = String::new();
                 super::num(&mut out, to, 3);
+                let mut rate = String::new();
+                if let Some(per_second) = self.rate {
+                    super::num(&mut rate, per_second, 6);
+                }
                 self.motion
                     .apply(span, Effect::Fade, 0)
                     .attr("data-to", out)
+                    .attr_opt("data-rate", self.rate.map(|_| rate))
+                    .attr_opt(
+                        "data-places",
+                        self.rate.and(self.places).map(|p| p.to_string()),
+                    )
                     .attr_opt("data-locale", self.locale)
                     .uses(Uses::COUNT_UP)
                     .child(self.text)

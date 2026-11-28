@@ -250,6 +250,20 @@ fn bell() -> Node {
         .into()
 }
 
+/// An amount that ticks two dollars a second, on its own and as a stat's figure.
+fn tickers() -> Grid {
+    let ticking = || {
+        charts::CountUp::new(4820, "$4,820.00")
+            .locale("en-US")
+            .per_second(2.0)
+            .places(2)
+    };
+    Grid::cols(2).gap(4).children((
+        held("tick", Text::new(ticking()).inline()),
+        held("tick-stat", Stat::new("Account balance", ticking())),
+    ))
+}
+
 /// A fleet's capacity as a waffle, and a release's stages as a waterfall of seconds.
 fn charts() -> Grid {
     let row = |name: &'static str, free: usize| {
@@ -395,6 +409,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("bell", "The notification bell's panel", bells()),
             section("stepper", "A number as a stepper", steppers()),
             section("charts", "A waffle and a release's stages", charts()),
+            section("tick", "A figure that counts on", tickers()),
         )))
 }
 
