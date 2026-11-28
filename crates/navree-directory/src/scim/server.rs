@@ -254,7 +254,7 @@ impl Server {
 
     pub(crate) async fn create_user(&self, body: &Value) -> Result<(Uuid, Value), ScimError> {
         let stored = stored_resource(body)?;
-        let row = self.write_user(None, stored).await?;
+        let row = Box::pin(self.write_user(None, stored)).await?;
         let id = row.id;
         Ok((
             id,
@@ -267,7 +267,7 @@ impl Server {
     pub(crate) async fn replace_user(&self, id: &str, body: &Value) -> Result<Value, ScimError> {
         let existing = self.user_row(id).await?;
         let stored = stored_resource(body)?;
-        let row = self.write_user(Some(existing), stored).await?;
+        let row = Box::pin(self.write_user(Some(existing), stored)).await?;
         Ok(self
             .render_users(&[row], &Projection::default())
             .await?
@@ -280,7 +280,7 @@ impl Server {
         let mut resource = Self::user_resource(&existing);
         patch::apply(&mut resource, &ops)?;
         let stored = stored_resource(&resource)?;
-        let row = self.write_user(Some(existing), stored).await?;
+        let row = Box::pin(self.write_user(Some(existing), stored)).await?;
         Ok(self
             .render_users(&[row], &Projection::default())
             .await?
@@ -603,7 +603,7 @@ impl Server {
     }
 
     pub(crate) async fn create_group(&self, body: &Value) -> Result<(Uuid, Value), ScimError> {
-        let row = self.write_group(None, body).await?;
+        let row = Box::pin(self.write_group(None, body)).await?;
         let id = row.id;
         Ok((
             id,
@@ -615,7 +615,7 @@ impl Server {
 
     pub(crate) async fn replace_group(&self, id: &str, body: &Value) -> Result<Value, ScimError> {
         let existing = self.group_row(id).await?;
-        let row = self.write_group(Some(existing), body).await?;
+        let row = Box::pin(self.write_group(Some(existing), body)).await?;
         Ok(self
             .render_groups(&[row], &Projection::default())
             .await?
@@ -639,7 +639,7 @@ impl Server {
             .collect();
         resource["members"] = Value::Array(members);
         patch::apply(&mut resource, &ops)?;
-        let row = self.write_group(Some(existing), &resource).await?;
+        let row = Box::pin(self.write_group(Some(existing), &resource)).await?;
         Ok(self.render_groups(&[row], projection).await?.remove(0))
     }
 
