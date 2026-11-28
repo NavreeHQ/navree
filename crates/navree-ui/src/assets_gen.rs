@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "1e6e719083b5";
+pub const BUILD: &str = "c2dc5fda2304";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-a6240825b94f.js";
@@ -98,7 +98,7 @@ pub const PHONE_URL: &str = "/_navree/ui/phone-e7a815361487.js";
 pub const PHONE_DATA_URL: &str = "/_navree/ui/phone-data-648e01c2d20f.json";
 
 /// The URL of `navree-ui.css`.
-pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-8406889a9efd.css";
+pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-09b8071ba3bd.css";
 
 /// The URL of `speculation.json`.
 pub const SPECULATION_URL: &str = "/_navree/ui/speculation-8769afc1b5fc.json";
@@ -167,7 +167,7 @@ pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 pub const MARKETING_URL: &str = "/_navree/ui/marketing-7c33e837cc3f.css";
 
 /// The URL of `table-styles.css`.
-pub const TABLE_STYLES_URL: &str = "/_navree/ui/table-styles-60d285eaf631.css";
+pub const TABLE_STYLES_URL: &str = "/_navree/ui/table-styles-2681f559c71d.css";
 
 /// The URL of `select-styles.css`.
 pub const SELECT_STYLES_URL: &str = "/_navree/ui/select-styles-fc80817ad790.css";
@@ -201,7 +201,7 @@ pub const DATES_STYLES_URL: &str = "/_navree/ui/dates-styles-bf5355979336.css";
 pub const TIME_STYLES_URL: &str = "/_navree/ui/time-styles-b370f469d323.css";
 
 /// The URL of `looks.css`.
-pub const LOOKS_URL: &str = "/_navree/ui/looks-7accc0a98757.css";
+pub const LOOKS_URL: &str = "/_navree/ui/looks-f59f04989f2d.css";
 
 /// The URL of `shell-parts.css`.
 pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-4c873f4ff6c3.css";
@@ -492,7 +492,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "navree-ui",
         ext: "css",
-        hash: "8406889a9efd",
+        hash: "09b8071ba3bd",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/navree-ui.css"),
         gzip: Some(include_bytes!("../dist/navree-ui.css.gz")),
@@ -699,7 +699,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "table-styles",
         ext: "css",
-        hash: "60d285eaf631",
+        hash: "2681f559c71d",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/table-styles.css"),
         gzip: Some(include_bytes!("../dist/table-styles.css.gz")),
@@ -799,7 +799,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "looks",
         ext: "css",
-        hash: "7accc0a98757",
+        hash: "f59f04989f2d",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/looks.css"),
         gzip: Some(include_bytes!("../dist/looks.css.gz")),

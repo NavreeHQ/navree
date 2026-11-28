@@ -299,6 +299,24 @@
         "doc": "Replaces the icon."
       },
       {
+        "name": "without_icon",
+        "generics": "",
+        "args": "",
+        "doc": "Draws no icon: the words start at the alert's edge. Its tone still says what the alert means in the colours it takes, and in its role. It links the looks sheet."
+      },
+      {
+        "name": "tinted",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the surface and the border as a tint of the tone, and the words in the tone toward the text colour: the pair a tone's `Badge` draws, checked for contrast in light and dark by every theme. A neutral alert is tinted grey. It links the looks sheet."
+      },
+      {
+        "name": "inline",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the title and the description on one line, as far as they fit, and the actions at the end of it. When the line is too long they wrap, the description under the title. It links the looks sheet."
+      },
+      {
         "name": "dismissible",
         "generics": "",
         "args": "id: impl Into<String>, label: impl Into<String>",
@@ -368,6 +386,11 @@
         "name": "Neutral",
         "doc": "Plain information.",
         "default": true
+      },
+      {
+        "name": "Info",
+        "doc": "Information in the info colour: a note about how something works, a tip. It links the looks sheet.",
+        "default": false
       },
       {
         "name": "Success",
@@ -5642,6 +5665,24 @@
         "generics": "",
         "args": "",
         "doc": "Draws the column headings in the muted text colour (`fg-2`), as a plain `Table` draws its own. Their size, weight, line height, tracking and face are the theme's `table_head` text style either way."
+      },
+      {
+        "name": "on_card",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the body's cells on the card's surface (`Roles::card`) in place of the page's, for a table that stands in a `Card` or on a theme whose cards are not the page's colour. The headings keep the page's, and a hovered, current or selected row keeps its own."
+      },
+      {
+        "name": "without_toolbar",
+        "generics": "",
+        "args": "",
+        "doc": "Draws no toolbar: no search box, filters, saved views, export, columns picker, density switch, refresh button or \"Live\" mark, for a table that has nothing to put there but the last. The form the headings' filters and the page size submit to is still written, with the table's state in it, and a table that updates live still does."
+      },
+      {
+        "name": "without_footer_on_one_page",
+        "generics": "",
+        "args": "",
+        "doc": "Draws no footer when every row fits on the one page: no count, no page size and no page links. A table of several pages keeps its footer."
       },
       {
         "name": "detail",
@@ -18711,6 +18752,12 @@
         "doc": "The side of an avatar of the default size, from 16 to 64 px. Without it: 32 px. The smaller and larger avatars keep their own sizes."
       },
       {
+        "name": "tables",
+        "generics": "",
+        "args": "tables: TableSizes",
+        "doc": "A data table's sizes, in place of any set before."
+      },
+      {
         "name": "sidebar",
         "generics": "",
         "args": "sidebar: SidebarSizes",
@@ -21308,6 +21355,18 @@
         "generics": "",
         "args": "",
         "doc": "Writes it inline: `<span>`."
+      },
+      {
+        "name": "mono",
+        "generics": "",
+        "args": "",
+        "doc": "Draws it in the mono face with nothing behind it, at the size and in the colour of the text around it: an id, a code or an amount in a sentence, in a table cell or in a card's line. `Text::code` is the chip with a ground and a corner of its own, for code set in prose; this is the plain figure. It works on `muted`, `inline` and `tone`d text, and with `strong`. It links the looks sheet."
+      },
+      {
+        "name": "strong",
+        "generics": "",
+        "args": "",
+        "doc": "Draws it in the medium weight, 500, in the colour it already has: a figure or a name that leads a line, as a table's `strong` column is. It links the looks sheet."
       },
       {
         "name": "tone",
