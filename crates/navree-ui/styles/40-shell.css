@@ -18,17 +18,18 @@
 [data-slot=sidebar-brand-context],[data-slot=sidebar-user-email]{overflow:hidden;color:var(--shell-muted,var(--fg-3));font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 [data-slot=sidebar-content]{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:thin}
 [data-slot=sidebar-group]{padding:calc(var(--sidebar-gap,.5rem)/2) var(--sidebar-pad-x,.5rem)}
-[data-slot=sidebar-group-label]{display:flex;align-items:center;height:2rem;padding:0 .5rem;color:var(--shell-muted,var(--fg-3));font-size:12px;white-space:nowrap}
+[data-slot=sidebar-group-label]{display:flex;align-items:center;height:var(--sidebar-label-h,2rem);padding:0 var(--sidebar-item-px,.5rem) var(--sidebar-label-pb,0);color:var(--shell-muted,var(--fg-3));font-size:var(--text-sidebar-label-size,12px);font-weight:var(--text-sidebar-label-weight);line-height:var(--text-sidebar-label-line);letter-spacing:var(--text-sidebar-label-tracking);font-family:var(--text-sidebar-label-face);white-space:nowrap}
 [data-slot=sidebar-menu]{display:flex;flex-direction:column;gap:.125rem}
-[data-slot=sidebar-item],[data-slot=sidebar-sub-item]{display:flex;align-items:center;gap:.5rem;height:var(--sidebar-item-h,2rem);padding:0 .5rem;border-radius:var(--radius-nav,var(--radius));color:var(--fg-2);text-decoration:none;white-space:nowrap;
+[data-slot=sidebar-item],[data-slot=sidebar-sub-item]{display:flex;align-items:center;gap:var(--sidebar-item-gap,.5rem);height:var(--sidebar-item-h,2rem);padding:0 var(--sidebar-item-px,.5rem);border-radius:var(--radius-nav,var(--radius));color:var(--nav-fg,var(--fg-2));text-decoration:none;white-space:nowrap;
   &:hover{background:var(--ink-2);color:var(--fg)}
   &[aria-current=page]{background:var(--ink-3);color:var(--fg);font-weight:500;box-shadow:var(--shadow-raised)}
 }
+:is([data-slot=sidebar-item],[data-slot=sidebar-sub-item])[aria-current=page]{color:var(--nav-fg-current,var(--fg))}
 [data-slot=sidebar-label]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-slot=sidebar-count]{color:var(--shell-muted,var(--fg-3));font:400 12px var(--font-mono)}
 [data-slot=sidebar-sub]{display:flex;flex-direction:column;gap:.125rem;margin:.125rem 0 0 1rem;padding-inline-start:.5rem;border-inline-start:1px solid var(--line)}
 [data-slot=sidebar-footer]{padding:calc(var(--sidebar-gap,1rem)/2) var(--sidebar-pad-x,.5rem) var(--sidebar-pad-y,.5rem)}
-[data-slot=sidebar-user]{display:flex;align-items:center;gap:.5rem;width:100%;padding:.25rem;border:0;border-radius:var(--radius-nav,var(--radius));background:transparent;cursor:pointer;&:hover{background:var(--ink-2)}& > [data-slot=icon]{color:var(--shell-muted,var(--fg-3))}}
+[data-slot=sidebar-user]{display:flex;align-items:center;gap:var(--sidebar-user-gap,.5rem);width:100%;height:var(--sidebar-user-h,auto);padding:.25rem var(--sidebar-user-px,.25rem);border:0;border-radius:var(--radius-nav,var(--radius));background:transparent;cursor:pointer;&:hover{background:var(--ink-2)}& > [data-slot=icon]{color:var(--shell-muted,var(--fg-3))}}
 [data-slot=sidebar-inset]{display:flex;flex:1;flex-direction:column;min-width:0}
 [data-slot=sidebar-overlay]{display:none}
 [data-slot=topbar]{position:sticky;top:0;z-index:10;display:flex;flex:none;align-items:center;gap:.5rem;height:var(--topbar-h);padding:0 var(--topbar-px,.75rem);border-bottom:1px solid var(--line);background:var(--ink-0)}
@@ -73,7 +74,7 @@
 }
 [data-slot=topnav-sub]{display:flex;flex-direction:column;gap:.125rem;min-width:12rem;& [aria-current=page]{background:var(--ink-3);color:var(--fg)}& [data-nested] [data-slot=menu-link]{padding-inline-start:2.125rem}}
 [data-slot=popover-content]:has([data-slot=topnav-sub]){padding:.25rem}
-[data-slot=topbar-user] [data-slot=sidebar-user]{width:auto;padding:.125rem;& [data-slot=sidebar-user-text],& > [data-slot=icon]{display:none}}
+[data-slot=topbar-user] [data-slot=sidebar-user]{width:auto;height:auto;padding:.125rem;& [data-slot=sidebar-user-text],& > [data-slot=icon]{display:none}}
 @media (min-width:768px){
   [data-layout=header]{
     & > [data-slot=sidebar],& [data-ui-sidebar-trigger]{display:none}

@@ -57,7 +57,7 @@ impl Corner {
 }
 
 /// How many kinds of part take a corner of their own.
-const PARTS: usize = 9;
+const PARTS: usize = 10;
 
 /// The corners of each kind of part. A part you don't set keeps the theme's
 /// [`Radius`](super::Radius): its control corner for controls and rows, its surface corner
@@ -134,6 +134,12 @@ impl Corners {
     /// Popovers, hover cards, menus, the select's list, dialogs and drawers.
     pub const fn overlay(self, corner: Corner) -> Self {
         self.with(8, corner)
+    }
+
+    /// A card in the sidebar's foot slot ([`Shell::footer_slot`](crate::Shell::footer_slot)).
+    /// Without it, the cards' corner.
+    pub const fn sidebar_card(self, corner: Corner) -> Self {
+        self.with(9, corner)
     }
 
     /// Whether no part has a corner of its own.
@@ -287,7 +293,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 22;
+const STEPS: usize = 24;
 
 /// The type scale: a [`TextStyle`] for each kind of text the toolkit draws that a design sets
 /// apart. A kind you don't set keeps the toolkit's. Sizes are pixels, so text keeps its size
@@ -441,6 +447,17 @@ impl TypeScale {
         self.with(21, style)
     }
 
+    /// The label over a group of the sidebar's links. Without it: 12 px.
+    pub const fn sidebar_label(self, style: TextStyle) -> Self {
+        self.with(22, style)
+    }
+
+    /// The labels of a [segmented button group](crate::ButtonGroup::segmented). Without it: the
+    /// button's own text.
+    pub const fn segment(self, style: TextStyle) -> Self {
+        self.with(23, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -473,6 +490,8 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-stat-hero", 'u', "stat_hero"),
     ("text-small", 'v', "small"),
     ("text-caption", 'w', "caption"),
+    ("text-sidebar-label", 'x', "sidebar_label"),
+    ("text-segment", 'y', "segment"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
@@ -610,12 +629,12 @@ impl FieldSizes {
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct SidebarSizes([Option<i32>; 5]);
+pub struct SidebarSizes([Option<i32>; 5], [Option<i32>; 8]);
 
 impl SidebarSizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; 5])
+        Self([None; 5], [None; 8])
     }
 
     /// Its width open, from 160 to 400 px (`--sidebar-w`).
@@ -646,6 +665,58 @@ impl SidebarSizes {
     /// The height of each of its links, from 20 to 64 px.
     pub const fn item_height(mut self, px: u16) -> Self {
         self.0[4] = Some(px as i32);
+        self
+    }
+
+    /// The height of the label over a group of links, from 12 to 64 px. Without it: 32 px.
+    pub const fn label_height(mut self, px: u16) -> Self {
+        self.1[0] = Some(px as i32);
+        self
+    }
+
+    /// The space under the text of that label, inside its height, from 0 to 32 px. Without it:
+    /// none.
+    pub const fn label_padding_bottom(mut self, px: u16) -> Self {
+        self.1[1] = Some(px as i32);
+        self
+    }
+
+    /// The space at the sides of a link and of a group's label, from 0 to 32 px. Without it:
+    /// 8 px.
+    pub const fn item_padding_x(mut self, px: u16) -> Self {
+        self.1[2] = Some(px as i32);
+        self
+    }
+
+    /// The space between a link's icon and its words, from 0 to 32 px. Without it: 8 px.
+    pub const fn item_gap(mut self, px: u16) -> Self {
+        self.1[3] = Some(px as i32);
+        self
+    }
+
+    /// The height of the signed-in person's row, from 24 to 96 px. Without it: its content's,
+    /// 40 px with a 32 px avatar.
+    pub const fn user_height(mut self, px: u16) -> Self {
+        self.1[4] = Some(px as i32);
+        self
+    }
+
+    /// The space at the sides of the person's row, from 0 to 32 px. Without it: 4 px.
+    pub const fn user_padding_x(mut self, px: u16) -> Self {
+        self.1[5] = Some(px as i32);
+        self
+    }
+
+    /// The space between the person's avatar and their name, from 0 to 32 px. Without it: 8 px.
+    pub const fn user_gap(mut self, px: u16) -> Self {
+        self.1[6] = Some(px as i32);
+        self
+    }
+
+    /// The padding of a card in the sidebar's foot slot, from 0 to 64 px. Without it: the
+    /// cards'.
+    pub const fn card_padding(mut self, px: u16) -> Self {
+        self.1[7] = Some(px as i32);
         self
     }
 }
@@ -794,7 +865,7 @@ const SIZES: usize = 25;
 
 /// How many sizes it can set in the group after it, which the sizes' own, with every key taken,
 /// has no room beside.
-const MORE: usize = 10;
+const MORE: usize = 19;
 
 /// The sizes of controls, fields, badges, the shell, the page and cards, in px. A size you
 /// don't set keeps the toolkit's, which follows the theme's density; one you set is the
@@ -905,7 +976,14 @@ impl Sizes {
 
     /// The sidebar's sizes, in place of any set before.
     pub const fn sidebar(self, sidebar: SidebarSizes) -> Self {
-        self.put(10, sidebar.0)
+        self.put(10, sidebar.0).put_more(10, sidebar.1)
+    }
+
+    /// The height of a [segmented button group](crate::ButtonGroup::segmented)'s track, from 24
+    /// to 64 px. Without it: the default control's height.
+    pub const fn segment_height(mut self, px: u16) -> Self {
+        self.1[18] = Some(px as i32);
+        self
     }
 
     /// The top bar's sizes, in place of any set before.
@@ -996,6 +1074,57 @@ const MORE_TABLE: [(&str, u16, u16, &str, &str, bool); MORE] = [
     // The one row whose value is a stroke's width, in hundredths: `slots` reads its kind from
     // its name.
     ("icon-stroke", 100, 300, "", "icon_stroke", false),
+    (
+        "sidebar-label-h",
+        12,
+        64,
+        "SidebarSizes",
+        "label_height",
+        false,
+    ),
+    (
+        "sidebar-label-pb",
+        0,
+        32,
+        "SidebarSizes",
+        "label_padding_bottom",
+        false,
+    ),
+    (
+        "sidebar-item-px",
+        0,
+        32,
+        "SidebarSizes",
+        "item_padding_x",
+        false,
+    ),
+    ("sidebar-item-gap", 0, 32, "SidebarSizes", "item_gap", false),
+    (
+        "sidebar-user-h",
+        24,
+        96,
+        "SidebarSizes",
+        "user_height",
+        false,
+    ),
+    (
+        "sidebar-user-px",
+        0,
+        32,
+        "SidebarSizes",
+        "user_padding_x",
+        false,
+    ),
+    ("sidebar-user-gap", 0, 32, "SidebarSizes", "user_gap", false),
+    (
+        "sidebar-card-pad",
+        0,
+        64,
+        "SidebarSizes",
+        "card_padding",
+        false,
+    ),
+    ("segment-h", 24, 64, "", "segment_height", false),
 ];
 
 /// The method on [`Sizes`] that takes each builder.
@@ -1340,6 +1469,8 @@ const CORNER_TABLE: [(&str, char, &str); PARTS] = [
     ("radius-card", 'g', "card"),
     ("radius-panel", 'h', "panel"),
     ("radius-overlay", 'i', "overlay"),
+    // `j` stays unused: a test holds it as a key no part has.
+    ("radius-sidebar-card", 'k', "sidebar_card"),
 ];
 
 /// Where the type scale's slots start.
@@ -1759,39 +1890,36 @@ impl Shape {
         }
         if !self.sizes.is_empty() {
             out.push_str("\n        .sizes(\n            Sizes::new()");
-            // Each builder's calls together, in the table's order; a badge's height on `Sizes`.
-            let mut open: Option<&str> = None;
+            // Each builder's calls together, in the order its first value comes in the tables; a
+            // badge's height and the like on `Sizes` itself.
             let sizes = slots()[SIZES_AT..ELEVATION_AT]
                 .iter()
                 .zip(SIZE_TABLE)
                 .zip(self.sizes.0)
                 .chain(slots()[MORE_AT..].iter().zip(MORE_TABLE).zip(self.sizes.1));
+            let mut groups: Vec<(&str, String)> = Vec::new();
             for ((slot, row), value) in sizes {
-                let (Some(value), builder) = (value, row.3) else {
-                    continue;
-                };
-                if open != Some(builder) {
-                    if open.is_some_and(|open| !open.is_empty()) {
-                        out.push(')');
-                    }
-                    if !builder.is_empty() {
-                        let method = SIZE_BUILDERS
-                            .iter()
-                            .find(|(name, _)| *name == builder)
-                            .map_or("", |(_, method)| *method);
-                        let _ = write!(out, "\n                .{method}({builder}::new()");
-                    }
-                    open = Some(builder);
-                }
-                let value = slot.kind.rust(value);
-                if builder.is_empty() {
-                    let _ = write!(out, "\n                .{}({value})", slot.method);
-                } else {
-                    let _ = write!(out, ".{}({value})", slot.method);
+                let Some(value) = value else { continue };
+                let call = format!(".{}({})", slot.method, slot.kind.rust(value));
+                let builder = row.3;
+                match groups
+                    .iter_mut()
+                    .find(|(name, _)| !builder.is_empty() && *name == builder)
+                {
+                    Some((_, calls)) => calls.push_str(&call),
+                    None => groups.push((builder, call)),
                 }
             }
-            if open.is_some_and(|open| !open.is_empty()) {
-                out.push(')');
+            for (builder, calls) in groups {
+                if builder.is_empty() {
+                    let _ = write!(out, "\n                {calls}");
+                } else {
+                    let method = SIZE_BUILDERS
+                        .iter()
+                        .find(|(name, _)| *name == builder)
+                        .map_or("", |(_, method)| *method);
+                    let _ = write!(out, "\n                .{method}({builder}::new(){calls})");
+                }
             }
             out.push_str(",\n        )");
         }
