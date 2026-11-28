@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "17b88d509821";
+pub const BUILD: &str = "400b86c9426f";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-a6240825b94f.js";
@@ -98,7 +98,7 @@ pub const PHONE_URL: &str = "/_navree/ui/phone-e7a815361487.js";
 pub const PHONE_DATA_URL: &str = "/_navree/ui/phone-data-648e01c2d20f.json";
 
 /// The URL of `navree-ui.css`.
-pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-4b2e5e274472.css";
+pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-a156c9c0bcbf.css";
 
 /// The URL of `speculation.json`.
 pub const SPECULATION_URL: &str = "/_navree/ui/speculation-8769afc1b5fc.json";
@@ -170,11 +170,11 @@ pub const MARKETING_URL: &str = "/_navree/ui/marketing-7c33e837cc3f.css";
 pub const TABLE_STYLES_URL: &str = "/_navree/ui/table-styles-4c5e875909f7.css";
 
 /// The URL of `select-styles.css`.
-pub const SELECT_STYLES_URL: &str = "/_navree/ui/select-styles-fc80817ad790.css";
+pub const SELECT_STYLES_URL: &str = "/_navree/ui/select-styles-dfe87e87a268.css";
 
 /// The URL of `phone-styles.css`.
 #[cfg(feature = "phone")]
-pub const PHONE_STYLES_URL: &str = "/_navree/ui/phone-styles-d71f81be2292.css";
+pub const PHONE_STYLES_URL: &str = "/_navree/ui/phone-styles-2781e4b3a90a.css";
 
 /// The URL of `slider-styles.css`.
 pub const SLIDER_STYLES_URL: &str = "/_navree/ui/slider-styles-c68078b420ec.css";
@@ -201,10 +201,10 @@ pub const DATES_STYLES_URL: &str = "/_navree/ui/dates-styles-bf5355979336.css";
 pub const TIME_STYLES_URL: &str = "/_navree/ui/time-styles-b370f469d323.css";
 
 /// The URL of `looks.css`.
-pub const LOOKS_URL: &str = "/_navree/ui/looks-483069472abc.css";
+pub const LOOKS_URL: &str = "/_navree/ui/looks-7f760b48a5c1.css";
 
 /// The URL of `shell-parts.css`.
-pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-30fbd9421c92.css";
+pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-f1bc24931c42.css";
 
 /// The URL of `geist.woff2`.
 pub const GEIST_URL: &str = "/_navree/ui/geist-685b571ab077.woff2";
@@ -492,7 +492,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "navree-ui",
         ext: "css",
-        hash: "4b2e5e274472",
+        hash: "a156c9c0bcbf",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/navree-ui.css"),
         gzip: Some(include_bytes!("../dist/navree-ui.css.gz")),
@@ -708,7 +708,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "select-styles",
         ext: "css",
-        hash: "fc80817ad790",
+        hash: "dfe87e87a268",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/select-styles.css"),
         gzip: Some(include_bytes!("../dist/select-styles.css.gz")),
@@ -718,7 +718,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "phone-styles",
         ext: "css",
-        hash: "d71f81be2292",
+        hash: "2781e4b3a90a",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/phone-styles.css"),
         gzip: Some(include_bytes!("../dist/phone-styles.css.gz")),
@@ -799,7 +799,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "looks",
         ext: "css",
-        hash: "483069472abc",
+        hash: "7f760b48a5c1",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/looks.css"),
         gzip: Some(include_bytes!("../dist/looks.css.gz")),
@@ -808,7 +808,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "shell-parts",
         ext: "css",
-        hash: "30fbd9421c92",
+        hash: "f1bc24931c42",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/shell-parts.css"),
         gzip: Some(include_bytes!("../dist/shell-parts.css.gz")),

@@ -1356,6 +1356,12 @@
         "doc": "Adds a small dot before the text, in the badge's colour."
       },
       {
+        "name": "compact",
+        "generics": "",
+        "args": "",
+        "doc": "Draws it compact: 11 px text in a tighter box, 18 px high with 5 px at each end, for a marker beside a brand or a count in a row. A theme sets the height and the padding with `Sizes::badge_compact_height` and `badge_compact_padding_x`. It links the looks sheet."
+      },
+      {
         "name": "icon",
         "generics": "",
         "args": "glyph: Icon",
@@ -2116,6 +2122,12 @@
         "generics": "",
         "args": "",
         "doc": "Draws the group as a segmented control: a track in the theme's segment colour, its buttons on it, and the current one raised in the chosen segment's colour, as segmented tabs are drawn. Its items are often links, one to each place: each stays a link, with a link's keys, and the page needs no script. It links the looks stylesheet."
+      },
+      {
+        "name": "flat",
+        "generics": "",
+        "args": "",
+        "doc": "Draws a segmented group's current segment with no line around it, its fill and the theme's raised shadow alone. Without `segmented` it changes nothing. A theme sets the labels' text with `TypeScale::segment` and the track's height with `Sizes::segment_height`."
       },
       {
         "name": "block",
@@ -5383,6 +5395,12 @@
         "generics": "",
         "args": "corner: Corner",
         "doc": "Popovers, hover cards, menus, the select's list, dialogs and drawers."
+      },
+      {
+        "name": "sidebar_card",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "A card in the sidebar's foot slot (`Shell::footer_slot`). Without it, the cards' corner."
       },
       {
         "name": "is_empty",
@@ -16863,6 +16881,24 @@
         "doc": "A selected row of a table. Without it, `ink-3`."
       },
       {
+        "name": "nav_text",
+        "generics": "",
+        "args": "light: Rgb, dark: Rgb",
+        "doc": "The text of a sidebar link at rest. Without it, `fg-2`."
+      },
+      {
+        "name": "nav_text_current",
+        "generics": "",
+        "args": "light: Rgb, dark: Rgb",
+        "doc": "The text of the sidebar's current link. Without it, `fg`."
+      },
+      {
+        "name": "breadcrumb_separator",
+        "generics": "",
+        "args": "light: Rgb, dark: Rgb",
+        "doc": "The `/` between the crumbs of a breadcrumb. Without it, `fg-3`. It is a mark with no meaning of its own, so it may be as faint as a rule, and the theme builder checks no contrast for it."
+      },
+      {
         "name": "inverse",
         "generics": "",
         "args": "inverse: Inverse",
@@ -18431,6 +18467,54 @@
         "generics": "",
         "args": "px: u16",
         "doc": "The height of each of its links, from 20 to 64 px."
+      },
+      {
+        "name": "label_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of the label over a group of links, from 12 to 64 px. Without it: 32 px."
+      },
+      {
+        "name": "label_padding_bottom",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space under the text of that label, inside its height, from 0 to 32 px. Without it: none."
+      },
+      {
+        "name": "item_padding_x",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space at the sides of a link and of a group's label, from 0 to 32 px. Without it: 8 px."
+      },
+      {
+        "name": "item_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space between a link's icon and its words, from 0 to 32 px. Without it: 8 px."
+      },
+      {
+        "name": "user_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of the signed-in person's row, from 24 to 96 px. Without it: its content's, 40 px with a 32 px avatar."
+      },
+      {
+        "name": "user_padding_x",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space at the sides of the person's row, from 0 to 32 px. Without it: 4 px."
+      },
+      {
+        "name": "user_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space between the person's avatar and their name, from 0 to 32 px. Without it: 8 px."
+      },
+      {
+        "name": "card_padding",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding of a card in the sidebar's foot slot, from 0 to 64 px. Without it: the cards'."
       }
     ],
     "variants": [],
@@ -18788,6 +18872,36 @@
         "doc": "The side of an avatar of the default size, from 16 to 64 px. Without it: 32 px. The smaller and larger avatars keep their own sizes."
       },
       {
+        "name": "badge_padding_x",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding at the start and end of a badge, from 0 to 16 px. Without it: 6 px."
+      },
+      {
+        "name": "badge_compact_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of a compact badge, from 14 to 40 px. Without it: 18 px."
+      },
+      {
+        "name": "badge_compact_padding_x",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding at the start and end of a compact badge, from 0 to 16 px. Without it: 5 px."
+      },
+      {
+        "name": "focus_offset",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The gap between a control and its focus ring, from 0 to 8 px. A field's ring then sits outside its border, which stays; the toolkit draws a field's ring over its border. Without it: 2 px for every control but a field."
+      },
+      {
+        "name": "icon_stroke",
+        "generics": "",
+        "args": "width: f64",
+        "doc": "The width of the stroke of an icon, from 1 to 3 px, to two places: the toolkit's icons are drawn with a line of one width, which a design may set a little thicker or thinner. Without it: 1.75 px."
+      },
+      {
         "name": "tables",
         "generics": "",
         "args": "tables: TableSizes",
@@ -18798,6 +18912,18 @@
         "generics": "",
         "args": "sidebar: SidebarSizes",
         "doc": "The sidebar's sizes, in place of any set before."
+      },
+      {
+        "name": "segment_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of a segmented button group's track, from 24 to 64 px. Without it: the default control's height."
+      },
+      {
+        "name": "timeline_time_width",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The width of the column of times in a plain timeline, from 32 to 160 px. Without it: 72 px."
       },
       {
         "name": "topbar",
@@ -24209,6 +24335,66 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "The figure of a `Stat` drawn with `hero`: the one figure a page leads with. Without it: 32 px, with the stat figure's own weight, line, tracking and face."
+      },
+      {
+        "name": "small",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "Small text: the line of help and the line of error under a field, and the trail of a `Breadcrumb`, which takes it unless the theme gives the breadcrumb a style of its own. Without it: 13 px."
+      },
+      {
+        "name": "caption",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "Caption text, the step under small: a `Badge`, which takes it unless the theme gives the badge a style of its own. Without it: 12 px, 500 for a badge."
+      },
+      {
+        "name": "sidebar_label",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The label over a group of the sidebar's links. Without it: 12 px."
+      },
+      {
+        "name": "segment",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The labels of a segmented button group. Without it: the button's own text."
+      },
+      {
+        "name": "timeline_time",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The time of an event of a plain timeline, in its column. Without it: 12 px, 400, in the mono face."
+      },
+      {
+        "name": "timeline_title",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The title of an event of a plain timeline. Without it: the text around it, in weight 600."
+      },
+      {
+        "name": "timeline_detail",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The detail under an event's title in a plain timeline. Without it: 13 px."
+      },
+      {
+        "name": "fact_label",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The label of a `FactCard`. Without it: 11 px, 600, with 0.06 em of tracking, in capitals."
+      },
+      {
+        "name": "fact_value",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The value of a fact card. Without it: 18 px, 600, line 1.35."
+      },
+      {
+        "name": "fact_detail",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The detail under a fact card's value. Without it: 13 px."
       },
       {
         "name": "is_empty",
