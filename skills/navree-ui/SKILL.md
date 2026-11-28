@@ -1119,6 +1119,9 @@ theme's soft shadow under a card; `Popover::icon_only(id, icon, label)` and
 border a tint of the tone, the words in the tone toward the text, checked for contrast),
 `.without_icon()` and `.inline()` (title and words on a line, the actions at the
 end), where a design has a coloured band: use them, not a `Card` in a colour;
+A `Meter` in a card that already has a title takes `.hide_title()`, `.table(TableMode::ScreenReader)`
+(no title and no "Show table", the table kept for a screen reader) and `.pill()` with `.height(12)`; a
+segment's `Ink::tone(..).soft()` is half its colour mixed into the surface;
 `Toast` has four tones, a title and one action; `Message` and `Bubble` draw
 a chat; `Empty` is the plain version of `EmptyState`; `Table` is the small
 static table and `DataTable` the paged, sorted, filtered one; `Pagination`

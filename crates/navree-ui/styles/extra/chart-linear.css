@@ -7,6 +7,8 @@
 [data-slot=seg-bar][data-pill]{clip-path:inset(0 round 99px)}
 [data-slot=seg-track],[data-slot=cols-track]{fill:var(--ink-3)}
 [data-slot=seg]:not([fill]){fill:var(--c)}
+[data-slot=seg][data-mix=soft]:not([fill]){fill:color-mix(in oklab,var(--c) 50%,var(--surface,var(--ink-0)))}
+[data-slot=chart-key][data-mix=soft]{background:color-mix(in oklab,var(--c) 50%,var(--surface,var(--ink-0)))}
 [data-slot=seg]{stroke:var(--surface);stroke-width:1.5px}
 [data-slot=seg-part],[data-slot=cols-bar],[data-slot=strip-cell]{transition:opacity .12s}
 [data-slot=seg-gloss],[data-slot=seg-label]{pointer-events:none}

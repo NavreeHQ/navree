@@ -258,6 +258,31 @@ fn copy_fields() -> Stack {
     ))
 }
 
+/// A meter in a card that has a title of its own: pill ends, a soft segment, no title or switch.
+fn meters() -> Stack {
+    use navree::ui::charts::{Ink, Meter, Segment, TableMode};
+    let phases = || {
+        Meter::new("Node phases")
+            .segment(Segment::new("Leased", 5).ink(Ink::tone(Tone::Success)))
+            .segment(Segment::new("Ready", 1).ink(Ink::tone(Tone::Success).soft()))
+            .segment(Segment::new("Maintenance", 1).ink(Ink::slot(4)))
+    };
+    Stack::gap(4).children((
+        el("div")
+            .attr("data-proof", "meter-plain")
+            .child(Card::titled("Phases, as the toolkit draws them").body(phases())),
+        el("div").attr("data-proof", "meter-design").child(
+            Card::titled("Node phases").body(
+                phases()
+                    .pill()
+                    .height(12)
+                    .hide_title()
+                    .table(TableMode::ScreenReader),
+            ),
+        ),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell
         .page("More looks")
@@ -272,6 +297,7 @@ fn page(shell: AppShell) -> AppPage {
             section("alerts", "Alerts", alerts()),
             section("code", "Code blocks", code_blocks()),
             section("copy", "Copy fields", copy_fields()),
+            section("meters", "Meters", meters()),
         )))
 }
 
