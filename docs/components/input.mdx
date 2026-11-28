@@ -45,6 +45,19 @@ Input::search("q").size(Size::Sm).clearable("Clear search")
 
 `.mono()` draws the field's text in the page's mono face (`--font-mono`, a theme's `Face::Mono` font), for a tax number, an account number or a key. A derived form's field says it with `#[form(mono)]`.
 
+## As a stepper
+
+`NumberStepper::new(input)` draws a number as a button, the value large in the mono face and a button, for a figure a person nudges more than types: a price in steps of five cents, a count of seats. The input inside is a number input with the `min`, `max` and `step` you gave it, so the buttons press `stepDown` and `stepUp` on it and stop at its bounds, a bound it has reached dims the button that would pass it, the arrow keys of the field itself still step, and what is posted is the value in the field, which the server checks as it checks any number. `.words(decrease, increase)` names the two buttons for a screen reader ("Lower the price by 5 cents"). Without a script the buttons are not drawn and the value is typed.
+
+```rust
+use navree::ui::*;
+
+NumberStepper::new(Input::number("price").value("1.07").attr("min", "0").attr("max", "10").attr("step", "0.05"))
+    .words("Lower the price by 5 cents", "Raise the price by 5 cents")
+```
+
+The value is drawn in the theme's `stepper_value` type step, 32 px at weight 500 without one, and the buttons are the theme's outline buttons, round when its `Corners::button` says so. In a derived form, `#[form(stepper)]` on a number field draws it so; see [forms](/docs/ui/forms/#a-number-as-a-stepper). It links the parts module and the looks stylesheet.
+
 ## Keyboard and accessibility
 
 <UiA11y>

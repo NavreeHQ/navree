@@ -65,8 +65,8 @@ pub use fact::{FactCard, FactGrid};
 pub use flag::{Flag, FlagShape, FlagSize, FlagSprite};
 pub use input_otp::{InputOtp, OtpError, OtpKind, OtpRules};
 pub use inputs::{
-    Checkbox, Field, FieldSet, Input, InputGroup, InputKind, Label, NativeSelect, OptionItem,
-    RadioGroup, Switch, Textarea,
+    Checkbox, Field, FieldSet, Input, InputGroup, InputKind, Label, NativeSelect, NumberStepper,
+    OptionItem, RadioGroup, Switch, Textarea,
 };
 pub use key_values::{KeyColor, KeyValue, KeyValues, KeyValuesVariant};
 pub use layout::{

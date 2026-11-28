@@ -544,6 +544,17 @@ every `@navree/*` package carries the same version.
   after it (`6 Nov 2026, 16:00 +05:30`), in the zone of the signed-in user, else of their
   workspace, else of the app; without it the times are UTC as they were. `NotificationBell::zone`
   does the same for a bell an app draws itself.
+- A number can be drawn as a stepper: `NumberStepper::new(input)` is a button, the value large
+  in the mono face and a button, and `#[form(stepper)]` on a number field of a derived form draws it
+  so. The input inside is a number input with the bounds and step it was given: the buttons press
+  `stepDown` and `stepUp` on it, so they keep to the field's step and stop at its bounds (a button
+  that would pass one is dimmed and says so with `aria-disabled`), the field's own arrow keys
+  still step, and what is posted is the value in the field, which the server checks as it checks
+  any number. Without a script the buttons are not drawn and the value is typed. The value is
+  drawn in the theme's new `TypeScale::stepper_value` step, 32 px at weight 500 in the mono face
+  without one, and the buttons are the theme's outline buttons. The behaviour is in the parts
+  module (1,313 bytes gzip of 2,048) and the rules in the looks sheet, which only a page that draws
+  one links; `stepper` on a field that is not a number is a compile error.
 
 ### Fixed
 

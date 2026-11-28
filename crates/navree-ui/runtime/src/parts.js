@@ -12,6 +12,8 @@ const NATIVE = "[data-slot=color-native]";
 const TEXT = "[data-slot=color-hex]";
 const SWATCH = "[data-ui-color-value]";
 const CLEAR = "[data-ui-clear]";
+const STEP = "[data-ui-step]";
+const STEPPER = "[data-slot=number-stepper]";
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /** @param {Element} root @param {string} selector @returns {HTMLInputElement | null} */
@@ -47,7 +49,29 @@ function fill(root, value) {
 
 let own = false;
 
+/** Marks a button of a number stepper that would step past a bound as unavailable, as it stands. @param {Element} box */
+function reach(box) {
+  const root = closest(box, STEPPER);
+  const field = /** @type {HTMLInputElement} */ (box);
+  const [value, least, most] = [field.value, attr(box, "min"), attr(box, "max")].map(Number.parseFloat);
+  if (root) for (const button of all(root, STEP)) set(button, "aria-disabled", String(attr(button, "data-ui-step") === "-1" ? value <= least : value >= most));
+}
+
 on(document, "click", (e) => {
+  const step = closest(e.target, STEP);
+  const box = /** @type {HTMLInputElement | null} */ (step && part(/** @type {Element} */ (closest(step, STEPPER)), "input"));
+  if (box && !box.disabled && !box.readOnly && attr(/** @type {Element} */ (step), "aria-disabled") !== "true") {
+    const down = attr(/** @type {Element} */ (step), "data-ui-step") === "-1";
+    // The field's own step keeps to its bounds; a step of any is one.
+    try {
+      if (down) box.stepDown();
+      else box.stepUp();
+    } catch {
+      box.value = String((Number.parseFloat(box.value) || 0) + (down ? -1 : 1));
+    }
+    send(box, "input");
+    send(box, "change");
+  }
   const swatch = closest(e.target, SWATCH);
   const root = swatch && closest(swatch, COLOR);
   const native = root && part(root, NATIVE);
@@ -86,6 +110,7 @@ on(document, "input", (e) => {
   }
   const clearable = closest(e.target, "[data-ui-clearable]");
   if (clearable) sync(clearable);
+  if (closest(e.target, STEPPER)) reach(/** @type {Element} */ (e.target));
 });
 
 // The hex field's own change is the person finishing: the colour field says it, once, and
@@ -111,6 +136,7 @@ function sync(field) {
 function enhance() {
   for (const box of every("input[data-indeterminate]")) /** @type {HTMLInputElement} */ (box).indeterminate = true;
   for (const field of every("[data-ui-clearable]")) sync(field);
+  for (const box of every(`${STEPPER} input`)) reach(box);
   for (const image of every("[data-slot=avatar][data-ui-fallback] img")) {
     const picture = /** @type {HTMLImageElement} */ (image);
     if (picture.complete && picture.naturalWidth === 0) set(/** @type {Element} */ (closest(picture, "[data-slot=avatar]")), "data-failed", "");
