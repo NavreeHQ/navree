@@ -334,6 +334,15 @@ every `@navree/*` package carries the same version.
   total. `key_color(KeyColor::Text)`, `values_beside`, `large_total` and `strong_total_line` are
   the rest. The styles are a sheet of their own (`Uses::KEY_VALUES`, 1 KB gzip), linked only by a
   page that draws a list, and no rule is added to the sheet every page loads.
+- `Checklist` draws a short list of lines, each led by a mark: a tick (`ChecklistItem::new`), a
+  status badge or any small node (`ChecklistItem::status`) or nothing (`ChecklistItem::plain`).
+  `ChecklistVariant` sets the text, the mark and the distances together: `Compact` (the label's
+  size, a 14 px tick in the text colour), `Body` (the body's size, a 16 px tick in the success
+  colour) and `Large` (a step above, an 18 px tick in the success colour, each line centred on its
+  mark), and `spacing` takes a step of `Spacing` between lines. In a card or a panel on the
+  inverse surface the lines read that surface's text and the tick the other palette's success
+  colour, with no option. The styles are a sheet of their own (`Uses::CHECKLIST`, 1 KB gzip),
+  linked only by a page that draws a checklist.
 
 ### Fixed
 

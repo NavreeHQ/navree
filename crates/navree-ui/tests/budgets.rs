@@ -941,6 +941,23 @@ fn the_key_values_sheet_is_at_most_1_kb_gzip_and_comes_only_with_a_list() {
     );
 }
 
+/// The checklist's styles are a sheet of their own of at most 1 KB gzip, linked by a page that
+/// draws one and by no other, with no script.
+#[test]
+fn the_checklist_sheet_is_at_most_1_kb_gzip_and_comes_only_with_a_checklist() {
+    use navree_ui::{Checklist, ChecklistItem};
+
+    assert!(size("checklist") <= 1024, "{}", size("checklist"));
+    let page = |body: Node| linked(&View::new("x").body(body).to_html());
+    let list = Checklist::new().item(ChecklistItem::new("Verified"));
+    assert_eq!(page(list.into()), (vec![], vec!["navree-ui", "checklist"]));
+    assert_eq!(assets::scripts(Uses::CHECKLIST).count(), 0);
+    assert_eq!(
+        assets::stylesheets(Uses::CHECKLIST).collect::<Vec<_>>(),
+        [assets::CHECKLIST_URL]
+    );
+}
+
 /// The looks sheet's bit is its own.
 #[test]
 fn the_looks_sheet_has_a_bit_of_its_own() {
@@ -1043,6 +1060,7 @@ fn no_two_modules_share_a_bit() {
         Uses::SHELL_PARTS,
         Uses::LOOKS,
         Uses::KEY_VALUES,
+        Uses::CHECKLIST,
     ];
     for (at, one) in all.iter().enumerate() {
         for other in &all[at + 1..] {

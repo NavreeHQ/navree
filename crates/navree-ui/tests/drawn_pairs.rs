@@ -551,6 +551,7 @@ fn stylesheet() -> String {
         "parts",
         "app-blocks",
         "key-values",
+        "checklist",
     ] {
         files.push(root.join(format!("extra/{name}.css")));
     }

@@ -15,6 +15,14 @@ pub fn all() -> Vec<Example> {
         single!("key-values", "summary", "A summary", key_values_summary)
             .start()
             .width(420),
+        single!("checklist", "thumb", "A checklist", checklist_thumb).start(),
+        single!("checklist", "default", "A checklist", checklist_default).start(),
+        gallery!("checklist", "looks", "Looks", checklist_looks).narrow(),
+        single!("checklist", "status", "Status badges and plain lines", checklist_status).start(),
+        single!("checklist", "inverse", "On the inverse surface", checklist_inverse)
+            .start()
+            .width(420)
+            .height(190),
     ]
 }
 
@@ -69,4 +77,67 @@ fn key_values_summary() -> KeyValues {
             KeyValue::new("GST", "₹216").mono(),
             KeyValue::new("Total", "₹1,416").total().mono(),
         ])
+}
+
+fn checklist_thumb() -> Checklist {
+    Checklist::new().items([
+        ChecklistItem::new("Account verified"),
+        ChecklistItem::new("Payouts on the 1st"),
+    ])
+}
+
+fn checklist_default() -> Checklist {
+    Checklist::new().items([
+        ChecklistItem::new("Your account is verified"),
+        ChecklistItem::new("Payouts start on the 1st of next month"),
+        ChecklistItem::new("Rentals are billed by the second"),
+    ])
+}
+
+fn checklist_looks() -> impl IntoIterator<Item = (&'static str, Checklist)> {
+    let lines = || {
+        [
+            ChecklistItem::new("Verified"),
+            ChecklistItem::new("Paid by the second"),
+        ]
+    };
+    [
+        ("Compact", Checklist::new().items(lines())),
+        (
+            "Body",
+            Checklist::new().variant(ChecklistVariant::Body).items(lines()),
+        ),
+        (
+            "Large",
+            Checklist::new().variant(ChecklistVariant::Large).items(lines()),
+        ),
+    ]
+}
+
+fn checklist_status() -> Checklist {
+    Checklist::new().items([
+        ChecklistItem::status(
+            Badge::new("Done").variant(BadgeVariant::Success),
+            "Verify your business",
+        ),
+        ChecklistItem::status(Badge::new("Next"), "Add a payout account"),
+        ChecklistItem::status(
+            Badge::new("Later").variant(BadgeVariant::Outline),
+            "List your first server",
+        ),
+        ChecklistItem::plain("Payouts start on the 1st"),
+    ])
+}
+
+fn checklist_inverse() -> Card {
+    Card::titled("What you get")
+        .variant(CardVariant::Inverse)
+        .body(
+            Checklist::new()
+                .variant(ChecklistVariant::Body)
+                .items([
+                    ChecklistItem::new("Billing by the second"),
+                    ChecklistItem::new("Payouts on the 1st"),
+                ]),
+        )
 }
