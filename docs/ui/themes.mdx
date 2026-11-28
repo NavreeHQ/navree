@@ -186,8 +186,8 @@ Each value is a custom property named for its kind of text and value, `--text-pa
 
 ```rust title="src/theme.rs"
 use navree::ui::theme::{
-    CardSizes, ControlSizes, FieldSizes, PageSizes, Shape, SidebarSizes, Sizes, Theme, ThemeId,
-    TopbarSizes,
+    CardSizes, ControlSizes, FieldSizes, PageSizes, Shape, SidebarSizes, Sizes, TableSizes, Theme,
+    ThemeId, TopbarSizes,
 };
 
 pub fn agra_theme() -> Theme {
@@ -199,7 +199,8 @@ pub fn agra_theme() -> Theme {
         .sidebar(SidebarSizes::new().width(248).inset_y(16).inset_x(12).gap(18).item_height(36))
         .topbar(TopbarSizes::new().height(60).inset_x(32))
         .page(PageSizes::new().padding_top(28).padding_x(32).padding_bottom(40).gap(24).max_width(1240))
-        .cards(CardSizes::new().padding(18).stat_padding_y(16).stat_padding_x(18));
+        .cards(CardSizes::new().padding(18).stat_padding_y(16).stat_padding_x(18))
+        .tables(TableSizes::new().row_height(46).head_height(37).padding_x(16).padding_y(12));
     Theme::NAVREE
         .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
         .with_shape(Shape::new().sizes(sizes))
@@ -217,6 +218,7 @@ pub fn agra_theme() -> Theme {
 | `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |
 | `CardSizes` | A card's padding, and a stat's above and below and at its sides | `--card-pad`, `--stat-pad-y`, `--stat-pad-x` | 16 px |
+| `TableSizes` | A data table's row at the default density (the compact and spacious ones keep theirs), its heading row, and the padding of a cell at its sides and of a body cell above and below | `--table-row-h`, `--table-head-h`, `--table-pad-x`, `--table-pad-y` | 3 rem; 2.75 rem; 0.75 rem; none |
 
 A field takes a step with `Input::size`, so one page can draw 44 px fields and the others 36 px, each as the theme says. Each size has bounds (controls 16 to 64 px, the sidebar 160 to 400 px wide, insets 0 to 64 px, a page at most 480 to 2400 px wide), and `with_shape` names one outside them.
 
@@ -394,6 +396,10 @@ Charts read `--chart-1` to `--chart-8` and `--bar`; status reads `--success`, `-
 ### CardSizes
 
 <UiProps type="CardSizes" />
+
+### TableSizes
+
+<UiProps type="TableSizes" />
 
 ### Elevation
 

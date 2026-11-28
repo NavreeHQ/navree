@@ -686,8 +686,53 @@ impl CardSizes {
     }
 }
 
-/// How many sizes a shape can set.
+/// A data table's sizes, in px. Each is read where the table is drawn, behind the toolkit's own
+/// value, so a size you leave out keeps it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct TableSizes([Option<i32>; 4]);
+
+impl TableSizes {
+    /// Every size the toolkit's.
+    pub const fn new() -> Self {
+        Self([None; 4])
+    }
+
+    /// The height of a row at the default density, from 24 to 96 px. The compact and spacious
+    /// densities keep their own. Without it: 3 rem.
+    pub const fn row_height(mut self, px: u16) -> Self {
+        self.0[0] = Some(px as i32);
+        self
+    }
+
+    /// The height of the heading row, from 24 to 96 px. Without it: 2.75 rem.
+    pub const fn head_height(mut self, px: u16) -> Self {
+        self.0[1] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the start and end of a cell and of a heading, from 0 to 48 px. Without it:
+    /// 0.75 rem.
+    pub const fn padding_x(mut self, px: u16) -> Self {
+        self.0[2] = Some(px as i32);
+        self
+    }
+
+    /// The padding above and below the text of a body cell, from 0 to 48 px. A row is at least as
+    /// tall as its height: this is what a cell of several lines keeps around them. A heading has
+    /// none, its height being its own. Without it: none.
+    pub const fn padding_y(mut self, px: u16) -> Self {
+        self.0[3] = Some(px as i32);
+        self
+    }
+}
+
+/// How many sizes a shape can set in the sizes' own group.
 const SIZES: usize = 25;
+
+/// How many sizes it can set in the group after it, which the sizes' own, with every key taken,
+/// has no room beside.
+const MORE: usize = 5;
 
 /// The sizes of controls, fields, badges, the shell, the page and cards, in px. A size you
 /// don't set keeps the toolkit's, which follows the theme's density; one you set is the
@@ -706,12 +751,21 @@ const SIZES: usize = 25;
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct Sizes([Option<i32>; SIZES], Option<i32>);
+pub struct Sizes([Option<i32>; SIZES], [Option<i32>; MORE]);
 
 impl Sizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; SIZES], None)
+        Self([None; SIZES], [None; MORE])
+    }
+
+    const fn put_more<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
+        let mut at = 0;
+        while at < N {
+            self.1[from + at] = part[at];
+            at += 1;
+        }
+        self
     }
 
     const fn put<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
@@ -742,8 +796,13 @@ impl Sizes {
     /// The side of an avatar of the default size, from 16 to 64 px. Without it: 32 px. The
     /// smaller and larger avatars keep their own sizes.
     pub const fn avatar(mut self, px: u16) -> Self {
-        self.1 = Some(px as i32);
+        self.1[0] = Some(px as i32);
         self
+    }
+
+    /// A data table's sizes, in place of any set before.
+    pub const fn tables(self, tables: TableSizes) -> Self {
+        self.put_more(1, tables.0)
     }
 
     /// The sidebar's sizes, in place of any set before.
@@ -768,7 +827,7 @@ impl Sizes {
 
     /// Whether no size is set.
     pub fn is_empty(&self) -> bool {
-        self.0.iter().all(Option::is_none) && self.1.is_none()
+        self.0.iter().all(Option::is_none) && self.1.iter().all(Option::is_none)
     }
 }
 
@@ -817,14 +876,25 @@ const SIZE_TABLE: [(&str, u16, u16, &str, &str, bool); SIZES] = [
     ("stat-pad-x", 0, 64, "CardSizes", "stat_padding_x", false),
 ];
 
+/// The sizes of the group after the sizes' own, in the same columns as [`SIZE_TABLE`]. The
+/// avatar's keeps its key, so the short form of a theme that sets it reads as it did.
+const MORE_TABLE: [(&str, u16, u16, &str, &str, bool); MORE] = [
+    ("avatar", 16, 64, "", "avatar", false),
+    ("table-row-h", 24, 96, "TableSizes", "row_height", false),
+    ("table-head-h", 24, 96, "TableSizes", "head_height", false),
+    ("table-pad-x", 0, 48, "TableSizes", "padding_x", false),
+    ("table-pad-y", 0, 48, "TableSizes", "padding_y", false),
+];
+
 /// The method on [`Sizes`] that takes each builder.
-const SIZE_BUILDERS: [(&str, &str); 6] = [
+const SIZE_BUILDERS: [(&str, &str); 7] = [
     ("ControlSizes", "controls"),
     ("FieldSizes", "fields"),
     ("SidebarSizes", "sidebar"),
     ("TopbarSizes", "topbar"),
     ("PageSizes", "page"),
     ("CardSizes", "cards"),
+    ("TableSizes", "tables"),
 ];
 
 /// How raised and floating parts stand off the page. A part's shadow is derived from the
@@ -1162,12 +1232,12 @@ const SIZES_AT: usize = TYPE_AT + STEPS * FIELDS;
 /// Where the elevation's slot is.
 const ELEVATION_AT: usize = SIZES_AT + SIZES;
 
-/// Where the avatar's size is: the one size with a group of its own, since every key of the
-/// sizes' group is taken.
-const AVATAR_AT: usize = ELEVATION_AT + 1;
+/// Where the sizes of the second group start: they have a group of their own, since every key of
+/// the sizes' group is taken.
+const MORE_AT: usize = ELEVATION_AT + 1;
 
 /// How many slots there are.
-const SLOT_COUNT: usize = AVATAR_AT + 1;
+const SLOT_COUNT: usize = MORE_AT + MORE;
 
 /// Every value a shape can set, in the order a sheet writes them: the corners, one slot a
 /// part, then the type scale, five slots a kind of text, then the sizes and the elevation.
@@ -1218,15 +1288,17 @@ fn slots() -> &'static [Slot] {
             method: "elevation",
             layered: false,
         });
-        slots.push(Slot {
-            stem: "avatar",
-            suffix: "",
-            kind: Kind::Length(16, 64),
-            group: 'a',
-            key: 'a',
-            method: "avatar",
-            layered: false,
-        });
+        for (at, (stem, least, most, _, method, layered)) in MORE_TABLE.into_iter().enumerate() {
+            slots.push(Slot {
+                stem,
+                suffix: "",
+                kind: Kind::Length(least, most),
+                group: 'a',
+                key: char::from(b'a' + u8::try_from(at).unwrap_or(0)),
+                method,
+                layered,
+            });
+        }
         slots
     });
     &SLOTS
@@ -1327,7 +1399,7 @@ impl Shape {
             }
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT],
             ELEVATION_AT => self.elevation.value(),
-            AVATAR_AT => self.sizes.1,
+            MORE_AT..SLOT_COUNT => self.sizes.1[at - MORE_AT],
             _ => None,
         }
     }
@@ -1342,7 +1414,7 @@ impl Shape {
             }
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT] = Some(value),
             ELEVATION_AT if value == 1 => self.elevation = Elevation::Soft,
-            AVATAR_AT => self.sizes.1 = Some(value),
+            MORE_AT..SLOT_COUNT => self.sizes.1[at - MORE_AT] = Some(value),
             _ => {}
         }
     }
@@ -1533,8 +1605,12 @@ impl Shape {
             out.push_str("\n        .sizes(\n            Sizes::new()");
             // Each builder's calls together, in the table's order; a badge's height on `Sizes`.
             let mut open: Option<&str> = None;
-            for ((slot, row), value) in slots()[SIZES_AT..].iter().zip(SIZE_TABLE).zip(self.sizes.0)
-            {
+            let sizes = slots()[SIZES_AT..ELEVATION_AT]
+                .iter()
+                .zip(SIZE_TABLE)
+                .zip(self.sizes.0)
+                .chain(slots()[MORE_AT..].iter().zip(MORE_TABLE).zip(self.sizes.1));
+            for ((slot, row), value) in sizes {
                 let (Some(value), builder) = (value, row.3) else {
                     continue;
                 };
@@ -1560,9 +1636,6 @@ impl Shape {
             if open.is_some_and(|open| !open.is_empty()) {
                 out.push(')');
             }
-            if let Some(value) = self.sizes.1 {
-                let _ = write!(out, "\n                .avatar({value})");
-            }
             out.push_str(",\n        )");
         }
         if self.elevation != Elevation::Flat {
@@ -1587,6 +1660,7 @@ impl Shape {
             if SIZE_TABLE
                 .iter()
                 .zip(self.sizes.0)
+                .chain(MORE_TABLE.iter().zip(self.sizes.1))
                 .any(|(row, value)| row.3 == builder && value.is_some())
             {
                 names.push(builder);

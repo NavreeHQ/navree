@@ -610,6 +610,12 @@ pub struct DataTable<'a, R, F = NoFilter> {
     current_row: Option<RowFn<'a, R, bool>>,
     /// Whether the column headings are drawn in the muted text colour.
     muted_header: bool,
+    /// Whether the body is drawn on the card's surface.
+    on_card: bool,
+    /// Whether the toolbar is left out.
+    without_toolbar: bool,
+    /// Whether the footer is left out when the rows fit on one page.
+    footer_only_when_paged: bool,
     detail: Option<RowFn<'a, R, Node>>,
     export: Option<Href>,
     options: Vec<(&'static str, Vec<FilterOption>)>,
@@ -675,6 +681,9 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
             sticky_rows: None,
             current_row: None,
             muted_header: false,
+            on_card: false,
+            without_toolbar: false,
+            footer_only_when_paged: false,
             detail: None,
             export: None,
             options: Vec::new(),
@@ -959,6 +968,53 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
     /// face are the theme's `table_head` text style either way.
     pub fn muted_header(mut self) -> Self {
         self.muted_header = true;
+        self
+    }
+
+    /// Draws the body's cells on the card's surface (`Roles::card`) in place of the page's, for a
+    /// table that stands in a [`Card`](crate::Card) or on a theme whose cards are not the page's
+    /// colour. The headings keep the page's, and a hovered, current or selected row keeps its
+    /// own.
+    ///
+    /// ```
+    /// # // In navree-ui's own examples the derive names the crate `crate`: this is its path.
+    /// # use navree_ui::table;
+    /// use navree_ui::{DataTable, TableQuery, TableRow, render};
+    ///
+    /// #[derive(Clone, TableRow)]
+    /// struct Deal {
+    ///     #[col(skip)]
+    ///     id: i64,
+    ///     name: String,
+    /// }
+    ///
+    /// # fn main() {
+    /// let rows = vec![Deal { id: 1, name: "Sutlej Supply".to_owned() }];
+    /// let query = TableQuery::<Deal>::parse("/deals", "");
+    /// let html = render(&DataTable::new("deals", &query, &rows).on_card().into());
+    /// assert!(html.contains(" data-on-card"));
+    /// let plain = render(&DataTable::new("deals", &query, &rows).into());
+    /// assert!(!plain.contains("data-on-card"));
+    /// # }
+    /// ```
+    pub fn on_card(mut self) -> Self {
+        self.on_card = true;
+        self
+    }
+
+    /// Draws no toolbar: no search box, filters, saved views, export, columns picker, density
+    /// switch, refresh button or "Live" mark, for a table that has nothing to put there but the
+    /// last. The form the headings' filters and the page size submit to is still written, with
+    /// the table's state in it, and a table that updates live still does.
+    pub fn without_toolbar(mut self) -> Self {
+        self.without_toolbar = true;
+        self
+    }
+
+    /// Draws no footer when every row fits on the one page: no count, no page size and no page
+    /// links. A table of several pages keeps its footer.
+    pub fn without_footer_on_one_page(mut self) -> Self {
+        self.footer_only_when_paged = true;
         self
     }
 
@@ -1993,6 +2049,24 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
                 density_link(TableDensity::Spacious, &labels.spacious),
             )),
         )
+    }
+
+    /// The toolbar, or when the table asks for none, just the form its controls elsewhere submit
+    /// to, with the state in it and nothing drawn.
+    fn toolbar_or_form(&self) -> Element {
+        if !self.without_toolbar {
+            return self.toolbar_node();
+        }
+        el("form")
+            .slot("toolbar-form")
+            .attr("id", self.form_id())
+            .attr("role", "search")
+            .attr("method", "get")
+            .attr("autocomplete", "off")
+            .attr("action", self.query.path.clone())
+            .attr("data-ui-target", self.id)
+            .attr_opt("data-ui-debounce", self.debounce.map(i64::from))
+            .child(self.state_inputs())
     }
 
     fn toolbar_node(&self) -> Element {
@@ -3042,6 +3116,7 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
             .attr_opt("data-height", self.height.as_str())
             .flag("data-sticky-header", self.sticky_header)
             .flag("data-bleed", self.bleed)
+            .flag("data-on-card", self.on_card)
             .flag("data-selectable", self.selectable())
             .flag("data-ui-grid", self.keyboard_grid)
             .attr_opt("data-scroll-to", self.scroll_to)
@@ -3149,16 +3224,17 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
                     .flag("data-ui-retry", true)
                     .child(self.labels.retry.to_string()),
             ));
-        let footer = (has_rows).then(|| {
-            el("div").slot("table-footer").children((
-                self.summary(self.data.rows.len()),
-                el("div")
-                    .slot("footer-end")
-                    .children((self.page_size(), self.pagination())),
-            ))
-        });
+        let footer = (has_rows && !(self.footer_only_when_paged && self.pagination().is_none()))
+            .then(|| {
+                el("div").slot("table-footer").children((
+                    self.summary(self.data.rows.len()),
+                    el("div")
+                        .slot("footer-end")
+                        .children((self.page_size(), self.pagination())),
+                ))
+            });
         root.children((
-            self.toolbar_node(),
+            self.toolbar_or_form(),
             self.filter_bar_node(),
             self.chips(),
             alert,

@@ -99,8 +99,8 @@ h1[data-slot=heading]{font-size:var(--text-h1-size,1.5rem);font-weight:var(--tex
 [data-slot=table]{width:100%;border-collapse:collapse;font-size:14px;
   & caption{padding:.5rem .75rem;color:var(--fg-2);font-size:13px;text-align:start}
   & thead{border-bottom:1px solid var(--line)}
-  & th{height:2.5rem;padding:0 .75rem;color:var(--fg-2);font-size:var(--text-table-head-size,13px);font-weight:var(--text-table-head-weight,500);line-height:var(--text-table-head-line);letter-spacing:var(--text-table-head-tracking);font-family:var(--text-table-head-face);text-align:start;white-space:nowrap}
-  & td{height:2.5rem;padding:0 .75rem;border-top:1px solid var(--line)}
+  & th{height:2.5rem;padding:0 var(--table-pad-x,.75rem);color:var(--fg-2);font-size:var(--text-table-head-size,13px);font-weight:var(--text-table-head-weight,500);line-height:var(--text-table-head-line);letter-spacing:var(--text-table-head-tracking);font-family:var(--text-table-head-face);text-align:start;white-space:nowrap}
+  & td{height:2.5rem;padding:var(--table-pad-y,0) var(--table-pad-x,.75rem);border-top:1px solid var(--line)}
   & tbody tr:first-child td{border-top:0}
   & tbody tr:hover{background:var(--ink-2)}
   & tr[data-selected]{background:var(--row-selected,var(--ink-3))}
