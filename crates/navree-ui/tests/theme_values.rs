@@ -122,9 +122,12 @@ fn a_theme_that_says_nothing_new_writes_what_it_wrote_at_1_7_0() {
         "cc71fecc49cf231dd26786d08e5a60eb224e8667e32e6b897405b2c199dec046",
         "the token layer: the default theme, the modes and every built-in theme"
     );
+    // The theme builder's helper sheet gained two rules for the tone-fill contrast pairs
+    // (`[data-fg=ink-0]` and `[data-pct="60"]`). Only the builder page links that sheet, and
+    // every other value in this test still holds as at 1.7.0.
     assert_eq!(
         sha(&builder_layer()),
-        "4f31cefefd64f6e7f80e2899998c818fd602427a6e3ec0ac55e9e4affa505d7e",
+        "c1bb46a90bc7d6b49c0432843a94c4e439dde05538cad4cf8d9f068f2d496b8f",
         "the theme builder's helpers"
     );
     for ((id, form, css), theme) in BUILT_IN_SHEETS.iter().zip(Theme::BUILT_IN) {
