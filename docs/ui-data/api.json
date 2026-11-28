@@ -1175,7 +1175,13 @@
         "name": "solid",
         "generics": "",
         "args": "",
-        "doc": "Fills it with the accent and draws its initials or icon in the accent's ink, as a primary button is drawn: an organisation's tile beside its name. A filled avatar takes no tone."
+        "doc": "Fills it with the accent and draws its initials or icon in the accent's ink, as a primary button is drawn: an organisation's tile beside its name. A filled avatar takes no `tone`; `solid_in` fills it with one."
+      },
+      {
+        "name": "solid_in",
+        "generics": "",
+        "args": "tone: Tone",
+        "doc": "Fills it with a tone's colour and draws its initials or icon in the page's own ground, which is white on a light page and dark on a dark one: an organisation's tile in blue or teal. Every tone the stylesheet names (info, success, warning, danger, violet, cyan, rose, orange and slate) passes the contrast check with it in light and in dark, and the theme builder refuses a theme in which one does not. `Tone::Neutral`, and a tone of your own, fills it with the accent, as `solid` does."
       },
       {
         "name": "shape",
@@ -3587,6 +3593,103 @@
     "variants": [],
     "shared": []
   },
+  "Checklist": {
+    "name": "Checklist",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/checklist.rs",
+    "summary": "A short list of lines, each led by a tick, a status badge or nothing.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "",
+        "doc": "An empty list. Its styles are in a sheet of their own, linked by a page that draws one."
+      }
+    ],
+    "methods": [
+      {
+        "name": "item",
+        "generics": "",
+        "args": "item: ChecklistItem",
+        "doc": "Adds a line."
+      },
+      {
+        "name": "items",
+        "generics": "",
+        "args": "items: impl IntoIterator<Item = ChecklistItem>",
+        "doc": "Adds lines."
+      },
+      {
+        "name": "variant",
+        "generics": "",
+        "args": "variant: ChecklistVariant",
+        "doc": "Sets the look. `ChecklistVariant::Compact`, the default, writes nothing."
+      },
+      {
+        "name": "spacing",
+        "generics": "",
+        "args": "spacing: Spacing",
+        "doc": "Sets the gap between lines: 10 px in a compact list, 12 px in a body list and 14 px in a large one."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "ChecklistItem": {
+    "name": "ChecklistItem",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/checklist.rs",
+    "summary": "One line of a `Checklist`.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "text: impl Into<Node>",
+        "doc": "A line led by a tick."
+      },
+      {
+        "name": "status",
+        "generics": "",
+        "args": "status: impl Into<Node>, text: impl Into<Node>",
+        "doc": "A line led by a status: a `Badge` or any small node, which keeps its own size and is followed by a fixed gap."
+      },
+      {
+        "name": "plain",
+        "generics": "",
+        "args": "text: impl Into<Node>",
+        "doc": "A line with no mark."
+      }
+    ],
+    "methods": [],
+    "variants": [],
+    "shared": []
+  },
+  "ChecklistVariant": {
+    "name": "ChecklistVariant",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/checklist.rs",
+    "summary": "How a `Checklist` looks. Each look sets the text's size, the mark's size and colour, and the distances between rows and between a mark and its line together.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Compact",
+        "doc": "The label's text size and a 14 px tick in the text colour: the default.",
+        "default": true
+      },
+      {
+        "name": "Body",
+        "doc": "The body's text size and a 16 px tick in the success colour.",
+        "default": false
+      },
+      {
+        "name": "Large",
+        "doc": "A step above the body's size, a 18 px tick in the success colour and each line centred on its mark: a list of what a page offers, beside a sign-in form.",
+        "default": false
+      }
+    ],
+    "shared": []
+  },
   "Choice": {
     "name": "Choice",
     "kind": "struct",
@@ -3675,6 +3778,157 @@
       }
     ],
     "variants": [],
+    "shared": []
+  },
+  "ChoiceCard": {
+    "name": "ChoiceCard",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/choice_cards.rs",
+    "summary": "One card of a `ChoiceCards` group.",
+    "constructors": [
+      {
+        "name": "link",
+        "generics": "",
+        "args": "title: impl Into<Node>, href: impl Into<Href>",
+        "doc": "A card that is a link to `href`: choosing it goes to a page. When it is the chosen one it writes `aria-current=\"true\"`."
+      },
+      {
+        "name": "button",
+        "generics": "",
+        "args": "title: impl Into<Node>",
+        "doc": "A card that is a button, for `Cmd`s run with `on`, or posted with `submit`. When it is the chosen one it writes `aria-pressed=\"true\"`, and `\"false\"` when it is not."
+      }
+    ],
+    "methods": [
+      {
+        "name": "submit",
+        "generics": "",
+        "args": "name: impl Into<String>, value: impl Into<String>",
+        "doc": "Makes a button card submit its form with `name` and `value`, so a plain form of cards posts the choice with no script."
+      },
+      {
+        "name": "chosen",
+        "generics": "",
+        "args": "chosen: bool",
+        "doc": "Whether this is the chosen card. The server says so, from the request, so the page is drawn right with no script."
+      },
+      {
+        "name": "index",
+        "generics": "",
+        "args": "index: impl Into<Node>",
+        "doc": "An index or a code in the mono face, led in the head row: `01`, or the id of a case."
+      },
+      {
+        "name": "badge",
+        "generics": "",
+        "args": "badge: impl Into<Node>",
+        "doc": "A badge, ended in the head row: a status or \"Recommended\"."
+      },
+      {
+        "name": "line",
+        "generics": "",
+        "args": "line: impl Into<Node>",
+        "doc": "A line in the text colour under the title."
+      },
+      {
+        "name": "description",
+        "generics": "",
+        "args": "description: impl Into<Node>",
+        "doc": "A muted line under the title."
+      },
+      {
+        "name": "icon",
+        "generics": "",
+        "args": "glyph: Icon, tone: Tone",
+        "doc": "An icon in a tile at the card's start, tinted in `tone`."
+      },
+      {
+        "name": "amount",
+        "generics": "",
+        "args": "amount: impl Into<Node>, unit: Option<Node>",
+        "doc": "An amount at the card's end, in the mono face, with a muted `unit` under it."
+      },
+      {
+        "name": "on",
+        "generics": "",
+        "args": "trigger: crate::Trigger, commands: impl Into<crate::Commands>",
+        "doc": "Runs `commands` in the browser when `trigger` happens on the card."
+      },
+      {
+        "name": "id",
+        "generics": "",
+        "args": "id: impl Into<crate::AttrValue>",
+        "doc": "Sets the card's `id`."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "ChoiceCards": {
+    "name": "ChoiceCards",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/choice_cards.rs",
+    "summary": "A group of `ChoiceCard`s, one chosen.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "label: impl Into<String>",
+        "doc": "A group named `label` for assistive technology. Its styles are in a sheet of their own, linked by a page that draws one."
+      }
+    ],
+    "methods": [
+      {
+        "name": "card",
+        "generics": "",
+        "args": "card: ChoiceCard",
+        "doc": "Adds a card."
+      },
+      {
+        "name": "cards",
+        "generics": "",
+        "args": "cards: impl IntoIterator<Item = ChoiceCard>",
+        "doc": "Adds cards."
+      },
+      {
+        "name": "variant",
+        "generics": "",
+        "args": "variant: ChoiceCardsVariant",
+        "doc": "Sets the look. `ChoiceCardsVariant::Tile`, the default, writes nothing."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "ChoiceCardsVariant": {
+    "name": "ChoiceCardsVariant",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/choice_cards.rs",
+    "summary": "How a `ChoiceCards` group looks. Each look changes several values together: the cards' corners and padding, how they sit and what marks the chosen one.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Tile",
+        "doc": "Compact tiles side by side, each a head row (an index or a badge) over a title and lines; the chosen one has an accent line and the theme's soft shadow: the default.",
+        "default": true
+      },
+      {
+        "name": "Large",
+        "doc": "Large cards side by side, each led by an icon tile in a tone and ended by a check that shows on the chosen one.",
+        "default": false
+      },
+      {
+        "name": "Row",
+        "doc": "Rows one under another, each led by a radio ring and ended by an amount.",
+        "default": false
+      },
+      {
+        "name": "List",
+        "doc": "A flush list: rows divided by hairlines inside the card that holds them, the chosen one marked by a bar at its start edge, and a hover.",
+        "default": false
+      }
+    ],
     "shared": []
   },
   "ChoiceList": {
@@ -8410,6 +8664,12 @@
         "doc": "Sets the choices of a select whose options come from the database."
       },
       {
+        "name": "cards",
+        "generics": "",
+        "args": "field: &'static str, cards: impl IntoIterator<Item = crate::OptionCard>",
+        "doc": "Sets the cards of an option cards field (`#[form(widget = option_cards)]`) when they are known only at run time: a price from the database, a plan that is not offered to everyone. They replace what the field's type says in `#[option(..)]`; a value a card posts must be one the field's type reads, or the post is refused."
+      },
+      {
         "name": "choices",
         "generics": "",
         "args": "field: &'static str, choices: impl IntoIterator<Item = crate::select::Choice>",
@@ -10242,6 +10502,167 @@
     ],
     "methods": [],
     "variants": [],
+    "shared": []
+  },
+  "KeyColor": {
+    "name": "KeyColor",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/key_values.rs",
+    "summary": "The colour of the keys of a `KeyValues` list.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Muted",
+        "doc": "The muted text colour: the default.",
+        "default": true
+      },
+      {
+        "name": "Text",
+        "doc": "The page's text colour, as the value is, with a note under it still muted.",
+        "default": false
+      }
+    ],
+    "shared": []
+  },
+  "KeyValue": {
+    "name": "KeyValue",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/key_values.rs",
+    "summary": "One row of a `KeyValues` list: a key and its value.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "key: impl Into<Node>, value: impl Into<Node>",
+        "doc": "A row of `key` and `value`. The value can be anything a page draws: text, a badge, a link, a copy field."
+      }
+    ],
+    "methods": [
+      {
+        "name": "mono",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the value in the mono face: an id, a count, an amount."
+      },
+      {
+        "name": "note",
+        "generics": "",
+        "args": "note: impl Into<Node>",
+        "doc": "A muted line under the key, a step smaller than it."
+      },
+      {
+        "name": "total",
+        "generics": "",
+        "args": "",
+        "doc": "Makes this the total: bold, in the text colour, and in a `KeyValuesVariant::Summary` list set apart by a line above it."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "KeyValues": {
+    "name": "KeyValues",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/key_values.rs",
+    "summary": "A list of keys and values.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "",
+        "doc": "An empty list. Its styles are in a sheet of their own, linked by a page that draws one."
+      }
+    ],
+    "methods": [
+      {
+        "name": "row",
+        "generics": "",
+        "args": "row: KeyValue",
+        "doc": "Adds a row."
+      },
+      {
+        "name": "rows",
+        "generics": "",
+        "args": "rows: impl IntoIterator<Item = KeyValue>",
+        "doc": "Adds rows."
+      },
+      {
+        "name": "variant",
+        "generics": "",
+        "args": "variant: KeyValuesVariant",
+        "doc": "Sets the look. `KeyValuesVariant::Plain`, the default, writes nothing."
+      },
+      {
+        "name": "spacing",
+        "generics": "",
+        "args": "spacing: Spacing",
+        "doc": "Sets the distance between rows: the gap that spaces them in a plain or a summary list, the padding above and below a row in a divided one. The default is 8 px, and 10 px in a summary."
+      },
+      {
+        "name": "gap",
+        "generics": "",
+        "args": "gap: Spacing",
+        "doc": "Sets the gap between a key and its value, 12 px by default."
+      },
+      {
+        "name": "total_spacing",
+        "generics": "",
+        "args": "spacing: Spacing",
+        "doc": "Sets the space between a summary's total row and its line, as the rows' own by default."
+      },
+      {
+        "name": "key_color",
+        "generics": "",
+        "args": "color: KeyColor",
+        "doc": "Sets the colour of the keys. `KeyColor::Muted`, the default, writes nothing."
+      },
+      {
+        "name": "values_beside",
+        "generics": "",
+        "args": "",
+        "doc": "Puts each value right after its key, in place of the end of the row."
+      },
+      {
+        "name": "large_total",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the total row of a summary a step larger than the rows."
+      },
+      {
+        "name": "strong_total_line",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the line above the total row of a summary in the stronger line colour."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "KeyValuesVariant": {
+    "name": "KeyValuesVariant",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/key_values.rs",
+    "summary": "How a `KeyValues` list looks. Each look changes several values together: the rhythm of the rows, their lines and the size of the text.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Plain",
+        "doc": "Rows spaced apart with no line between them, in the label's size: the default.",
+        "default": true
+      },
+      {
+        "name": "Divided",
+        "doc": "A hairline between the rows and none after the last, each row padded on both sides.",
+        "default": false
+      },
+      {
+        "name": "Summary",
+        "doc": "The body's size, with a total row set apart by a line above it (`KeyValue::total`), and a muted line under a key (`KeyValue::note`): a breakdown of a price.",
+        "default": false
+      }
+    ],
     "shared": []
   },
   "KindWords": {
@@ -13018,6 +13439,141 @@
       {
         "name": "Native",
         "doc": "A change whose payload is native parts, not markup: what `Op::morph`, `Op::replace`, `Op::append` and `Op::prepend` build when the request came from a native client.",
+        "default": false
+      }
+    ],
+    "shared": []
+  },
+  "OptionCard": {
+    "name": "OptionCard",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/option_cards.rs",
+    "summary": "One card of an `OptionCards` field.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "value: impl Into<String>, title: impl Into<Node>",
+        "doc": "A card that posts `value` and is titled `title`."
+      }
+    ],
+    "methods": [
+      {
+        "name": "description",
+        "generics": "",
+        "args": "description: impl Into<Node>",
+        "doc": "A muted line under the title."
+      },
+      {
+        "name": "icon",
+        "generics": "",
+        "args": "glyph: Icon",
+        "doc": "An icon before the title: on top of it in tiles, at the start of the card in rows."
+      },
+      {
+        "name": "badge",
+        "generics": "",
+        "args": "badge: impl Into<Node>",
+        "doc": "A badge at the end of the card."
+      },
+      {
+        "name": "amount",
+        "generics": "",
+        "args": "amount: impl Into<Node>, unit: Option<Node>",
+        "doc": "An amount at the end of the card, in the mono face, with a muted `unit` under it."
+      },
+      {
+        "name": "disabled",
+        "generics": "",
+        "args": "disabled: bool",
+        "doc": "Disables the card."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "OptionCards": {
+    "name": "OptionCards",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/option_cards.rs",
+    "summary": "One choice of a few as cards, in a form: a `fieldset` of native radios, each inside the card that is its label. The browser's keys, the posted value and a form drawn again with what was posted are the radios'; the cards need no script.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "name: impl Into<String>, legend: impl Into<Node>",
+        "doc": "A field posting as `name`, described by `legend`. Its styles are in a sheet of their own, linked by a page that draws one."
+      }
+    ],
+    "methods": [
+      {
+        "name": "card",
+        "generics": "",
+        "args": "card: OptionCard",
+        "doc": "Adds a card."
+      },
+      {
+        "name": "cards",
+        "generics": "",
+        "args": "cards: impl IntoIterator<Item = OptionCard>",
+        "doc": "Adds cards."
+      },
+      {
+        "name": "selected",
+        "generics": "",
+        "args": "value: impl Into<String>",
+        "doc": "Sets the chosen value."
+      },
+      {
+        "name": "required",
+        "generics": "",
+        "args": "",
+        "doc": "Requires a choice."
+      },
+      {
+        "name": "invalid",
+        "generics": "",
+        "args": "invalid: bool",
+        "doc": "Marks the field as refused, for assistive technology."
+      },
+      {
+        "name": "described_by",
+        "generics": "",
+        "args": "ids: impl Into<String>",
+        "doc": "Names the elements (by id, separated by spaces) that describe the field: its help and its error."
+      },
+      {
+        "name": "layout",
+        "generics": "",
+        "args": "layout: OptionCardsLayout",
+        "doc": "Sets the layout. `OptionCardsLayout::Tiles`, the default, writes nothing."
+      },
+      {
+        "name": "disabled",
+        "generics": "",
+        "args": "disabled: bool",
+        "doc": "Disables every card."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
+  "OptionCardsLayout": {
+    "name": "OptionCardsLayout",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/option_cards.rs",
+    "summary": "How an `OptionCards` field lays its cards out.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Tiles",
+        "doc": "Tiles side by side, as many as fit, each with its icon on top and its title under it: the default.",
+        "default": true
+      },
+      {
+        "name": "Rows",
+        "doc": "Rows one under another, each led by a radio ring and ended by a badge or an amount.",
         "default": false
       }
     ],
@@ -18149,6 +18705,12 @@
         "doc": "A badge's height, from 14 to 40 px. Without it: 20 px."
       },
       {
+        "name": "avatar",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The side of an avatar of the default size, from 16 to 64 px. Without it: 32 px. The smaller and larger avatars keep their own sizes."
+      },
+      {
         "name": "sidebar",
         "generics": "",
         "args": "sidebar: SidebarSizes",
@@ -18916,6 +19478,57 @@
       }
     ],
     "variants": [],
+    "shared": []
+  },
+  "Spacing": {
+    "name": "Spacing",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/spacing.rs",
+    "summary": "A distance between lines, or between a key and its value, in a step the toolkit knows.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Px7",
+        "doc": "7 px.",
+        "default": false
+      },
+      {
+        "name": "Px8",
+        "doc": "8 px.",
+        "default": false
+      },
+      {
+        "name": "Px9",
+        "doc": "9 px.",
+        "default": false
+      },
+      {
+        "name": "Px10",
+        "doc": "10 px.",
+        "default": false
+      },
+      {
+        "name": "Px12",
+        "doc": "12 px.",
+        "default": false
+      },
+      {
+        "name": "Px13",
+        "doc": "13 px.",
+        "default": false
+      },
+      {
+        "name": "Px14",
+        "doc": "14 px.",
+        "default": false
+      },
+      {
+        "name": "Px16",
+        "doc": "16 px.",
+        "default": false
+      }
+    ],
     "shared": []
   },
   "Sparkline": {
@@ -22206,6 +22819,18 @@
         "doc": "Ties the group's inputs to the form with the id `form`, for a group drawn outside it: they post with that form, as a button with a `form` attribute does."
       },
       {
+        "name": "item_padding",
+        "generics": "",
+        "args": "padding: Spacing",
+        "doc": "Sets the padding at the start and end of each item of a segmented or chips group, from the steps 12, 13, 14 and 16 px of `Spacing` (another step is 12 px). The default is 12 px."
+      },
+      {
+        "name": "described_by",
+        "generics": "",
+        "args": "ids: impl Into<String>",
+        "doc": "Names the elements (by id, separated by spaces) that describe the group: a form field's help and its error."
+      },
+      {
         "name": "on_change",
         "generics": "",
         "args": "commands: impl Into<Commands>",
@@ -22267,6 +22892,16 @@
       {
         "name": "Outline",
         "doc": "A line round each item.",
+        "default": false
+      },
+      {
+        "name": "Segmented",
+        "doc": "Joined segments on a track, the chosen one raised on it, as segmented tabs are: the track is the theme's `segment_track` colour, the raised segment its `segment_on`, and the corners the toggle's. Its styles are in a sheet of their own.",
+        "default": false
+      },
+      {
+        "name": "Chips",
+        "doc": "Chips: each item its own pill with a line round it, and each one that is on filled with the accent. A group of many is a row of chips that are on and off independently. Its styles are in a sheet of their own.",
         "default": false
       }
     ],
