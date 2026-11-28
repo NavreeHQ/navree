@@ -1072,6 +1072,7 @@ pub const COMPONENTS: &[Component] = &[
             "TopbarSizes",
             "PageSizes",
             "CardSizes",
+            "TableSizes",
             "Elevation",
             "Roles",
             "Inverse",
