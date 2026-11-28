@@ -422,6 +422,17 @@ every `@navree/*` package carries the same version.
   to be zoned; otherwise the call stays with a `// navree upgrade:` note that says which to choose.
   `duration_trunc(span)` on an instant is rewritten to `trunc(span)` in place of a note, and
   `duration_round` keeps its note.
+- A module with several `#[grpc_service]` blocks no longer needs `#![recursion_limit = "256"]`
+  once an app's methods reach the database through a few steps of their own and the tests turn
+  `sqlite` on. The compiler measures the layout of a future through every future inside it, and
+  a call's future held the whole pipeline (authentication, the access check, the unit of work, the
+  deadline) around the method and every step under it, so methods that went six steps deep
+  were enough to overflow the default query depth of 128 ("queries overflow the depth limit"). The
+  method's own future is now boxed inside the pipeline, which cuts that measure at a pointer: a
+  method can go about twice as many steps deep before the compiler's limit, and an app's depth
+  is its own again. It costs one allocation per call, beside the one the generated method
+  already makes. The nesting of the method's own steps is the app's: box a future of your own
+  where it goes deeper still.
 
 ### Security
 
