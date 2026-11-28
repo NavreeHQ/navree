@@ -15,8 +15,8 @@ use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
 use navree::ui::theme::{
-    Appearance, Corner, Corners, Inverse, Mode, Rgb, Roles, Shape, Sizes, TableSizes, Theme,
-    ThemeId, Token,
+    Appearance, Corner, Corners, Face, Inverse, Mode, Rgb, Roles, Shape, Sizes, TableSizes,
+    TextStyle, Theme, ThemeId, Token, TypeScale,
 };
 use navree::ui::*;
 
@@ -28,6 +28,11 @@ pub fn theme() -> Theme {
     let mut spec = *Theme::NEUTRAL.spec();
     spec.light.set(Token::Ink1, rgb(0xfafaf9));
     let shape = Shape::new()
+        .type_scale(
+            TypeScale::new()
+                .page_title(TextStyle::px(28).weight(600))
+                .page_title_mono(TextStyle::px(26).weight(500)),
+        )
         .corners(Corners::new().card(Corner::Px(16)).panel(Corner::Px(12)))
         .sizes(
             Sizes::new().tables(
@@ -286,6 +291,7 @@ fn meters() -> Stack {
 fn page(shell: AppShell) -> AppPage {
     shell
         .page("More looks")
+        .title_face(Face::Mono)
         .subtitle((
             "Looks of ",
             Text::new("navree-ui").inline().mono(),

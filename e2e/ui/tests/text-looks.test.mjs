@@ -15,6 +15,7 @@ commonSuite("text looks", ({ open, styles, token }) => {
   for (const path of MORE_PAGES) {
     for (const mode of MODES) {
       const at = `${path}?mode=${mode}`;
+      const shaped = path === "/more";
 
       test(`mono text in ${at}: the mono face, the size and colour of the words around it, nothing behind it`, async () => {
         const page = await open(at);
@@ -65,6 +66,21 @@ commonSuite("text looks", ({ open, styles, token }) => {
         assert.equal(id["font-size"], around["font-size"]);
         assert.deepEqual(id.color, around.color);
         assert.equal(id["background-color"], null);
+        await page.done();
+      });
+
+      test(`a page title in the mono face in ${at}: ${shaped ? "the theme's 26 px at 500" : "the page title's own size and weight"}`, async () => {
+        const page = await open(at);
+        const title = await styles(page, "[data-slot=page-title]", ["font-family", "font-size", "font-weight"]);
+        assert.match(title["font-family"], /monospace/);
+        const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+        if (shaped) {
+          assert.equal(title["font-size"], "26px");
+          assert.equal(title["font-weight"], "500");
+        } else {
+          assert.equal(title["font-size"], `${1.25 * rem}px`);
+          assert.equal(title["font-weight"], "600");
+        }
         await page.done();
       });
 

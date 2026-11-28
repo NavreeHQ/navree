@@ -448,6 +448,12 @@ every `@navree/*` package carries the same version.
   on a light page and light on a dark one, reading the theme's `Roles::inverse`. The label and the
   line under the field stay on the page's colours. A field that does not ask is drawn exactly as
   before.
+- A theme's `TypeScale` takes a style for a page title drawn in the mono face,
+  `page_title_mono`, as `--text-page-title-mono-size` and the other four properties: a design's
+  title of an id in 26 px and weight 500 beside its titles in the display face at 28 px. The rule
+  of a title set with `AppPage::title_face(Face::Mono)` reads them with the page title's own
+  values behind them, so a theme that sets none draws what it drew, and the short form, the stored
+  theme and the Rust export carry the step in the group the others are in.
 
 ### Fixed
 
