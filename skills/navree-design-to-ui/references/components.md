@@ -65,6 +65,7 @@ is dropped.
 | Code panel, dark on a light page, with a copy button | `CodeBlock::new(lang, code).copy_button().inverse()` |
 | Status label, tag, chip | `Badge::new(text).variant(BadgeVariant::Neutral \| Outline \| Success \| Warning \| Danger).icon(..)`: the theme's corners, a pill when its shape says `Corners::badge(Corner::Pill)` |
 | Inline message, banner | `Alert::new(AlertTone::Neutral \| Success \| Warning \| Danger).title(..).body(..)` |
+| A figure tile as a tint of a tone, or a hero figure of 32 to 42 px (mono) | `Stat::new(..).tone(..).variant(StatVariant::Tinted)`, `.hero()` with the theme's `TypeScale::stat_hero(TextStyle::px(36).face(Face::Mono))` |
 | Figure with label and change | `Stat::new(label, value).trend(text, good)`; a dark tile on a light page: `.variant(StatVariant::Inverse)` |
 | Small bar chart | `Bars::new(description, &[values])`: SVG on the server |
 | Line chart, area chart or bar chart (several series, stacked, to 100%, horizontal) | `Chart::line(title)` / `Chart::area(title)` / `Chart::bar(title)` with `.days(..)`, `.categories(..)` or `.times(..)`, `.series(Series::new(name, values))`, `.stacked()`, `.horizontal()`, `.toggles()`, `.annotation(..)`; a table of the same numbers comes with it |

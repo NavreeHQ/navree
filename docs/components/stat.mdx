@@ -105,6 +105,17 @@ Stat::new("Invoices due, Mon 16 Nov", "₹9,12,400")
 
 <UiPreview example="stat/inverse" />
 
+### A tinted tile, and a large figure
+
+`.variant(StatVariant::Tinted)` draws the tile as a tint of its `.tone(..)`: the surface and the line a thin tint of the tone, every word in the tone toward the text colour, the pair a tone's badge and a [tinted alert](/docs/components/alert/#info-tinted-no-icon-and-one-line) draw, which every built-in theme passes in light and dark and the theme builder checks in a theme of your own. A stat with no tone is tinted grey. `.hero()` draws the figure large, in the theme's `stat_hero` text style (`TypeScale::stat_hero`, 32 px without one, and the figure's own weight, line, tracking and face behind it): the one figure a page leads with. Each links the looks sheet, which only a page that draws one loads.
+
+```rust
+Stat::new("You keep", "₹9,00,000")
+    .tone(Tone::Success)
+    .variant(StatVariant::Tinted)
+    .hero()
+```
+
 ## Keyboard and accessibility
 
 <UiA11y>

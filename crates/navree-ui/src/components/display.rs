@@ -2305,6 +2305,11 @@ pub enum StatVariant {
     /// page, for the one figure a page leads with. Its label, figure and caption read the
     /// flipped colours.
     Inverse,
+    /// A tint of the stat's [`tone`](Stat::tone) as its surface and its line, and every word in
+    /// the tone toward the text colour: the pair a tone's badge and a tinted
+    /// [`Alert`](super::Alert) draw, checked for contrast in light and dark by every theme. A
+    /// stat with no tone is tinted grey. It links the looks sheet.
+    Tinted,
 }
 
 /// One figure and what it is: a tile for a dashboard.
@@ -2355,6 +2360,7 @@ pub struct Stat {
     aside: Option<Node>,
     chart: Option<Node>,
     href: Option<Href>,
+    tinted: bool,
 }
 
 impl Stat {
@@ -2374,6 +2380,7 @@ impl Stat {
             aside: None,
             chart: None,
             href: None,
+            tinted: false,
         }
     }
 
@@ -2456,12 +2463,35 @@ impl Stat {
     /// assert!(html.starts_with(r#"<div data-slot="stat" data-variant="inverse" data-inverse>"#));
     /// ```
     pub fn variant(mut self, variant: StatVariant) -> Self {
-        if variant == StatVariant::Inverse {
-            self.el = self
-                .el
-                .attr("data-variant", "inverse")
-                .flag("data-inverse", true);
+        match variant {
+            StatVariant::Inverse => {
+                self.el = self
+                    .el
+                    .attr("data-variant", "inverse")
+                    .flag("data-inverse", true);
+            }
+            StatVariant::Tinted => {
+                self.el = self.el.attr("data-variant", "tinted").uses(Uses::LOOKS);
+                self.tinted = true;
+            }
+            StatVariant::Default => {}
         }
+        self
+    }
+
+    /// Draws the figure large, in the theme's `stat_hero` style
+    /// ([`TypeScale::stat_hero`](crate::theme::TypeScale::stat_hero)): 32 px, with the stat
+    /// figure's own weight, line and face behind it, where a design leads a page with one
+    /// figure. It links the looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Stat, render};
+    ///
+    /// let html = render(&Stat::new("Balance", "₹1,24,000").hero().into());
+    /// assert!(html.starts_with(r#"<div data-slot="stat" data-hero>"#));
+    /// ```
+    pub fn hero(mut self) -> Self {
+        self.el = self.el.flag("data-hero", true).uses(Uses::LOOKS);
         self
     }
 
@@ -2536,10 +2566,16 @@ impl Stat {
                 .into(),
             None => Node::list((value, trend)),
         };
-        let root = if rich {
-            self.el.uses(Uses::APP_BLOCKS)
+        // A tinted tile carries its tone on itself, which the sheet reads.
+        let tile = if self.tinted {
+            self.el.attr_opt("data-tone", self.tone.value())
         } else {
             self.el
+        };
+        let root = if rich {
+            tile.uses(Uses::APP_BLOCKS)
+        } else {
+            tile
         };
         root.children((
             head,
