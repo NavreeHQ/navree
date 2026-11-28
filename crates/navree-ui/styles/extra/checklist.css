@@ -1,0 +1,27 @@
+/*
+ * navree-ui's stylesheet: a checklist, in a sheet of its own that a page links only when it
+ * draws one. Written for Navree; every colour is a token, every size a step of the theme's type
+ * scale and every distance one of the closed steps of `Spacing`, in rem. On the inverse surface
+ * the tokens read the other palette, so a tick in the success colour is the bright one there
+ * and the lines are in that surface's text, with nothing here.
+ */
+
+:where([data-slot=checklist]){--cl-rows:.625rem;--cl-lead:.5rem;--cl-mark:.875rem}
+:where([data-slot=checklist][data-variant=body]){--cl-rows:.75rem;--cl-lead:.625rem;--cl-mark:1rem}
+:where([data-slot=checklist][data-variant=large]){--cl-rows:.875rem;--cl-lead:.75rem;--cl-mark:1.125rem}
+
+[data-slot=checklist]{display:flex;flex-direction:column;gap:var(--cl-rows);margin:0;padding:0;list-style:none;color:var(--fg);font-size:var(--text-label-size,13px);
+  & [data-slot=checklist-item]{display:flex;align-items:flex-start;margin:0}
+  & [data-slot=checklist-text]{min-width:0;overflow-wrap:anywhere}
+  & [data-slot=checklist-lead]{flex:none;margin-inline-end:var(--cl-lead);
+    &[data-kind=tick]{margin-top:.125rem;& [data-slot=icon]{display:block;width:var(--cl-mark);height:var(--cl-mark);stroke-width:1.8}}
+    &[data-kind=status]{margin-inline-end:.625rem}
+  }
+  &[data-variant=body]{font-size:var(--text-body-size,14px);& [data-kind=tick]{margin-top:.1875rem;color:var(--success)}}
+  &[data-variant=large]{font-size:calc(var(--text-body-size,14px) + 1px);& [data-slot=checklist-item]{align-items:center}& [data-kind=tick]{margin-top:0;color:var(--success)}}
+}
+
+/* The steps of Spacing: the gap between lines. */
+[data-slot=checklist]{
+  &[data-rows="7"]{--cl-rows:.4375rem}&[data-rows="8"]{--cl-rows:.5rem}&[data-rows="9"]{--cl-rows:.5625rem}&[data-rows="10"]{--cl-rows:.625rem}&[data-rows="12"]{--cl-rows:.75rem}&[data-rows="14"]{--cl-rows:.875rem}&[data-rows="16"]{--cl-rows:1rem}
+}

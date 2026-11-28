@@ -380,6 +380,7 @@ export const sections: DocsSection[] = [
       "trace",
       "item",
       "key-values",
+      "checklist",
       "typography",
       "kbd",
       "attachment",

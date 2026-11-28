@@ -76,6 +76,7 @@ pub const GROUPS: &[Group] = &[
             "trace",
             "item",
             "key-values",
+            "checklist",
             "typography",
             "kbd",
             "attachment",
@@ -438,6 +439,13 @@ pub const COMPONENTS: &[Component] = &[
         "default",
     ),
     component("avatar-group", "AvatarGroup", &["AvatarGroup"], "default"),
+    component(
+        "checklist",
+        "Checklist",
+        &["Checklist", "ChecklistItem", "ChecklistVariant"],
+        "thumb",
+    )
+    .parts("default"),
     component(
         "key-values",
         "KeyValues",

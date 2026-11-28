@@ -177,6 +177,8 @@ const FILES = [
   ["sortable-grid-styles", "css", "text/css; charset=utf-8", await extraCss(["sortable-grid.css"])],
   // A key and value list: a description list in a plain, a divided or a summary look. No script.
   ["key-values", "css", "text/css; charset=utf-8", await extraCss(["key-values.css"])],
+  // A checklist: lines each led by a tick, a status badge or nothing. No script.
+  ["checklist", "css", "text/css; charset=utf-8", await extraCss(["checklist.css"])],
   // The blocks of a public site: header, hero, sections, pricing, questions, frames, footer. No script.
   ["marketing", "css", "text/css; charset=utf-8", await extraCss(["marketing.css"])],
 ];

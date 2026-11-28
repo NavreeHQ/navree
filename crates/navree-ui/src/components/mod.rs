@@ -10,6 +10,7 @@ mod actions;
 mod activity;
 mod app_blocks;
 mod carousel;
+mod checklist;
 mod clock;
 mod color_picker;
 mod context_menu;
@@ -45,6 +46,7 @@ pub use app_blocks::{
     DockItem, InfoMark, InfoTip,
 };
 pub use carousel::{Carousel, CarouselHeight, CarouselLabels, CarouselSlide};
+pub use checklist::{Checklist, ChecklistItem, ChecklistVariant};
 pub use color_picker::ColorPicker;
 pub use context_menu::ContextMenu;
 pub use display::{

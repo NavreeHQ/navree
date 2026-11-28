@@ -99,14 +99,55 @@ fn key_values() -> Grid {
     ))
 }
 
+fn checklists() -> Grid {
+    let ticks = |variant: ChecklistVariant| {
+        Checklist::new().variant(variant).items([
+            ChecklistItem::new("Your account is verified"),
+            ChecklistItem::new("Payouts start on the 1st of next month and a long line runs on to a second line"),
+            ChecklistItem::new("Rentals are billed by the second"),
+        ])
+    };
+    let inverse = |variant: ChecklistVariant| {
+        Card::new().variant(CardVariant::Inverse).body(ticks(variant))
+    };
+    Grid::cols(2).gap(4).children((
+        held("cl-compact", ticks(ChecklistVariant::Compact)),
+        held("cl-body", ticks(ChecklistVariant::Body)),
+        held("cl-large", ticks(ChecklistVariant::Large)),
+        held(
+            "cl-status",
+            Checklist::new().items([
+                ChecklistItem::status(
+                    Badge::new("Done").variant(BadgeVariant::Success),
+                    "Verify your business",
+                ),
+                ChecklistItem::status(Badge::new("Next"), "Add a payout account"),
+                ChecklistItem::status(Badge::new("Later").variant(BadgeVariant::Outline), "List your first server"),
+            ]),
+        ),
+        held(
+            "cl-plain",
+            Checklist::new().spacing(Spacing::Px12).items([
+                ChecklistItem::plain("Payouts start on the 1st"),
+                ChecklistItem::plain("Invoices are issued monthly"),
+            ]),
+        ),
+        el("div")
+            .attr("data-proof", "cl-inverse")
+            .child(inverse(ChecklistVariant::Compact)),
+        el("div")
+            .attr("data-proof", "cl-inverse-large")
+            .child(inverse(ChecklistVariant::Large)),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell
         .page("Common parts")
-        .body(Stack::gap(10).children((section(
-            "key-values",
-            "Key and value lists",
-            key_values(),
-        ),)))
+        .body(Stack::gap(10).children((
+            section("key-values", "Key and value lists", key_values()),
+            section("checklist", "Checklists", checklists()),
+        )))
 }
 
 fn at(path: &str, query: Option<&str>) -> String {

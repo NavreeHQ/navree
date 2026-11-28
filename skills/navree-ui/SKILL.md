@@ -1070,7 +1070,7 @@ come from the component catalog of the docs
 | Actions | `Button`, `ButtonGroup`, `Toggle`, `ToggleGroup`, `DropdownMenu`, `ContextMenu`, `Menubar` |
 | Inputs | `Field`, `Input`, `InputGroup`, `Textarea`, `NativeSelect`, `Select`, `Combobox`, `MultiSelect`, `Checkbox`, `Switch`, `RadioGroup`, `PhoneInput`, `InputOtp`, `ColorPicker`, `Upload`, `Questionnaire`, and Forms (`FormView`, `Submit`) |
 | Date and time | `Calendar`, `DatePicker`, `DateRangePicker`, `TimePicker`, `DateTimePicker` |
-| Display | `Card`, `Badge`, `StatusDot`, `Avatar`, `AvatarGroup`, `Item`, `KeyValues`, Heading and Text, `Kbd`, `Attachment`, Message and Bubble, `Timeline`, `ActivityFeed`, `Trace`, FactCard and FactGrid, `Markdown`, `CodeBlock` |
+| Display | `Card`, `Badge`, `StatusDot`, `Avatar`, `AvatarGroup`, `Item`, `KeyValues`, `Checklist`, Heading and Text, `Kbd`, `Attachment`, Message and Bubble, `Timeline`, `ActivityFeed`, `Trace`, FactCard and FactGrid, `Markdown`, `CodeBlock` |
 | Feedback | `Alert`, `Toast`, `Empty`, `EmptyState`, `ErrorPage`, `Forbidden`, `NotFound`, `SignInRequired`, `Progress`, `Skeleton`, `Spinner` |
 | Overlays | `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `Popover`, `Tooltip`, `HoverCard` |
 | Layout | Stack, Row, Grid and Container, `SplitPane`, `Accordion`, `Collapsible`, `ScrollArea`, `Separator`, `AspectRatio`, `Direction`, `Carousel` |
@@ -1094,7 +1094,9 @@ shadow as segmented tabs; `CardVariant::Inverse`, `StatVariant::Inverse` and
 surface (a dark card on a light page), everything in them reading the flipped
 colours; `KeyValues::new().rows([KeyValue::new(key, value)])` is the facts of one thing as a description list, in a
 `Plain`, `Divided` or `Summary` look, with `Spacing` steps for the rhythm: use it, not `Row`s of two
-`Text`s; `StatusDot::new(word).tone(..)` is a dot and a word with no chip;
+`Text`s; `Checklist::new().item(ChecklistItem::new(text))` is a short list of lines each led by a tick
+(`ChecklistItem::status(badge, text)` by a badge, `plain(text)` by nothing), in a `Compact`, `Body` or
+`Large` look: use it, not a `Stack` of `Row`s with an icon; `StatusDot::new(word).tone(..)` is a dot and a word with no chip;
 `Timeline::variant(TimelineVariant::Plain)` a log with no rail or dots;
 `FactGrid::min_tile(px)` tiles narrower than 14 rem; `Card::raised()` the
 theme's soft shadow under a card; `Popover::icon_only(id, icon, label)` and

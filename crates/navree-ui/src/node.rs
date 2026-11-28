@@ -359,6 +359,9 @@ impl Uses {
     /// The key and value list's stylesheet: no script, only the styles of a
     /// [`KeyValues`](crate::KeyValues) list, linked on a page that draws one.
     pub const KEY_VALUES: Self = Self(1 << 48);
+    /// The checklist's stylesheet: no script, only the styles of a
+    /// [`Checklist`](crate::Checklist), linked on a page that draws one.
+    pub const CHECKLIST: Self = Self(1 << 49);
 
     /// Both sets together.
     #[must_use]

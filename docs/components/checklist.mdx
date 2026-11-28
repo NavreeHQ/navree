@@ -1,0 +1,77 @@
+---
+title: "Checklist"
+description: "A short list of lines, each led by a tick, a status badge or nothing: what a person has done, what comes next, what a plan includes."
+---
+
+<UiPreview example="checklist/default" />
+
+`Checklist` is a short list of lines for what is done, what comes next or what a plan includes. Each `ChecklistItem` is a line of text led by a mark, and the mark is the tick of `ChecklistItem::new`, the status badge of `ChecklistItem::status` or nothing, with `ChecklistItem::plain`.
+
+```rust
+use navree::ui::*;
+
+Checklist::new()
+    .variant(ChecklistVariant::Body)
+    .item(ChecklistItem::new("Your account is verified"))
+    .item(ChecklistItem::new("Seats are billed by the day"));
+```
+
+The styles are in a sheet of their own, which a page links only when it draws a checklist.
+
+## When to use it
+
+Use a checklist for a handful of short lines. For the facts of one record, use [KeyValues](/docs/components/key-values/); for steps a person moves through, a [Stepper](/docs/components/stepper/); for lines that act when chosen, [ChoiceCards](/docs/components/choice-cards/).
+
+## Anatomy
+
+<UiAnatomy component="checklist" />
+
+## Looks
+
+`ChecklistVariant` sets the text, the mark and the distances together.
+
+| Variant | Text | Tick | Between lines | Mark to line |
+|---|---|---|---|---|
+| `Compact`, the default | the label's size | 14 px, in the text colour | 10 px | 8 px |
+| `Body` | the body's size | 16 px, in the success colour | 12 px | 10 px |
+| `Large` | a step above the body, each line centred on its mark | 18 px, in the success colour | 14 px | 12 px |
+
+`spacing(Spacing)` takes another gap between lines from the closed steps of [`Spacing`](/docs/components/key-values/#spacing).
+
+<UiPreview example="checklist/looks" />
+
+## Status badges and plain lines
+
+`ChecklistItem::status(badge, text)` leads a line with a badge, which keeps its own size, followed by 10 px. `ChecklistItem::plain(text)` leads with nothing, for a list of lines that are not steps.
+
+```rust
+use navree::ui::*;
+
+Checklist::new().items([
+    ChecklistItem::status(Badge::new("Done").variant(BadgeVariant::Success), "Verify your business"),
+    ChecklistItem::status(Badge::new("Next"), "Add a billing contact"),
+    ChecklistItem::plain("Invoices go out on the 1st"),
+]);
+```
+
+<UiPreview example="checklist/status" />
+
+## On the inverse surface
+
+Put the list in a card or a panel on the [inverse surface](/docs/ui/themes/) (`CardVariant::Inverse`, an auth layout's inverse panel). The lines read that surface's text, and a tick in the success colour reads the other palette's, which is the bright one.
+
+<UiPreview example="checklist/inverse" />
+
+## API
+
+### Checklist
+
+<UiProps type="Checklist" />
+
+### ChecklistItem
+
+<UiProps type="ChecklistItem" />
+
+### ChecklistVariant
+
+<UiProps type="ChecklistVariant" />
