@@ -308,6 +308,22 @@ impl TestAppBuilder {
             // Logbook records nothing in tests unless a test turns it on.
             self.sources.set("logbook.enabled", false)
         };
+        // Password hashing is cheap in a test app, so tests that sign people in need no setting and
+        // run in parallel without each holding the production memory cost: Argon2's smallest
+        // memory, one pass and one lane. A test that sets any `hashing.*` itself, as a config
+        // value or in its sources, keeps exactly what it set. Only the test harness does this.
+        let hashing_set = base.sets("hashing")
+            || self
+                .config
+                .iter()
+                .any(|(key, _)| key == "hashing" || key.starts_with("hashing."));
+        let base = if hashing_set {
+            base
+        } else {
+            base.set("hashing.memory_kib", CHEAP_HASHING_MEMORY_KIB)
+                .set("hashing.iterations", 1)
+                .set("hashing.parallelism", 1)
+        };
         let sources = self
             .config
             .into_iter()
@@ -328,6 +344,9 @@ impl TestAppBuilder {
         Ok(app)
     }
 }
+
+/// Argon2's smallest memory cost, in KiB (`8 * parallelism`).
+const CHEAP_HASHING_MEMORY_KIB: u32 = 8;
 
 impl std::fmt::Debug for TestAppBuilder {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

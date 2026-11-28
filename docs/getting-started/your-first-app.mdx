@@ -613,7 +613,7 @@ A few things make this test fast and hermetic:
 - `ConfigSources::new()` starts empty, so the test never reads `.env`, `config/app.toml` or your environment. Each `.set` supplies a setting the app needs.
 - `temp_sqlite_url()` gives each test its own SQLite file, deleted when the `TempDirGuard` drops.
 - `logbook.enabled` set to `false` keeps [Logbook](/docs/tools/logbook/), which is on in debug builds, out of the tests.
-- `hashing.memory_kib` and `hashing.iterations` make Argon2id cheap. Keep the defaults in production.
+- `hashing.memory_kib` and `hashing.iterations` make Argon2id cheap. A `TestApp` already hashes cheaply; keep the defaults in production.
 - `http.per_ip_rate_limit` set to null turns off the 600-requests-a-minute limit, which every in-process request would share.
 - `TestApp::from_builder(planner::app(sources))` boots exactly what `main` boots, and the client calls it in-process, without a network socket.
 

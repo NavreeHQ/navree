@@ -116,7 +116,8 @@ cookie needs nothing.
 real bearer tokens don't work, and `CurrentUser` needs a real `users` row:
 create it with `AuthService::create_user`), or sign in for real and send
 `.bearer(token)` (`auth.jwt().sign_access(user.id)` or `POST /api/auth/login`).
-Set `hashing.memory_kib = 1024` and `hashing.iterations = 1` for fast hashes.
+A `TestApp` hashes passwords cheaply (8 KiB, one pass) with no setting; a test that sets any
+`hashing.*` key itself keeps what it set.
 
 ## Boot the whole app
 

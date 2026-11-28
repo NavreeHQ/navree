@@ -1082,6 +1082,10 @@ name = "ui_auth_pages_browser"
 required-features = ["access", "auth", "browser", "crypto", "db", "http", "session", "sqlite", "testing", "ui"]
 
 [[test]]
+name = "test_app_hashing"
+required-features = ["crypto", "testing"]
+
+[[test]]
 name = "ui_auth_session"
 required-features = ["access", "auth", "crypto", "db", "http", "session", "sqlite", "testing", "ui"]
 
