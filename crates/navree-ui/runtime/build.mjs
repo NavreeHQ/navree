@@ -179,6 +179,8 @@ const FILES = [
   ["key-values", "css", "text/css; charset=utf-8", await extraCss(["key-values.css"])],
   // A checklist: lines each led by a tick, a status badge or nothing. No script.
   ["checklist", "css", "text/css; charset=utf-8", await extraCss(["checklist.css"])],
+  // Choice cards: tiles, large cards, rows or a flush list, links or buttons, one chosen. No script.
+  ["choice-cards", "css", "text/css; charset=utf-8", await extraCss(["choice-cards.css"])],
   // The blocks of a public site: header, hero, sections, pricing, questions, frames, footer. No script.
   ["marketing", "css", "text/css; charset=utf-8", await extraCss(["marketing.css"])],
 ];

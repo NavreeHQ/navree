@@ -1,0 +1,65 @@
+/*
+ * navree-ui's stylesheet: choice cards, in a sheet of their own that a page links only when it
+ * draws one. Written for Navree; every colour is a token or a colour role, every corner one of
+ * the theme's, every size a step of its type scale and every distance in rem. The chosen card
+ * is the one that says so with `aria-current` (a link) or `aria-pressed` (a button), so the
+ * server draws it and no script is needed.
+ */
+
+[data-slot=choice-cards]{display:flex;flex-wrap:wrap;gap:.625rem;
+  &[data-variant=large]{gap:1rem}
+  &[data-variant=row]{flex-direction:column;flex-wrap:nowrap;gap:.75rem}
+  &[data-variant=list]{flex-direction:column;flex-wrap:nowrap;gap:0}
+}
+
+[data-slot=choice-card]{position:relative;display:flex;flex:1 1 11.25rem;flex-direction:column;gap:.375rem;min-width:0;margin:0;padding:.875rem;border:1px solid var(--line-2);border-radius:var(--radius-panel,var(--radius-lg));background:var(--card,var(--ink-1));color:var(--fg);font:inherit;text-align:start;text-decoration:none;cursor:pointer;appearance:none;
+  &[aria-current],&[aria-pressed=true]{border-color:var(--accent);box-shadow:var(--shadow-raised)}
+  &[aria-current]::after,&[aria-pressed=true]::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .5px var(--accent);pointer-events:none}
+}
+
+[data-slot=choice-body]{display:flex;flex:1;flex-direction:column;gap:.375rem;min-width:0}
+[data-slot=choice-head]{display:flex;align-items:center;gap:.5rem}
+[data-slot=choice-badge]{margin-inline-start:auto}
+[data-slot=choice-index]{color:var(--fg-2);font:12px var(--font-mono)}
+[data-slot=choice-title]{color:var(--fg);font-size:var(--text-label-size,13px);font-weight:600;overflow-wrap:anywhere}
+[data-slot=choice-body] > [data-slot=choice-title]{font-size:calc(var(--text-body-size,14px) + 1px)}
+[data-slot=choice-line]{font-size:var(--text-body-size,14px);overflow-wrap:anywhere}
+[data-slot=choice-description]{color:var(--fg-2);font-size:calc(var(--text-label-size,13px) - 1px);line-height:1.4}
+
+/* Large cards: an icon tile in a tone at the start, a check at the end that shows on the chosen one. */
+[data-slot=choice-cards][data-variant=large] > [data-slot=choice-card]{flex:1 1 23.75rem;flex-direction:row;align-items:flex-start;gap:1rem;padding:1.375rem;border-color:var(--line);border-radius:var(--radius-card,var(--radius-lg));
+  &[aria-current],&[aria-pressed=true]{border-color:var(--accent)}
+  & [data-slot=choice-body]{gap:.375rem}
+  & [data-slot=choice-body] > [data-slot=choice-title]{font-size:calc(var(--text-body-size,14px) + 3px)}
+  & [data-slot=choice-description]{font-size:var(--text-body-size,14px);line-height:1.5}
+}
+[data-slot=choice-icon]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:var(--radius-panel,var(--radius-lg));background:var(--ink-3);color:var(--fg-2);
+  &[data-tone]{background:color-mix(in oklab,var(--tone) 13%,transparent);color:color-mix(in oklab,var(--tone) 78%,var(--fg))}
+  & [data-slot=icon]{width:1.125rem;height:1.125rem;stroke-width:1.8}
+}
+[data-slot=choice-check]{display:none;flex:none;align-items:center;justify-content:center;width:1.375rem;height:1.375rem;margin-inline-start:auto;border-radius:50%;background:var(--accent);color:var(--accent-ink);& [data-slot=icon]{width:.75rem;height:.75rem;stroke-width:3}}
+[data-slot=choice-card]:is([aria-current],[aria-pressed=true]) > [data-slot=choice-check]{display:inline-flex}
+
+/* Rows: a radio ring at the start and an amount at the end, one under another. */
+[data-slot=choice-cards][data-variant=row] > [data-slot=choice-card]{flex:none;flex-direction:row;align-items:flex-start;gap:.75rem;width:100%;border-color:var(--line);
+  &[aria-current],&[aria-pressed=true]{box-shadow:none}
+  &[aria-current]::after,&[aria-pressed=true]::after{display:none}
+  & [data-slot=choice-body]{gap:.1875rem}
+  & [data-slot=choice-body] > [data-slot=choice-title]{font-size:var(--text-body-size,14px);font-weight:500}
+  & [data-slot=choice-description]{font-size:var(--text-label-size,13px);line-height:1.5}
+}
+[data-slot=choice-radio]{flex:none;box-sizing:border-box;width:1rem;height:1rem;margin-top:.125rem;border:1.5px solid var(--line-3);border-radius:50%;
+  [data-slot=choice-card]:is([aria-current],[aria-pressed=true]) > &{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 .15rem var(--card,var(--ink-1))}
+}
+[data-slot=choice-amount]{display:flex;flex:none;flex-direction:column;align-items:flex-end;text-align:end}
+[data-slot=choice-price]{color:var(--fg);font:500 var(--text-label-size,13px) var(--font-mono)}
+[data-slot=choice-unit]{color:var(--fg-2);font-size:calc(var(--text-label-size,13px) - 1px)}
+
+/* A flush list: rows divided by hairlines, the chosen one marked by a bar at its start edge. */
+[data-slot=choice-cards][data-variant=list] > [data-slot=choice-card]{flex:none;width:100%;padding:.875rem 1rem;border-width:0 0 1px;border-color:var(--line);border-radius:0;background:transparent;
+  &:last-child{border-bottom-width:0}
+  &:hover{background:var(--ink-1)}
+  &[aria-current],&[aria-pressed=true]{background:var(--row-selected,var(--ink-3));box-shadow:inset .1875rem 0 0 var(--accent)}
+  &[aria-current]::after,&[aria-pressed=true]::after{display:none}
+  & [data-slot=choice-body] > [data-slot=choice-title]{font-size:var(--text-body-size,14px);font-weight:500}
+}

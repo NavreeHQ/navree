@@ -77,6 +77,7 @@ pub const GROUPS: &[Group] = &[
             "item",
             "key-values",
             "checklist",
+            "choice-cards",
             "typography",
             "kbd",
             "attachment",
@@ -443,6 +444,13 @@ pub const COMPONENTS: &[Component] = &[
         "checklist",
         "Checklist",
         &["Checklist", "ChecklistItem", "ChecklistVariant"],
+        "thumb",
+    )
+    .parts("default"),
+    component(
+        "choice-cards",
+        "ChoiceCards",
+        &["ChoiceCards", "ChoiceCard", "ChoiceCardsVariant"],
         "thumb",
     )
     .parts("default"),

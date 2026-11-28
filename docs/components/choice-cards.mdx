@@ -1,0 +1,80 @@
+---
+title: "ChoiceCards"
+description: "Cards for one choice of a few, each a link or a button, the chosen one marked and drawn as chosen by the server."
+---
+
+<UiPreview example="choice-cards/default" />
+
+`ChoiceCards` is a group of cards for one choice of a few: a role, a billing period, a case in a queue. Each `ChoiceCard` is a link or a button, and the chosen one is marked for assistive technology and drawn as chosen: `aria-current="true"` on a link, `aria-pressed="true"` on a button. The server says which is chosen, from the request, so the page is right with no script.
+
+```rust
+use navree::ui::*;
+
+ChoiceCards::new("Billing period").cards([
+    ChoiceCard::link("Monthly", "/billing?period=month")
+        .chosen(true)
+        .description("Pay each month"),
+    ChoiceCard::link("Yearly", "/billing?period=year")
+        .badge(Badge::new("Save 2 months"))
+        .description("Pay each year"),
+]);
+```
+
+The styles are in a sheet of their own, which a page links only when it draws a group.
+
+## When to use it
+
+Use choice cards when each choice needs a title and a few lines, an icon or an amount. For a choice that is part of a form and posts as a field, use [OptionCards](/docs/components/option-cards/); for a choice of one word each, a [ToggleGroup](/docs/components/toggle-group/) or [Tabs](/docs/components/tabs/).
+
+## Anatomy
+
+<UiAnatomy component="choice-cards" />
+
+## Looks
+
+`ChoiceCardsVariant` picks a look. Each changes several values together.
+
+- `Tile`, the default: compact tiles side by side, as many as fit. A card with an `index` has a head row of the index and a `badge`, with the title under it; one with only a badge has the title and the badge in the head row. The chosen tile has an accent line and the theme's soft shadow.
+- `Large`: large cards, each led by an `icon` tile in a [tone](/docs/components/badge/) and ended by a check that shows on the chosen one.
+- `Row`: rows one under another, each led by a radio ring and ended by an `amount` with its `unit` under it. The chosen row has an accent line and a filled ring.
+- `List`: a flush list for a card that holds it: rows divided by hairlines, a hover, and a bar at the start edge of the chosen row.
+
+<UiPreview example="choice-cards/looks" />
+
+A card's corner is the theme's: `Corners::panel` for tiles and rows, `Corners::card` for large cards.
+
+## Links and buttons
+
+`ChoiceCard::link(title, href)` goes to a page that draws the next state, with the chosen card marked. `ChoiceCard::button(title)` is a button for [commands](/docs/ui/commands-and-ops/) with `on`, and `submit(name, value)` makes it a submit button, so a form of cards posts the choice with no script. An unchosen button writes `aria-pressed="false"`.
+
+```rust
+use navree::ui::*;
+
+el("form").attr("method", "post").attr("action", "/team/role").child(
+    ChoiceCards::new("Role").variant(ChoiceCardsVariant::Large).cards([
+        ChoiceCard::button("Sales team")
+            .submit("role", "sales")
+            .icon(icons::HANDSHAKE, Tone::Info)
+            .description("Work deals and contacts")
+            .chosen(true),
+        ChoiceCard::button("Support team")
+            .submit("role", "support")
+            .icon(icons::USERS, Tone::Named("cyan"))
+            .description("Answer tickets and calls"),
+    ]),
+);
+```
+
+## API
+
+### ChoiceCards
+
+<UiProps type="ChoiceCards" />
+
+### ChoiceCard
+
+<UiProps type="ChoiceCard" />
+
+### ChoiceCardsVariant
+
+<UiProps type="ChoiceCardsVariant" />

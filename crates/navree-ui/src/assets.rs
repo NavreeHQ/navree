@@ -130,6 +130,7 @@ fn sheet_modules() -> impl Iterator<Item = (Uses, &'static str)> {
         (Uses::LOOKS, LOOKS_URL),
         (Uses::KEY_VALUES, KEY_VALUES_URL),
         (Uses::CHECKLIST, CHECKLIST_URL),
+        (Uses::CHOICE_CARDS, CHOICE_CARDS_URL),
         (Uses::SHELL_PARTS, SHELL_PARTS_URL),
         (Uses::THEME_BUILDER, THEME_BUILDER_URL),
         (Uses::MARKDOWN, MARKDOWN_URL),

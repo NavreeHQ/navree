@@ -28,7 +28,7 @@ async fn index(shell: AppShell, uow: Uow, query: TableQuery<Deal>) -> Result<App
   `data-pending` and the like are states, `data-ui-*` are the runtime's hooks. The
   stylesheet and the runtime read nothing else.
 - **Components.** Static: Alert, AspectRatio, Attachment, Avatar, Badge, Breadcrumb,
-  Bubble, Button, ButtonGroup, Card, Checkbox, Checklist, Direction, Empty, Field, Input,
+  Bubble, Button, ButtonGroup, Card, Checkbox, Checklist, ChoiceCards, Direction, Empty, Field, Input,
   InputGroup, Item, Kbd, KeyValues, Label, Marker, Message, NativeSelect, Pagination, Progress,
   RadioGroup, Separator, Skeleton, Spinner, Switch, Table, Textarea, Toggle, Heading,
   Text, and for activity: Timeline, ActivityFeed, FactCard, FactGrid, and Badge's dot,

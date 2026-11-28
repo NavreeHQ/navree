@@ -381,6 +381,7 @@ export const sections: DocsSection[] = [
       "item",
       "key-values",
       "checklist",
+      "choice-cards",
       "typography",
       "kbd",
       "attachment",

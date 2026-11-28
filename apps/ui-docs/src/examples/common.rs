@@ -23,6 +23,11 @@ pub fn all() -> Vec<Example> {
             .start()
             .width(420)
             .height(190),
+        single!("choice-cards", "thumb", "Choice cards", choice_cards_thumb).start(),
+        single!("choice-cards", "default", "Choice cards", choice_cards_default)
+            .start()
+            .width(620),
+        gallery!("choice-cards", "looks", "Looks", choice_cards_looks).medium(),
     ]
 }
 
@@ -140,4 +145,63 @@ fn checklist_inverse() -> Card {
                     ChecklistItem::new("Payouts on the 1st"),
                 ]),
         )
+}
+
+fn choice_cards_thumb() -> ChoiceCards {
+    ChoiceCards::new("Billing period").cards([
+        ChoiceCard::link("Monthly", "/billing?period=month").chosen(true),
+        ChoiceCard::link("Yearly", "/billing?period=year"),
+    ])
+}
+
+fn choice_cards_default() -> ChoiceCards {
+    ChoiceCards::new("Billing period").cards([
+        ChoiceCard::link("Monthly", "/billing?period=month")
+            .index("01")
+            .description("Pay each month")
+            .chosen(true),
+        ChoiceCard::link("Yearly", "/billing?period=year")
+            .index("02")
+            .badge(Badge::new("Save 2 months").variant(BadgeVariant::Success))
+            .description("Pay each year"),
+    ])
+}
+
+fn choice_cards_looks() -> impl IntoIterator<Item = (&'static str, ChoiceCards)> {
+    [
+        (
+            "Large",
+            ChoiceCards::new("Role").variant(ChoiceCardsVariant::Large).cards([
+                ChoiceCard::link("Rent GPUs", "/start?role=buyer")
+                    .icon(icons::CPU, Tone::Info)
+                    .description("Run jobs by the second")
+                    .chosen(true),
+                ChoiceCard::link("List GPUs", "/start?role=seller")
+                    .icon(icons::SERVER, Tone::Named("cyan"))
+                    .description("Earn from idle capacity"),
+            ]),
+        ),
+        (
+            "Row",
+            ChoiceCards::new("Billing").variant(ChoiceCardsVariant::Row).cards([
+                ChoiceCard::link("Hourly", "/billing?by=hour")
+                    .description("Pay as you go")
+                    .amount("₹150", Some("an hour".into()))
+                    .chosen(true),
+                ChoiceCard::link("Monthly", "/billing?by=month")
+                    .description("A fixed price")
+                    .amount("₹90,000", Some("a month".into())),
+            ]),
+        ),
+        (
+            "List",
+            ChoiceCards::new("Queue").variant(ChoiceCardsVariant::List).cards([
+                ChoiceCard::link("Suspected abuse", "/cases/1042")
+                    .index("C-1042")
+                    .badge(Badge::new("High").variant(BadgeVariant::Danger))
+                    .chosen(true),
+                ChoiceCard::link("Slow disk", "/cases/1043").index("C-1043"),
+            ]),
+        ),
+    ]
 }

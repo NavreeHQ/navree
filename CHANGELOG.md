@@ -343,6 +343,16 @@ every `@navree/*` package carries the same version.
   inverse surface the lines read that surface's text and the tick the other palette's success
   colour, with no option. The styles are a sheet of their own (`Uses::CHECKLIST`, 1 KB gzip),
   linked only by a page that draws a checklist.
+- `ChoiceCards` draws cards for one choice of a few, each a link (`ChoiceCard::link`) or a button
+  (`ChoiceCard::button`, which `submit(name, value)` makes post with no script), the chosen one
+  marked with `aria-current` or `aria-pressed` and drawn as chosen by the server. A card has an
+  `index` and a `badge` in a head row, `line`s and `description`s, an `icon` tile in a tone and an
+  `amount` with its unit. `ChoiceCardsVariant` picks the look: `Tile` (compact tiles with a head
+  row, the chosen one in the accent with the theme's soft shadow), `Large` (an icon tile and a check
+  that shows on the chosen card), `Row` (a radio ring and an amount) and `List` (flush rows with
+  hairlines, a hover and a bar at the start edge of the chosen one). Corners are the theme's panel
+  and card corners. The styles are a sheet of their own (`Uses::CHOICE_CARDS`), linked only by a
+  page that draws a group.
 
 ### Fixed
 

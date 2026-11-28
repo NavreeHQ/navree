@@ -958,6 +958,20 @@ fn the_checklist_sheet_is_at_most_1_kb_gzip_and_comes_only_with_a_checklist() {
     );
 }
 
+/// The choice cards' styles are a sheet of their own of at most 2 KB gzip, linked by a page that
+/// draws a group and by no other, with no script.
+#[test]
+fn the_choice_cards_sheet_is_at_most_2_kb_gzip_and_comes_only_with_a_group() {
+    use navree_ui::{ChoiceCard, ChoiceCards};
+
+    assert!(size("choice-cards") <= 2048, "{}", size("choice-cards"));
+    let page = |body: Node| linked(&View::new("x").body(body).to_html());
+    let cards = ChoiceCards::new("Mode").card(ChoiceCard::link("Rent", "/rent"));
+    assert_eq!(page(cards.into()), (vec![], vec!["navree-ui", "choice-cards"]));
+    assert_eq!(assets::scripts(Uses::CHOICE_CARDS).count(), 0);
+    assert_eq!(assets::stylesheets(Uses::CHOICE_CARDS).count(), 1);
+}
+
 /// The looks sheet's bit is its own.
 #[test]
 fn the_looks_sheet_has_a_bit_of_its_own() {
@@ -1061,6 +1075,7 @@ fn no_two_modules_share_a_bit() {
         Uses::LOOKS,
         Uses::KEY_VALUES,
         Uses::CHECKLIST,
+        Uses::CHOICE_CARDS,
     ];
     for (at, one) in all.iter().enumerate() {
         for other in &all[at + 1..] {

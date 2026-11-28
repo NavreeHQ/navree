@@ -101,6 +101,8 @@ export function commonSuite(title, body) {
           assert.deepEqual(page.problems, [], "no console or page error");
         };
         await page.goto(BASE + path, { waitUntil: "load" });
+        // Two frames, so what a sheet or a font changed on load has settled before anything is read.
+        if (page.scripted) await page.evaluate(() => document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))));
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${path.replace(/[^a-z0-9]+/gi, "_")}-${width}.png`), fullPage: true });
         return page;
       }
@@ -108,7 +110,9 @@ export function commonSuite(title, body) {
       /** The computed style of the first element `selector` finds; each colour is read back as `[r, g, b]`. */
       const styles = (page, selector, props) =>
         page.evaluate(
-          ([selector, props]) => {
+          async ([selector, props]) => {
+            // Two frames first: what a click or a key just changed has finished changing.
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             const found = document.querySelector(selector);
             if (!found) throw new Error(`no ${selector}`);
             const style = getComputedStyle(found);
@@ -137,7 +141,8 @@ export function commonSuite(title, body) {
       /** The colour a token (`--fg-2`) has where the first element `selector` finds sits, as `[r, g, b]`. */
       const token = (page, selector, name) =>
         page.evaluate(
-          ([selector, name]) => {
+          async ([selector, name]) => {
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             const found = document.querySelector(selector);
             if (!found) throw new Error(`no ${selector}`);
             const probe = document.createElement("span");
