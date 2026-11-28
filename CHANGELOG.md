@@ -590,6 +590,13 @@ every `@navree/*` package carries the same version.
   in the colours a theme's `Inverse` gives it, with every word and button inside reading it, and
   nothing is added to the marketing sheet. A form, a feature or a band that asks for none is the
   markup it was. An icon in the circle of each step of a stepper is `Step::icon`, which is there.
+- `marketing::Ticker` is a band that scrolls a list of short items sideways without end, for
+  recent activity or the cities a service runs in. It pauses while the pointer is over it or focus
+  is inside it, and for a reader who asks for less motion it stands still as a row of the items
+  that wraps. The list is written twice so the loop has no seam; the second copy is hidden from
+  assistive technology and cannot take focus (`aria-hidden` and `inert`), so a screen reader and
+  the keyboard meet each item once. The motion is the marketing sheet's alone and needs no script;
+  `TickerSpeed` sets a lap at 25, 40 or 60 seconds. The marketing sheet grows by 232 bytes gzip (5,663 of 6,144).
 
 ### Fixed
 

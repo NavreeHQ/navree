@@ -228,6 +228,7 @@ toggle is a form.
 | `Hero` | the page's `h1`, a lead, calls to action, short notes and a picture; `centered()`, `backdrop(..)` |
 | `Section` | a part of the page with its `SectionHeading`; its id is what `/#pricing` names; `narrow()`, `compact()` |
 | `LogoCloud` | the names or marks of those who use the product |
+| `Ticker` | a band of short items scrolling sideways without end (recent activity): pauses under the pointer and focus, still and wrapped under reduced motion, no script; `.speed(TickerSpeed::Slow \| Fast)` |
 | `FeatureGrid` | features in cards, two to four columns; a `wide()` feature with `media` makes a bento grid |
 | `FeatureRows` | features told at length, each beside its picture, alternating sides |
 | `StatBand` | a few large numbers, each with what it counts |

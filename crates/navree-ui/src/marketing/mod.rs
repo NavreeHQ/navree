@@ -42,7 +42,7 @@ mod pricing;
 
 pub use blocks::{
     CtaBand, Feature, FeatureGrid, FeatureRow, FeatureRows, LogoCloud, StatBand, Testimonial,
-    Testimonials,
+    Testimonials, Ticker, TickerSpeed,
 };
 pub use faq::Faq;
 pub use footer::{FooterColumn, SiteFooter, ThemeToggle};

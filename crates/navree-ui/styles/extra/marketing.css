@@ -246,3 +246,17 @@
 [data-slot=site-footer-legal]{display:grid;gap:.25rem}
 [data-slot=theme-toggle-group]{display:inline-flex;gap:.125rem;padding:.1875rem;border:1px solid var(--line-2);border-radius:calc(var(--radius) + .1875rem);background:light-dark(var(--ink-2),var(--ink-0))}
 [data-slot=theme-toggle-button]{display:grid;place-items:center;width:2rem;height:2rem;padding:0;border:0;border-radius:var(--radius);background:none;color:var(--fg-3);cursor:pointer;&:hover{color:var(--fg)}&[aria-pressed=true]{background:light-dark(var(--ink-0),var(--ink-3));color:var(--fg);box-shadow:0 1px 3px var(--scrim)}}
+
+/* A ticker: a list of short items that scrolls sideways without end, the list written twice so the loop has no seam; it pauses under the pointer and under focus, and for a reader who asks for less motion it stands still as a row that wraps. */
+[data-slot=ticker]{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+[data-slot=ticker-track]{--ticker-time:40s;display:flex;gap:2.5rem;width:max-content;margin:0;padding:.75rem 0;list-style:none;animation:ui-ticker var(--ticker-time) linear infinite}
+[data-slot=ticker][data-speed=slow] > [data-slot=ticker-track]{--ticker-time:60s}
+[data-slot=ticker][data-speed=fast] > [data-slot=ticker-track]{--ticker-time:25s}
+[data-slot=ticker-item]{flex:none;color:var(--fg-2);white-space:nowrap}
+[data-slot=ticker]:is(:hover,:focus-within) > [data-slot=ticker-track]{animation-play-state:paused}
+@keyframes ui-ticker{to{transform:translateX(calc(-50% - 1.25rem))}}
+@media (prefers-reduced-motion:reduce){
+  [data-slot=ticker]{mask-image:none}
+  [data-slot=ticker-track]{width:auto;flex-wrap:wrap;animation:none}
+  [data-slot=ticker-item][aria-hidden]{display:none}
+}
