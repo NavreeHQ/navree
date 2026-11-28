@@ -312,7 +312,7 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        let (_, user) = server.create_user(&json_body(&body)?).await?;
+                        let (_, user) = Box::pin(server.create_user(&json_body(&body)?)).await?;
                         Ok(created(&user))
                     }
                     .await,
@@ -342,7 +342,9 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        Ok(ok(&server.replace_user(&id, &json_body(&body)?).await?))
+                        Ok(ok(
+                            &Box::pin(server.replace_user(&id, &json_body(&body)?)).await?
+                        ))
                     }
                     .await,
                 )
@@ -355,7 +357,9 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        Ok(ok(&server.patch_user(&id, &json_body(&body)?).await?))
+                        Ok(ok(
+                            &Box::pin(server.patch_user(&id, &json_body(&body)?)).await?
+                        ))
                     }
                     .await,
                 )
@@ -368,7 +372,7 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        server.delete_user(&id).await?;
+                        Box::pin(server.delete_user(&id)).await?;
                         Ok(StatusCode::NO_CONTENT.into_response())
                     }
                     .await,
@@ -399,7 +403,7 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        let (_, group) = server.create_group(&json_body(&body)?).await?;
+                        let (_, group) = Box::pin(server.create_group(&json_body(&body)?)).await?;
                         Ok(created(&group))
                     }
                     .await,
@@ -429,7 +433,9 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        Ok(ok(&server.replace_group(&id, &json_body(&body)?).await?))
+                        Ok(ok(
+                            &Box::pin(server.replace_group(&id, &json_body(&body)?)).await?
+                        ))
                     }
                     .await,
                 )
@@ -446,9 +452,12 @@ impl Controller for ScimController {
                     async {
                         let server = server(&s, &headers).await?;
                         let body = json_body(&body)?;
-                        Ok(ok(&server
-                            .patch_group(&id, &body, &projection(&params))
-                            .await?))
+                        Ok(ok(&Box::pin(server.patch_group(
+                            &id,
+                            &body,
+                            &projection(&params),
+                        ))
+                        .await?))
                     }
                     .await,
                 )
@@ -461,7 +470,7 @@ impl Controller for ScimController {
                 respond(
                     async {
                         let server = server(&s, &headers).await?;
-                        server.delete_group(&id).await?;
+                        Box::pin(server.delete_group(&id)).await?;
                         Ok(StatusCode::NO_CONTENT.into_response())
                     }
                     .await,

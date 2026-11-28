@@ -299,7 +299,7 @@ impl Runtime {
         if let Some(uow) = Uow::current()
             && !uow.is_finished().await
         {
-            return f(uow).await;
+            return Box::pin(f(uow)).await;
         }
         self.own_unit(actor, f).await
     }
@@ -317,7 +317,7 @@ impl Runtime {
             && let Some(uow) = Uow::current()
             && uow.has_open_transaction().await
         {
-            return f(uow).await;
+            return Box::pin(f(uow)).await;
         }
         self.own_unit(None, f).await
     }
@@ -332,7 +332,7 @@ impl Runtime {
         Fut: Future<Output = Result<T, DirectoryError>>,
     {
         let uow = self.db.uow(actor, None).await;
-        match uow.scope(f(uow.clone())).await {
+        match uow.scope(Box::pin(f(uow.clone()))).await {
             Ok(value) => {
                 uow.commit().await?;
                 Ok(value)

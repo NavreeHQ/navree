@@ -8,5 +8,6 @@ mod scim;
 mod scim_client;
 mod servers;
 mod sources;
+mod stack;
 mod support;
 mod sync;

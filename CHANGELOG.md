@@ -433,6 +433,16 @@ every `@navree/*` package carries the same version.
   is its own again. It costs one allocation per call, beside the one the generated method
   already makes. The nesting of the method's own steps is the app's: box a future of your own
   where it goes deeper still.
+- A SCIM push uses about a quarter less of a thread's stack in a debug build. Adding a member to
+  a group, with a sink of the app's own that maps the group to a role, crashed a test with a stack
+  overflow on the 2 MiB a test thread has (it passed with `RUST_MIN_STACK=4194304`), and could
+  crash a debug server's worker the same way: in a debug build every future's frame holds a copy
+  of each future it awaits, and the push's futures held the whole write inside the whole
+  request. The unit of work's closure, each write of a user or a group, and each handler's call
+  into the SCIM server are now boxed, which brings the least stack a push needs, with a sink that
+  does nothing, from about 1.1 MiB to about 0.85 MiB, and leaves a sink about 1.3 MiB of 2 MiB
+  where it had about 1.1 MiB. It costs one allocation for each of those, in a request that
+  already makes a database round trip.
 
 ### Security
 
