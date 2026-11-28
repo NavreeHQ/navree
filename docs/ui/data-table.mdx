@@ -258,6 +258,21 @@ DataTable::new("leases", &query, &page)
 
 The height of a row at the default density, the height of the heading row and the padding of a cell are the theme's [`TableSizes`](/docs/ui/themes/#sizes): without them a row is 3 rem high, a heading 2.75 rem and a cell has 0.75 rem at its sides and a body cell none above and below. The compact and spacious densities keep their own row heights.
 
+## A row action as a button
+
+A row's actions are a menu behind an ellipsis button. One visible action, "Open" or "Revoke", is better a button in the row: `RowAction::in_row()` draws it as a small button beside the menu in place of an item in it. A link is a ghost link and a post a small form with the table's CSRF token, as it is in the menu; a destructive one is a destructive outline button, which links the looks sheet; one that is `.disabled(true)` is shown disabled and has no address. Each button is named for its row to assistive technology (`Open deal-01`). A row whose actions are all in the row has no menu, and the other rows are drawn as they were; the buttons and the menu's own button share one line.
+
+```rust
+DataTable::new("keys", &query, &page)
+    .csrf(token)
+    .row_actions(|key| vec![
+        RowAction::link("Open", format!("/keys/{}", key.id)).in_row(),
+        RowAction::post("Revoke", format!("/keys/{}/revoke", key.id)).destructive().in_row(),
+    ])
+```
+
+The action keeps what it had in the menu: the handler it posts to checks access again, and `.disabled(..)` is the courtesy of showing it cannot be taken.
+
 ## Empty, loading and failed
 
 `.empty(empty)` shows an [Empty](/docs/components/empty/) when no row matches, `.loading()` skeleton rows, and `.failed(message)` an error with a way to try again.
@@ -302,6 +317,7 @@ A tick in a filter's list, a radio and a select apply at once. The search box an
 | `.debounce(wait)` | how long typing in the search or a text filter waits for a pause: 100 ms unless this says otherwise |
 | `.prefetch()` | fetches the table's own links (sort, page, filter chips, details) when the pointer rests on one, so the next state is often there before the click; off unless asked |
 | `.without_columns_picker()`, `.without_density_switch()` | leave the Columns picker or the Density switch out of the toolbar, and with it the `cols` or the `density` parameter |
+| `RowAction::in_row()` | an action as a small button in the row, beside the menu |
 | `.on_card()` | the body's cells on the card's surface, the headings on the page's |
 | `.without_toolbar()` | no toolbar: the form its controls elsewhere submit to is kept, drawn as nothing |
 | `.without_footer_on_one_page()` | no footer when every row fits on one page |

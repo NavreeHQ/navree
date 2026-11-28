@@ -96,7 +96,8 @@ th:hover [data-th-menu],th:focus-within [data-th-menu],[data-th-menu]:popover-op
 /* The boxes, the toggles, the actions */
 [data-slot=table] [data-slot=cell-select]{width:2.75rem;min-width:2.75rem;max-width:2.75rem;padding-inline:.625rem .25rem;& [data-slot=checkbox]{display:block;box-sizing:border-box;width:1.5rem;height:1.5rem;margin:0;border:.25rem solid transparent;border-radius:calc(var(--radius) + .25rem);background-clip:padding-box;background-origin:padding-box;box-shadow:inset 0 0 0 1px var(--line-3);&:checked,&:indeterminate{box-shadow:none}&:focus-visible{outline-offset:-2px}}}
 [data-slot=table] [data-slot=cell-toggle]{width:2.25rem;padding-inline:.5rem 0}
-[data-slot=table] [data-slot=cell-actions]{width:2.75rem;padding-inline:0 .5rem;text-align:end}
+[data-slot=table] [data-slot=cell-actions]{width:2.75rem;padding-inline:0 .5rem;text-align:end;&[data-in-row]{width:auto}}
+[data-slot=row-buttons]{display:inline-flex;align-items:center;gap:.25rem;vertical-align:middle;& > form{margin:0}}
 [data-slot=row-toggle]{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;border-radius:var(--radius);color:var(--fg-2);&:hover{background:var(--ink-3);color:var(--fg)}& [data-slot=icon]{width:14px;height:14px}}
 
 /* Sticky */

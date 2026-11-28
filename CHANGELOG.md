@@ -427,6 +427,12 @@ every `@navree/*` package carries the same version.
   alert's edge; and `.inline()`, which draws the title and the description on one line while they
   fit, with the actions at the end of it and the description under the title on a narrow screen.
   An alert that asks for none of them, and `AlertTone::Neutral`, are drawn exactly as before.
+- `RowAction::in_row()` draws a row's action as a small button in the row, beside the row's menu,
+  in place of an item in it, for the one visible action a design shows ("Open", "Revoke"). A link
+  is a ghost link, a post is a small form with the table's CSRF token, a destructive one is a
+  destructive outline button (it links the looks sheet) and a disabled one is shown so with no
+  address, each named for its row to assistive technology. A row whose actions are all in the row
+  has no menu; a row with none in the row is drawn exactly as before.
 
 ### Fixed
 

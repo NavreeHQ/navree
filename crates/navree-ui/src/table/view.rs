@@ -332,6 +332,7 @@ pub struct RowAction {
     destructive: bool,
     disabled: bool,
     icon: Option<Icon>,
+    in_row: bool,
 }
 
 impl RowAction {
@@ -344,6 +345,7 @@ impl RowAction {
             destructive: false,
             disabled: false,
             icon: None,
+            in_row: false,
         }
     }
 
@@ -356,7 +358,46 @@ impl RowAction {
             destructive: false,
             disabled: false,
             icon: None,
+            in_row: false,
         }
+    }
+
+    /// Draws it as a small button in the row, beside the row's menu, in place of an item in it:
+    /// "Open" or "Revoke" as one visible action. A link is a link and a post a small form, with
+    /// the table's CSRF token, as in the menu; a destructive one is drawn as a destructive
+    /// outline button (which links the looks sheet), and one that is [`disabled`](Self::disabled)
+    /// is shown so, as in the menu. Each button is named for its row (`Open deal-01`) to
+    /// assistive technology. A row whose actions are all in it has no menu; the others are in the
+    /// menu as they were.
+    ///
+    /// ```
+    /// # // In navree-ui's own examples the derive names the crate `crate`: this is its path.
+    /// # use navree_ui::table;
+    /// use navree_ui::{DataTable, RowAction, TableQuery, TableRow, render};
+    ///
+    /// #[derive(Clone, TableRow)]
+    /// struct Key {
+    ///     #[col(skip)]
+    ///     id: i64,
+    ///     name: String,
+    /// }
+    ///
+    /// # fn main() {
+    /// let rows = vec![Key { id: 1, name: "ci-deploy".to_owned() }];
+    /// let query = TableQuery::<Key>::parse("/keys", "");
+    /// let html = render(
+    ///     &DataTable::new("keys", &query, &rows)
+    ///         .row_actions(|key| vec![RowAction::link("Open", format!("/keys/{}", key.id)).in_row()])
+    ///         .into(),
+    /// );
+    /// assert!(html.contains(r#"data-slot="row-buttons""#));
+    /// assert!(html.contains(r#"aria-label="Open ci-deploy""#));
+    /// assert!(!html.contains("keys-a-"), "no menu for the row");
+    /// # }
+    /// ```
+    pub fn in_row(mut self) -> Self {
+        self.in_row = true;
+        self
     }
 
     /// Marks it as destroying something.
@@ -2563,13 +2604,30 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
         let Some(actions) = &self.row_actions else {
             return;
         };
-        out.push_str("<td data-slot=\"cell-actions\" data-sticky=\"e\">");
         let actions = actions(row);
-        if !actions.is_empty() {
+        let (in_row, actions): (Vec<_>, Vec<_>) =
+            actions.into_iter().partition(|action| action.in_row);
+        out.push_str("<td data-slot=\"cell-actions\" data-sticky=\"e\"");
+        if !in_row.is_empty() {
+            out.push_str(" data-in-row");
+        }
+        out.push('>');
+        if !in_row.is_empty() || !actions.is_empty() {
             label.clear();
             if let Some(at) = first {
                 row.write_text(at, label);
             }
+        }
+        // The buttons and the menu's own button share one line, so a row is as tall with one as
+        // with the other.
+        let wrapped = !in_row.is_empty();
+        if wrapped {
+            out.push_str("<span data-slot=\"row-buttons\">");
+            for action in in_row {
+                crate::render::render_into(out, &self.row_button(action, label));
+            }
+        }
+        if !actions.is_empty() {
             let name = self.labels.row_actions.replace("{label}", label);
             let menu_id = format!("{}-a-{key}", self.id);
             let trigger_id = format!("{menu_id}-t");
@@ -2602,7 +2660,55 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
             .child(items);
             crate::render::render_into(out, &Node::list((trigger, menu)));
         }
+        if wrapped {
+            out.push_str("</span>");
+        }
         out.push_str("</td>");
+    }
+
+    /// One action drawn as a button in the row: a link, a small form that posts, or a button that
+    /// can't be taken, named for the row it is in.
+    fn row_button(&self, action: RowAction, row: &str) -> Node {
+        let name = if row.is_empty() {
+            action.label.to_string()
+        } else {
+            format!("{} {row}", action.label)
+        };
+        let button = |tag: &'static str| {
+            let button = el(tag)
+                .slot("button")
+                .attr("data-size", "sm")
+                .attr("aria-label", name.clone());
+            if action.destructive {
+                self.cell_uses.set(self.cell_uses.get().with(Uses::LOOKS));
+                button.attr("data-variant", "destructive-outline")
+            } else {
+                button.attr("data-variant", "ghost")
+            }
+        };
+        let content = (action.icon.map(icon), action.label.to_string());
+        if action.disabled {
+            return button("button")
+                .attr("type", "button")
+                .attr("aria-disabled", "true")
+                .children(content)
+                .into();
+        }
+        if action.post {
+            el("form")
+                .attr("method", "post")
+                .attr("action", action.href.clone())
+                .flag("data-ui-form", true)
+                .children((
+                    self.csrf
+                        .as_ref()
+                        .map(|token| crate::form::csrf_field(token.clone())),
+                    button("button").attr("type", "submit").children(content),
+                ))
+                .into()
+        } else {
+            button("a").href(action.href).children(content).into()
+        }
     }
 
     /// One item of a row's menu: a link, a small form that posts, or an item that can't be taken.

@@ -571,7 +571,7 @@ checks bulk actions.
 | Page size | `#[table(per = 25, per_pages(10, 25, 50, 100))]` |
 | Huge tables | `#[table(cursor)]` for keyset pages; `capped = n` or `no_count` to stop counting |
 | Status badge, link, row link | `badge = fn`, `link = "/contacts/{id}"`, `.row_href(fn)` |
-| Row menu | `.row_actions(fn)` with `RowAction::link`, `RowAction::post`, `.destructive()` |
+| Row menu | `.row_actions(fn)` with `RowAction::link`, `RowAction::post`, `.destructive()`; `.in_row()` draws one as a visible button in the row (a ghost link, a small form, or a destructive outline button) and leaves the menu out when none is left |
 | Select rows, act on them | `.bulk(url, [BulkAction::new(id, label)..])` and `BulkRequest` |
 | Export | `.export(url)` and `TableQuery::export_csv` |
 | Saved views | `.views(&views, url)`; the table `navree_ui_table_views` comes from your migration |
