@@ -17,7 +17,7 @@
   & > [data-slot=icon]{color:var(--fg-3)}
 }
 [data-slot=select-trigger]{height:var(--ctl);padding:0 .625rem;cursor:pointer;user-select:none;
-  &:focus-visible{outline:2px solid var(--ring);outline-offset:-1px;border-color:transparent}
+  &:focus-visible{outline:2px solid var(--ring);outline-offset:var(--focus-offset,-1px);border-color:var(--focus-border,transparent)}
   &[data-placeholder] [data-slot=select-value]{color:var(--fg-3)}
 }
 [data-slot=select-value],[data-slot=chip-text]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
@@ -30,7 +30,7 @@
 }
 [data-slot=select-clear]{height:1.25rem}
 [data-slot=combobox-control],[data-slot=multiselect-control]{padding-inline:.625rem .25rem;gap:.25rem;cursor:text;
-  &:focus-within{outline:2px solid var(--ring);outline-offset:-1px;border-color:transparent}
+  &:focus-within{outline:2px solid var(--ring);outline-offset:var(--focus-offset,-1px);border-color:var(--focus-border,transparent)}
 }
 [data-slot=combobox-input],[data-slot=multiselect-input]{flex:1 1 6rem;min-width:0;height:calc(var(--ctl) - 2px);padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;outline:0;
   &::placeholder{color:var(--fg-3)}
@@ -104,7 +104,7 @@
   [data-slot=select-native]{display:block;width:100%;height:var(--ctl);padding:0 .625rem;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--ink-1);color:var(--fg);font-size:14px;
     &[multiple]{height:auto;min-height:6rem;padding:.25rem}
     &:not([multiple]){appearance:none;padding-inline-end:1.75rem;background-image:var(--ui-chevron);background-repeat:no-repeat;background-position:right .375rem center}
-    &:focus{outline:2px solid var(--ring);outline-offset:-1px;border-color:transparent}
+    &:focus{outline:2px solid var(--ring);outline-offset:var(--focus-offset,-1px);border-color:var(--focus-border,transparent)}
   }
   [data-slot=select-control],[data-slot=combobox-control],[data-slot=multiselect-control],[data-slot=select-popup],[data-slot=command-input-wrap]{display:none}
 }

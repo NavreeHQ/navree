@@ -466,6 +466,18 @@ every `@navree/*` package carries the same version.
   (32 px without one, with the figure's own weight, line, tracking and face behind it). Each
   links the looks sheet only a page that asks for one loads; a stat that asks for neither is drawn
   exactly as before.
+- A theme's type scale has two steps below the body: `TypeScale::small` (13 px without it) for
+  the help and the error line under a field, and `TypeScale::caption` (a badge's 12 px). A
+  breadcrumb takes the small step and a badge the caption step for each value the theme gives
+  the breadcrumb or the badge no value of its own for, so `breadcrumb(..)` and `badge(..)` still
+  win. A theme's `Sizes` gain `badge_padding_x` (a badge's side padding, 6 px without it),
+  `focus_offset` (the gap between a control and its focus ring, from 0 to 8 px: a field's ring
+  then sits outside its border, which stays, where the toolkit draws it over the border) and
+  `icon_stroke` (the width of an icon's line, 1.75 px without it, from 1 to 3 px to two places),
+  and `Badge::compact` draws a badge at 11 px in a tighter box, 18 px high with 5 px at each end,
+  which `badge_compact_height` and `badge_compact_padding_x` set. Each value is a custom property
+  the sheets read with today's value behind it, so a theme that sets none draws what it drew; the
+  compact badge's rule is in the looks sheet, which only a page that asks for a look loads.
 
 ### Fixed
 

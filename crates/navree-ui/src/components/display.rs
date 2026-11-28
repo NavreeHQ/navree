@@ -672,6 +672,23 @@ impl Badge {
         self
     }
 
+    /// Draws it compact: 11 px text in a tighter box, 18 px high with 5 px at each end, for a
+    /// marker beside a brand or a count in a row. A theme sets the height and the padding with
+    /// [`Sizes::badge_compact_height`](crate::theme::Sizes::badge_compact_height) and
+    /// [`badge_compact_padding_x`](crate::theme::Sizes::badge_compact_padding_x). It links the
+    /// looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Badge, render};
+    ///
+    /// let html = render(&Badge::new("Internal").compact().into());
+    /// assert!(html.starts_with(r#"<span data-slot="badge" data-size="compact">"#));
+    /// ```
+    pub fn compact(mut self) -> Self {
+        self.el = self.el.attr("data-size", "compact").uses(Uses::LOOKS);
+        self
+    }
+
     /// Adds an icon before the text.
     pub fn icon(mut self, glyph: Icon) -> Self {
         self.start = Some(glyph);
