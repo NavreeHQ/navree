@@ -433,6 +433,10 @@ struct Paths {
     magic_link: String,
     code: String,
     passkey: String,
+    /// The page where a signed-in person manages their passkeys.
+    passkeys: String,
+    /// The JSON routes that page's script calls: the passkey routes under the API prefix.
+    passkeys_api: String,
     setup: String,
     /// The sign-up page, when it is on.
     sign_up: Option<String>,
@@ -516,6 +520,8 @@ impl Paths {
             magic_link: format!("{sign_in}/link"),
             code: format!("{sign_in}/code"),
             passkey: format!("{sign_in}/passkey"),
+            passkeys: passkey::PASSKEYS_PATH.to_owned(),
+            passkeys_api: String::new(),
             setup: TWO_FACTOR_SETUP_PATH.to_owned(),
             has_magic_link: false,
             has_code: false,
@@ -1416,6 +1422,18 @@ impl Injectable for PagesController {
             paths.has_magic_link = options.magic_link.enabled;
             paths.has_code = options.otp.enabled;
             paths.has_passkey = options.passkeys.enabled;
+            // The routes the passkeys page's script calls are the passkey routes, wherever the
+            // app mounts them.
+            let api_prefix = match r.app().try_get::<navree_http::HttpOptions>().await {
+                Some(http) => http.api_prefix.clone(),
+                None => String::new(),
+            };
+            paths.passkeys_api = format!(
+                "/{}/{}/passkeys",
+                api_prefix.trim_matches('/'),
+                options.routes_prefix.trim_matches('/')
+            )
+            .replace("//", "/");
             Ok(PagesController {
                 service,
                 paths: Arc::new(paths),

@@ -197,7 +197,10 @@ hold for both).
 - `AuthPages::new().app_name("..")` (feature `ui`) is the pages: `/sign-in`,
   `/sign-in/two-factor`, `/forgot-password`, `/reset-password`, `POST
   /sign-out`, the setup page `/account/two-factor` and, when on,
-  `/sign-in/link`, `/sign-in/code` and `/sign-in/passkey`. A user whom a
+  `/sign-in/link`, `/sign-in/code` and `/sign-in/passkey`, and, with passkeys on,
+  `/account/passkeys`, where a signed-in person adds, names and removes their
+  passkeys through the JSON routes under `/api/auth/passkeys` (not while
+  impersonating). A user whom a
   `TwoFactorPolicy` requires to set two-factor up reaches the setup routes and
   signing out only (403 `two_factor_required` on a route that needs a sign-in;
   a `#[public]` route and the toolkit's files are served to them as to a guest);
