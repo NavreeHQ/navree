@@ -257,6 +257,9 @@ filters, sort, pages, selection, bulk actions and export run on the server.
 | A toolbar of filters of the page's own: chips, selects, a tick, a sort select | `#[derive(FilterBar)]` and `TableQuery<Row, Filters>`: chips `#[filter(multi)]` on `Option<Many<T>>`, a select an `Option<T>` enum or `#[filter(options = LIST)]` (`options = page` with `.options(name, ..)` for choices from the database), a tick `#[filter(boolean)]` on `Option<bool>`, a select that always holds a value `#[filter(default = "...")]`; the page applies `query.filter()`. Name a sort select `order`, not `sort`, which is the table's own |
 | The chosen row (the one whose detail the page shows) | `.current_row(fn)`, drawn in the theme's `Roles::selected_row` (#F6F9FE in the design gives it); not `.bulk` selection |
 | Header text (12 px, 500, muted) | the theme's `TypeScale::table_head(TextStyle::px(12).weight(500))` and `.muted_header()` on the table |
+| Rows 46 px high, a heading 37 px, cells padded 12 px and 16 px | the theme's `Sizes::tables(TableSizes::new().row_height(46).head_height(37).padding_x(16).padding_y(12))` |
+| A table's body in the card's colour, inside a card | `.on_card()` (the headings keep the page's colour) |
+| No toolbar over the table; no footer when there is one page | `.without_toolbar()`; `.without_footer_on_one_page()` |
 | Pages and page size | `#[table(per = 25, per_pages(10, 25, 50, 100))]`; `#[table(cursor)]` for huge tables |
 | Status column | `#[col(badge = tone_fn)]` |
 | Link in a cell, whole-row link | `#[col(link = "/deals/{id}")]`, `.row_href(fn)` |

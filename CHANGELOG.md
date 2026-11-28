@@ -405,6 +405,20 @@ every `@navree/*` package carries the same version.
   neither is drawn exactly as before. A table column of plain mono cells takes
   `#[col(cell = path)]` with a function that returns such a `Text`: the column's own options
   are unchanged, since `Column` is a struct whose fields an app may write out.
+- A data table can be drawn to a design that sets its rows and cells apart: `DataTable::on_card()`
+  draws the body's cells on the card's surface (`Roles::card`) in place of the page's, for a table
+  in a card on a theme whose cards are not the page's colour, with the headings, hovered, current
+  and selected rows as they were; `without_toolbar()` draws no toolbar (no search, filters, views,
+  export, pickers, refresh or "Live" mark), keeps the form its controls elsewhere submit to
+  and still updates live; `without_footer_on_one_page()` draws no footer when every row fits on
+  one page, and a longer table keeps it. A theme sets the height of a row at the default density
+  (the compact and spacious ones keep theirs), of the heading row, and the padding of a cell at its
+  sides and of a body cell above and below, in `Sizes::tables(TableSizes::new().row_height(46).head_height(37)
+  .padding_x(16).padding_y(12))`, as `--table-row-h`, `--table-head-h`, `--table-pad-x` and
+  `--table-pad-y`, from 24 to 96 px for the heights and 0 to 48 px for the padding; the stylesheet
+  reads each with today's value behind it, so a theme that sets none draws what it drew. The short
+  form gains the sizes in the group the avatar's size already has (its key is the same), so a
+  stored theme, a short form and an export from before read as they did.
 
 ### Fixed
 

@@ -245,6 +245,19 @@ DataTable::new("customers", &query, &page)
 
 Without the picker the table draws the columns it starts with (every one that is not `#[col(hidden)]` and not [taken away](#columns-a-person-may-not-use)) and ignores a `cols` in the address. It has no "Hide column" in a heading's menu and no dragging a heading to a new place either, since each would write `cols`. Without the switch it draws the default density and ignores `density`. No link, form, export link or saved view the table makes names a parameter it leaves out, so a sort or a page link is as short as the state it holds. Widths, the search, the filters and the paging are as they were. The `TableQuery` still reads what the address says, so a handler that asks `query.visible_columns()` or `query.density()` sees it: it is the table that does not draw from them.
 
+## A table in a card, with no toolbar and no footer
+
+A table that stands in a [Card](/docs/components/card/) on a theme whose cards are not the page's colour draws its body in the page's, so the card shows two surfaces. `.on_card()` draws the body's cells on the card's surface (`Roles::card`, `--card`) instead: the headings keep the page's colour, and a hovered, current or selected row keeps its own. A table with nothing to put in its toolbar draws none with `.without_toolbar()`: no search box, filters, saved views, export, columns picker, density switch, refresh button or "Live" mark. The form the headings' filters and the page size submit to is still written, with the table's state in it, and a table that updates live still does. A table whose rows fit on one page draws no footer with `.without_footer_on_one_page()`: no count, page size or page links. A table of several pages keeps its footer.
+
+```rust
+DataTable::new("leases", &query, &page)
+    .on_card()
+    .without_toolbar()
+    .without_footer_on_one_page()
+```
+
+The height of a row at the default density, the height of the heading row and the padding of a cell are the theme's [`TableSizes`](/docs/ui/themes/#sizes): without them a row is 3 rem high, a heading 2.75 rem and a cell has 0.75 rem at its sides and a body cell none above and below. The compact and spacious densities keep their own row heights.
+
 ## Empty, loading and failed
 
 `.empty(empty)` shows an [Empty](/docs/components/empty/) when no row matches, `.loading()` skeleton rows, and `.failed(message)` an error with a way to try again.
@@ -289,6 +302,9 @@ A tick in a filter's list, a radio and a select apply at once. The search box an
 | `.debounce(wait)` | how long typing in the search or a text filter waits for a pause: 100 ms unless this says otherwise |
 | `.prefetch()` | fetches the table's own links (sort, page, filter chips, details) when the pointer rests on one, so the next state is often there before the click; off unless asked |
 | `.without_columns_picker()`, `.without_density_switch()` | leave the Columns picker or the Density switch out of the toolbar, and with it the `cols` or the `density` parameter |
+| `.on_card()` | the body's cells on the card's surface, the headings on the page's |
+| `.without_toolbar()` | no toolbar: the form its controls elsewhere submit to is kept, drawn as nothing |
+| `.without_footer_on_one_page()` | no footer when every row fits on one page |
 
 ## Saved views
 

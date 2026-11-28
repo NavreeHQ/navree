@@ -3,7 +3,7 @@
 //!
 //! | Page | Shows |
 //! |---|---|
-//! | `/more` | plain mono text and medium text, in a theme with a shape and colour roles |
+//! | `/more` | plain mono text and medium text, and tables in cards, in a theme with a shape and colour roles |
 //! | `/more/plain` | the same in the built-in theme |
 //!
 //! `?mode=light` or `?mode=dark` picks the mode.
@@ -14,10 +14,39 @@ use http::{HeaderMap, Method};
 use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
-use navree::ui::theme::{Appearance, Mode};
+use navree::ui::theme::{
+    Appearance, Corner, Corners, Mode, Rgb, Roles, Shape, Sizes, TableSizes, Theme, ThemeId, Token,
+};
 use navree::ui::*;
 
-use crate::common;
+/// The shaped theme of the page: white cards on a tinted page, and the sizes of a table a design
+/// measured, rows 46 px high under a heading 37 px high, cells padded 12 px above and below and
+/// 16 px at their sides.
+pub fn theme() -> Theme {
+    let rgb = Rgb::hex;
+    let mut spec = *Theme::NEUTRAL.spec();
+    spec.light.set(Token::Ink1, rgb(0xfafaf9));
+    let shape = Shape::new()
+        .corners(Corners::new().card(Corner::Px(16)).panel(Corner::Px(12)))
+        .sizes(
+            Sizes::new().tables(
+                TableSizes::new()
+                    .row_height(46)
+                    .head_height(37)
+                    .padding_x(16)
+                    .padding_y(12),
+            ),
+        );
+    let roles = Roles::new().card(rgb(0xffffff), rgb(0x121212));
+    Theme::custom(
+        ThemeId::parse("proof-more").expect("a theme id"),
+        "More",
+        spec,
+    )
+    .and_then(|theme| theme.with_shape(shape))
+    .and_then(|theme| theme.with_roles(roles))
+    .expect("the more theme reads and its values are in range")
+}
 
 fn section(id: &'static str, title: &'static str, content: impl IntoNodes) -> Element {
     el("section")
@@ -61,14 +90,64 @@ fn text_looks() -> Grid {
     ))
 }
 
+#[derive(Clone, TableRow)]
+struct Lease {
+    #[col(skip)]
+    id: i64,
+    #[col(sortable)]
+    name: String,
+    #[col(numeric)]
+    seats: i64,
+}
+
+fn leases(count: i64) -> Vec<Lease> {
+    (1..=count)
+        .map(|id| Lease {
+            id,
+            name: format!("lease-{id:02}"),
+            seats: id * 8,
+        })
+        .collect()
+}
+
+/// Tables in cards: one with no option, one on the card's surface with no toolbar and no footer
+/// on its one page, and one of several pages with the same options.
+fn tables() -> Stack {
+    let query = |id: &str| TableQuery::<Lease>::parse(format!("/more/{id}"), "");
+    let one = TablePage::new(leases(3), 3);
+    let many = TablePage::new(leases(10), 60);
+    let default_query = query("default");
+    let bare_query = query("bare");
+    let paged_query = query("paged");
+    let default: Node = DataTable::new("lease-default", &default_query, &one).into();
+    let bare: Node = DataTable::new("lease-bare", &bare_query, &one)
+        .on_card()
+        .without_toolbar()
+        .without_footer_on_one_page()
+        .into();
+    let paged: Node = DataTable::new("lease-paged", &paged_query, &many)
+        .on_card()
+        .without_toolbar()
+        .without_footer_on_one_page()
+        .into();
+    Stack::gap(6).children((
+        el("div")
+            .attr("data-proof", "table-default")
+            .child(Card::new().body(default)),
+        el("div")
+            .attr("data-proof", "table-bare")
+            .child(Card::new().body(bare)),
+        el("div")
+            .attr("data-proof", "table-paged")
+            .child(Card::new().body(paged)),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
-    shell
-        .page("More looks")
-        .body(Stack::gap(10).children((section(
-            "text",
-            "Plain mono text and medium text",
-            text_looks(),
-        ),)))
+    shell.page("More looks").body(Stack::gap(10).children((
+        section("text", "Plain mono text and medium text", text_looks()),
+        section("tables", "Tables in cards", tables()),
+    )))
 }
 
 fn at(path: &str, query: Option<&str>) -> String {
@@ -110,7 +189,7 @@ impl Controller for MorePages {
                 "!/more",
                 |headers: HeaderMap, RawQuery(query): RawQuery| async move {
                     let shell = shell()
-                        .appearance(Appearance::new(common::theme(), Mode::Light))
+                        .appearance(Appearance::new(theme(), Mode::Light))
                         .for_request(at("/more", query.as_deref()), &headers);
                     page(shell)
                 },
@@ -120,8 +199,7 @@ impl Controller for MorePages {
                 Method::GET,
                 "!/more/plain",
                 |headers: HeaderMap, RawQuery(query): RawQuery| async move {
-                    let shell =
-                        shell().for_request(at("/more/plain", query.as_deref()), &headers);
+                    let shell = shell().for_request(at("/more/plain", query.as_deref()), &headers);
                     page(shell)
                 },
             )

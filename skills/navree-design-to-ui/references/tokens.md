@@ -101,6 +101,7 @@ Group the values by role, then give each role its Navree token:
 | a ghost or icon button's text, the sidebar's secondary lines, a segment's track and chosen tab, a selected row or the row a page shows (`DataTable::current_row`) | `ghost-fg`, `shell-muted`, `segment-track`, `segment-on`, `row-selected`: a theme's `Roles` |
 | control and field heights (40 px buttons, 44 px inputs on one page), a badge's height | a theme's `Sizes`: `ControlSizes`, `FieldSizes` with `Input::size` for a page's step (`#[form(size = lg)]` for a derived form's fields), `badge_height` |
 | the sidebar's width and insets, the top bar's height, the page's padding and width, card padding | a theme's `Sizes`: `SidebarSizes`, `TopbarSizes`, `PageSizes`, `CardSizes` |
+| a table's row height at the default density, its heading's height, a cell's padding | a theme's `Sizes::tables(TableSizes)`: `row_height`, `head_height`, `padding_x`, `padding_y` |
 | a soft shadow under a chosen segment, the current link, a popover or a dialog | a theme's `Elevation::Soft`: `shadow-raised`, `shadow-floating` |
 | hover, raised | `ink-2` |
 | selected, pressed | `ink-3` |
