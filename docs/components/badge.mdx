@@ -29,6 +29,16 @@ Use a badge for a status or a category that a reader scans for. Green means good
 
 `BadgeVariant::Solid` fills the badge with the accent and draws its text in the accent's ink, as a primary button is drawn: a marker that stands out, such as "Internal" at the end of the [app shell's](/docs/ui/app-shell/#the-brand-row) brand row. The pair is one every theme is checked for, in light and in dark. Its styles come with the parts stylesheet, which a page links only when it draws one.
 
+## Compact
+
+`.compact()` draws a smaller badge: 11 px text in a box 18 px high with 5 px at each end, for a marker beside a brand or a count in a row. A theme sets its height and padding with `Sizes::badge_compact_height` and `Sizes::badge_compact_padding_x`, and every badge's side padding with `Sizes::badge_padding_x`. A badge's text is the theme's `caption` step unless it has a `badge` step of its own. The look comes with the looks stylesheet, which only a page that asks for a look loads.
+
+```rust
+use navree::ui::*;
+
+Badge::new("Internal").variant(BadgeVariant::Solid).compact()
+```
+
 ## With an icon
 
 `.icon(...)` puts an icon before the text and `.icon_end(...)` after it.

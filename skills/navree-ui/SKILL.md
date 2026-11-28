@@ -830,7 +830,7 @@ mark (`Shell::logo(src)`, `.logo_dark(src)` for dark mode,
 `.logo_style(LogoStyle::Bare)` for the mark alone with no tile) and a badge
 at its end in place of the context line (`Shell::badge(..)`,
 `AppShell::badge(..)` for a request:
-`Badge::new("Internal").variant(BadgeVariant::Solid)`).
+`Badge::new("Internal").variant(BadgeVariant::Solid).compact()` for an 11 px marker).
 
 ## What is not shipped
 

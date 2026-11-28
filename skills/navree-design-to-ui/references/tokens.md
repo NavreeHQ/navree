@@ -101,6 +101,7 @@ Group the values by role, then give each role its Navree token:
 | a ghost or icon button's text, the sidebar's secondary lines, a segment's track and chosen tab, a selected row or the row a page shows (`DataTable::current_row`) | `ghost-fg`, `shell-muted`, `segment-track`, `segment-on`, `row-selected`: a theme's `Roles` |
 | control and field heights (40 px buttons, 44 px inputs on one page), a badge's height | a theme's `Sizes`: `ControlSizes`, `FieldSizes` with `Input::size` for a page's step (`#[form(size = lg)]` for a derived form's fields), `badge_height` |
 | the sidebar's width and insets, the top bar's height, the page's padding and width, card padding | a theme's `Sizes`: `SidebarSizes`, `TopbarSizes`, `PageSizes`, `CardSizes` |
+| a badge's side padding (8 px), a compact badge (`Badge::compact()`: 22 px high, 8 px at the ends, 11 px text), the gap of the focus ring (a field's ring 1 px outside its border, which stays), the width of an icon's line (1.8 px) | a theme's `Sizes`: `badge_padding_x`, `badge_compact_height`, `badge_compact_padding_x`, `focus_offset`, `icon_stroke` |
 | a table's row height at the default density, its heading's height, a cell's padding | a theme's `Sizes::tables(TableSizes)`: `row_height`, `head_height`, `padding_x`, `padding_y` |
 | a soft shadow under a chosen segment, the current link, a popover or a dialog | a theme's `Elevation::Soft`: `shadow-raised`, `shadow-floating` |
 | hover, raised | `ink-2` |
@@ -121,7 +122,7 @@ Group the values by role, then give each role its Navree token:
 | body and heading font | `font-sans` (Geist, or the theme's system stack, or an `AppFont` with `as_face(Face::Text)`) |
 | a second face for headings, the page title and the wordmark | `font-display`: an `AppFont` with `as_face(Face::Display)` |
 | code font, figures | `font-mono`, or an `AppFont` with `as_face(Face::Mono)` |
-| the size, line height, weight and tracking of a kind of text (page title 28 px, card titles 15 px, stat figures in mono) | a theme's `TypeScale`: `page_title`, `h1` to `h4`, `card_title`, `brand`, `body`, `label`, `button`, `badge`, `input`, `breadcrumb`, `stat_value`, `table_head`, `sidebar_user`, `page_title_mono` (a title in the mono face: 26 px, 500), `item_title` (15 px, 600), `item_description` (12 px, line 1.42), `stat_hero` (a lead figure, 36 px mono) |
+| the size, line height, weight and tracking of a kind of text (page title 28 px, card titles 15 px, stat figures in mono) | a theme's `TypeScale`: `page_title`, `h1` to `h4`, `card_title`, `brand`, `body`, `label`, `button`, `badge`, `input`, `breadcrumb`, `stat_value`, `table_head`, `sidebar_user`, `page_title_mono` (a title in the mono face: 26 px, 500), `item_title` (15 px, 600), `item_description` (12 px, line 1.42), `stat_hero` (a lead figure, 36 px mono), `small` (13 px: the help and error line under a field; a breadcrumb takes it too) and `caption` (12 px: a badge takes it too) |
 
 For each `DT-` row, write one of:
 

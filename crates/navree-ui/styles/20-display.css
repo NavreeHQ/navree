@@ -52,7 +52,7 @@ h1[data-slot=heading]{font-size:var(--text-h1-size,1.5rem);font-weight:var(--tex
 [data-slot=item-actions]{display:flex;gap:.5rem;flex:none}
 
 /* Small things */
-[data-slot=badge]{display:inline-flex;align-items:center;gap:.25rem;height:var(--badge-h,1.25rem);padding:0 .375rem;border:1px solid transparent;border-radius:var(--radius-badge,var(--radius));background:var(--ink-3);color:var(--fg-1);font-size:var(--text-badge-size,12px);font-weight:var(--text-badge-weight,500);line-height:var(--text-badge-line);letter-spacing:var(--text-badge-tracking);font-family:var(--text-badge-face);white-space:nowrap;
+[data-slot=badge]{display:inline-flex;align-items:center;gap:.25rem;height:var(--badge-h,1.25rem);padding:0 var(--badge-px,.375rem);border:1px solid transparent;border-radius:var(--radius-badge,var(--radius));background:var(--ink-3);color:var(--fg-1);font-size:var(--text-badge-size,12px);font-weight:var(--text-badge-weight,500);line-height:var(--text-badge-line);letter-spacing:var(--text-badge-tracking);font-family:var(--text-badge-face);white-space:nowrap;
   & [data-slot=icon]{width:12px;height:12px}
   &[data-variant=outline]{background:transparent;border-color:var(--line-2)}
   &[data-variant=success]{background:color-mix(in oklab,var(--success) 12%,transparent);color:color-mix(in oklab,var(--success) 80%,var(--fg))}

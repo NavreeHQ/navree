@@ -3,7 +3,7 @@
    searchable list. The number is always written left to right. */
 [data-slot=phone-input]{position:relative;display:flex;align-items:stretch;height:var(--field-md,2rem);border:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius));background:var(--field,var(--ink-1));
   &:hover{border-color:var(--line-3)}
-  &:focus-within{outline:2px solid var(--ring);outline-offset:-1px;border-color:transparent}
+  &:focus-within{outline:2px solid var(--ring);outline-offset:var(--focus-offset,-1px);border-color:var(--focus-border,transparent)}
   &:has([aria-invalid=true]){border-color:var(--danger)}
   &[data-disabled]{opacity:.5;cursor:not-allowed}
   & > [data-slot=input]{flex:1;min-width:0;height:100%;border:0;background:transparent;font-variant-numeric:tabular-nums;&:focus{outline:0}}

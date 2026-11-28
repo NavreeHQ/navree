@@ -287,7 +287,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 20;
+const STEPS: usize = 22;
 
 /// The type scale: a [`TextStyle`] for each kind of text the toolkit draws that a design sets
 /// apart. A kind you don't set keeps the toolkit's. Sizes are pixels, so text keeps its size
@@ -428,6 +428,19 @@ impl TypeScale {
         self.with(19, style)
     }
 
+    /// Small text: the line of help and the line of error under a field, and the trail of a
+    /// [`Breadcrumb`](crate::Breadcrumb), which takes it unless the theme gives the
+    /// breadcrumb a style of its own. Without it: 13 px.
+    pub const fn small(self, style: TextStyle) -> Self {
+        self.with(20, style)
+    }
+
+    /// Caption text, the step under small: a [`Badge`](crate::Badge), which takes it unless
+    /// the theme gives the badge a style of its own. Without it: 12 px, 500 for a badge.
+    pub const fn caption(self, style: TextStyle) -> Self {
+        self.with(21, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -458,6 +471,25 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-item-title", 's', "item_title"),
     ("text-item-description", 't', "item_description"),
     ("text-stat-hero", 'u', "stat_hero"),
+    ("text-small", 'v', "small"),
+    ("text-caption", 'w', "caption"),
+];
+
+/// The kinds of text that take the style of a shared step when the theme gives them none of
+/// their own: the follower's stem, the step it follows and the values it takes from it. A
+/// value the follower sets itself is kept; one the shared step leaves unset is left to the
+/// toolkit. A breadcrumb's weight is its current page's alone, so it takes none.
+const FOLLOWS: [(&str, &str, &[&str]); 2] = [
+    (
+        "text-badge",
+        "text-caption",
+        &["size", "line", "weight", "tracking", "face"],
+    ),
+    (
+        "text-breadcrumb",
+        "text-small",
+        &["size", "line", "tracking", "face"],
+    ),
 ];
 
 /// Each value of a text style: its custom property's suffix, its kind and its method.
@@ -762,7 +794,7 @@ const SIZES: usize = 25;
 
 /// How many sizes it can set in the group after it, which the sizes' own, with every key taken,
 /// has no room beside.
-const MORE: usize = 5;
+const MORE: usize = 10;
 
 /// The sizes of controls, fields, badges, the shell, the page and cards, in px. A size you
 /// don't set keeps the toolkit's, which follows the theme's density; one you set is the
@@ -827,6 +859,42 @@ impl Sizes {
     /// smaller and larger avatars keep their own sizes.
     pub const fn avatar(mut self, px: u16) -> Self {
         self.1[0] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the start and end of a badge, from 0 to 16 px. Without it: 6 px.
+    pub const fn badge_padding_x(mut self, px: u16) -> Self {
+        self.1[5] = Some(px as i32);
+        self
+    }
+
+    /// The height of a [compact badge](crate::Badge::compact), from 14 to 40 px. Without it:
+    /// 18 px.
+    pub const fn badge_compact_height(mut self, px: u16) -> Self {
+        self.1[6] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the start and end of a [compact badge](crate::Badge::compact), from 0
+    /// to 16 px. Without it: 5 px.
+    pub const fn badge_compact_padding_x(mut self, px: u16) -> Self {
+        self.1[7] = Some(px as i32);
+        self
+    }
+
+    /// The gap between a control and its focus ring, from 0 to 8 px. A field's ring then sits
+    /// outside its border, which stays; the toolkit draws a field's ring over its border.
+    /// Without it: 2 px for every control but a field.
+    pub const fn focus_offset(mut self, px: u16) -> Self {
+        self.1[8] = Some(px as i32);
+        self
+    }
+
+    /// The width of the stroke of an icon, from 1 to 3 px, to two places: the toolkit's icons
+    /// are drawn with a line of one width, which a design may set a little thicker or thinner.
+    /// Without it: 1.75 px.
+    pub fn icon_stroke(mut self, width: f64) -> Self {
+        self.1[9] = Some(scaled(width, 100.0));
         self
     }
 
@@ -914,6 +982,20 @@ const MORE_TABLE: [(&str, u16, u16, &str, &str, bool); MORE] = [
     ("table-head-h", 24, 96, "TableSizes", "head_height", false),
     ("table-pad-x", 0, 48, "TableSizes", "padding_x", false),
     ("table-pad-y", 0, 48, "TableSizes", "padding_y", false),
+    ("badge-px", 0, 16, "", "badge_padding_x", false),
+    ("badge-compact-h", 14, 40, "", "badge_compact_height", false),
+    (
+        "badge-compact-px",
+        0,
+        16,
+        "",
+        "badge_compact_padding_x",
+        false,
+    ),
+    ("focus-offset", 0, 8, "", "focus_offset", false),
+    // The one row whose value is a stroke's width, in hundredths: `slots` reads its kind from
+    // its name.
+    ("icon-stroke", 100, 300, "", "icon_stroke", false),
 ];
 
 /// The method on [`Sizes`] that takes each builder.
@@ -987,6 +1069,8 @@ enum Kind {
     Face,
     /// A length from the first to the second px.
     Length(u16, u16),
+    /// A stroke's width in hundredths of a px: 100 to 300.
+    Stroke,
     /// An [`Elevation`] other than flat.
     Elevation,
 }
@@ -999,7 +1083,7 @@ impl Kind {
     const fn width(self) -> usize {
         match self {
             Self::Corner | Self::Weight | Self::Face | Self::Elevation => 1,
-            Self::Size | Self::Line | Self::Tracking => 2,
+            Self::Size | Self::Line | Self::Tracking | Self::Stroke => 2,
             Self::Length(..) => 3,
         }
     }
@@ -1012,6 +1096,7 @@ impl Kind {
             Self::Line => (100..=200).contains(&value),
             Self::Weight => matches!(value, 400 | 500 | 600 | 700),
             Self::Tracking => (-60..=100).contains(&value),
+            Self::Stroke => (100..=300).contains(&value),
             Self::Face => Face::of(value).is_some(),
             Self::Length(least, most) => (i32::from(least)..=i32::from(most)).contains(&value),
             Self::Elevation => value == 1,
@@ -1026,6 +1111,7 @@ impl Kind {
             Self::Line => "A line height takes 1 to 2, to two places.".to_owned(),
             Self::Weight => "A weight is 400, 500, 600 or 700.".to_owned(),
             Self::Tracking => "Tracking takes -0.06 to 0.1 em, to three places.".to_owned(),
+            Self::Stroke => "A stroke takes 1 to 3 px, to two places.".to_owned(),
             Self::Face => "A face is text, display or mono.".to_owned(),
             Self::Length(least, most) => format!("This takes {least} to {most} px."),
             Self::Elevation => "An elevation is flat or soft.".to_owned(),
@@ -1038,7 +1124,7 @@ impl Kind {
             Self::Corner | Self::Size | Self::Length(..) => {
                 let _ = write!(out, "{value}px");
             }
-            Self::Line => out.push_str(&decimal(value, 2)),
+            Self::Line | Self::Stroke => out.push_str(&decimal(value, 2)),
             Self::Weight => {
                 let _ = write!(out, "{value}");
             }
@@ -1058,7 +1144,7 @@ impl Kind {
             Self::Corner | Self::Elevation => out.push(digit(value)),
             Self::Weight => out.push(digit(value / 100)),
             Self::Face => out.push(Face::of(value).map_or(UNSET, Face::letter)),
-            Self::Size | Self::Line | Self::Tracking => {
+            Self::Size | Self::Line | Self::Tracking | Self::Stroke => {
                 let value = if self == Self::Tracking {
                     value + TRACKING_OFFSET
                 } else {
@@ -1086,9 +1172,12 @@ impl Kind {
         let number = || i32::try_from(u32::from_str_radix(text, 36).ok()?).ok();
         let value = match self {
             Self::Corner if text == "x" => PILL,
-            Self::Corner | Self::Size | Self::Line | Self::Length(..) | Self::Elevation => {
-                number()?
-            }
+            Self::Corner
+            | Self::Size
+            | Self::Line
+            | Self::Stroke
+            | Self::Length(..)
+            | Self::Elevation => number()?,
             Self::Weight => number()? * 100,
             Self::Tracking => number()? - TRACKING_OFFSET,
             Self::Face => Face::ALL
@@ -1104,7 +1193,7 @@ impl Kind {
         match self {
             Self::Corner if value == PILL => "pill".to_owned(),
             Self::Corner | Self::Size | Self::Length(..) => format!("{value}px"),
-            Self::Line => decimal(value, 2),
+            Self::Line | Self::Stroke => decimal(value, 2),
             Self::Weight => value.to_string(),
             Self::Tracking => format!("{}em", decimal(value, 3)),
             Self::Face => Face::of(value).map_or("", Face::id).to_owned(),
@@ -1126,7 +1215,7 @@ impl Kind {
                 }
                 digits.parse().ok()?
             }
-            Self::Line => parse_decimal(text, 2)?,
+            Self::Line | Self::Stroke => parse_decimal(text, 2)?,
             Self::Weight => {
                 if !text.bytes().all(|b| b.is_ascii_digit()) {
                     return None;
@@ -1152,8 +1241,8 @@ impl Kind {
                 Corner::Px(n) => format!("Corner::Px({n})"),
             },
             Self::Size | Self::Weight | Self::Length(..) => value.to_string(),
-            Self::Line | Self::Tracking => {
-                let text = decimal(value, if self == Self::Line { 2 } else { 3 });
+            Self::Line | Self::Tracking | Self::Stroke => {
+                let text = decimal(value, if self == Self::Tracking { 3 } else { 2 });
                 if text.contains('.') {
                     text
                 } else {
@@ -1322,7 +1411,11 @@ fn slots() -> &'static [Slot] {
             slots.push(Slot {
                 stem,
                 suffix: "",
-                kind: Kind::Length(least, most),
+                kind: if stem == "icon-stroke" {
+                    Kind::Stroke
+                } else {
+                    Kind::Length(least, most)
+                },
                 group: 'a',
                 key: char::from(b'a' + u8::try_from(at).unwrap_or(0)),
                 method,
@@ -1336,6 +1429,9 @@ fn slots() -> &'static [Slot] {
 
 /// The short form's groups, in the order they are written.
 const GROUPS: [char; 5] = ['c', 't', 's', 'e', 'a'];
+
+/// The stem of the focus ring's offset, which also sets the border a field keeps under it.
+const FOCUS_OFFSET: &str = "focus-offset";
 
 /// The marker of a value left unset inside a short form's entry: a letter no value uses.
 const UNSET: char = 'z';
@@ -1475,18 +1571,48 @@ impl Shape {
             }
             let _ = write!(out, ";--{}:", slot.name());
             slot.kind.css(value, out);
+            if slot.stem == FOCUS_OFFSET {
+                // A ring set apart from a field leaves its border as it is.
+                out.push_str(";--focus-border:var(--line-2)");
+            }
         }
+        for (name, slot, value) in self.followed() {
+            let _ = write!(out, ";--{name}:");
+            slot.kind.css(value, out);
+        }
+    }
+
+    /// What a shared step gives the kinds of text that follow it ([`FOLLOWS`]): the custom
+    /// property, the slot it takes the value from and the value, for each value the follower
+    /// has not set itself.
+    fn followed(&self) -> impl Iterator<Item = (String, &'static Slot, i32)> + '_ {
+        FOLLOWS.iter().flat_map(move |(follower, source, fields)| {
+            self.values().filter_map(move |(slot, value)| {
+                if slot.stem != *source || !fields.contains(&slot.suffix) {
+                    return None;
+                }
+                let name = format!("{follower}-{}", slot.suffix);
+                let own = slots()
+                    .iter()
+                    .position(|other| other.name() == name)
+                    .and_then(|at| self.get(at));
+                own.is_none().then_some((name, slot, value))
+            })
+        })
     }
 
     /// The custom properties it sets, which a part of the page drawn in another theme must
     /// not inherit.
     pub(crate) fn names(&self) -> impl Iterator<Item = String> + '_ {
-        self.values()
+        let own = self
+            .values()
             .filter(|(slot, _)| !slot.layered)
             .flat_map(|(slot, _)| match slot.kind {
                 Kind::Elevation => vec!["shadow-raised".to_owned(), "shadow-floating".to_owned()],
+                _ if slot.stem == FOCUS_OFFSET => vec![slot.name(), "focus-border".to_owned()],
                 _ => vec![slot.name()],
-            })
+            });
+        own.chain(self.followed().map(|(name, ..)| name))
     }
 
     /// Its part of the short form: a `-` and a group's tag, then an entry for each key with a
@@ -1657,6 +1783,7 @@ impl Shape {
                     }
                     open = Some(builder);
                 }
+                let value = slot.kind.rust(value);
                 if builder.is_empty() {
                     let _ = write!(out, "\n                .{}({value})", slot.method);
                 } else {

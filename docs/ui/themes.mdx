@@ -181,6 +181,8 @@ pub fn agra_theme() -> Theme {
 | `item_title` | The title of an `Item`, a row or a card to choose | the text around it, weight 500 |
 | `item_description` | The description of an `Item` under its title | 13 px |
 | `page_title_mono` | A page's title drawn in the mono face (`AppPage::title_face(Face::Mono)`) | the page title's size, weight, line height and tracking |
+| `small` | Small text: the line of help and the line of error under a field, and a breadcrumb unless `breadcrumb` is set | 13 px |
+| `caption` | Caption text: a badge, unless `badge` is set | 12 px, 500 for a badge |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
 
@@ -218,6 +220,10 @@ pub fn agra_theme() -> Theme {
 | `FieldSizes` | Inputs, input groups, native selects, the select and combobox controls and the phone input of each `Size`, and their side padding | `--field-xs` to `--field-lg`, `--field-px` | 24, 28, 32 and 36 px; 10 px |
 | `badge_height` | A badge | `--badge-h` | 20 px |
 | `avatar` | An avatar of the default size (the smaller and larger ones keep theirs) | `--avatar` | 32 px |
+| `badge_padding_x` | A badge's padding at its sides, 0 to 16 px | `--badge-px` | 6 px |
+| `badge_compact_height`, `badge_compact_padding_x` | A [compact badge](/docs/components/badge/)'s height (14 to 40 px) and its padding at the sides (0 to 16 px) | `--badge-compact-h`, `--badge-compact-px` | 18 px; 5 px |
+| `focus_offset` | The gap between a control and its focus ring, 0 to 8 px. A field's ring then sits outside its border, which stays | `--focus-offset`, with `--focus-border` for a field | 2 px; a field's ring is drawn over its border |
+| `icon_stroke` | The width of the line an icon is drawn with, 1 to 3 px to two places | `--icon-stroke` | 1.75 px |
 | `SidebarSizes` | The sidebar's width, the space above its first block and below its last, at its sides and between its blocks, and its links' height | `--sidebar-w`, `--sidebar-pad-y`, `--sidebar-pad-x`, `--sidebar-gap`, `--sidebar-item-h` | 256 px; 8 px; 8 px; 8 px; 32 px |
 | `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |
