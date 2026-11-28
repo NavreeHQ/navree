@@ -16,6 +16,16 @@ CopyField::new("invite", "Invite link", "https://kesar.example/join/8k2m-q4rt")
 
 The first argument is the field's id, which must be unique on the page; the second is its label. `.labels("कॉपी करें", "कॉपी हो गया")` sets the button's two words in the page's language.
 
+## On the inverse surface
+
+`.inverse()` draws the value and its button in a box on the theme's other palette: dark on a light page, light on a dark one, as [`CodeBlock::inverse`](/docs/components/code-block/#on-the-inverse-surface) draws code, for a key that is shown once. The label and the line under the field stay on the page's own colours, and the box reads the inverse colours of the theme's `Roles::inverse` (the inverse surface's text and surface), which the theme builder measures.
+
+```rust
+CopyField::new("key", "Your key", "nk_live_4f9a2c81d7e0").inverse()
+```
+
+A field that does not ask is drawn exactly as before.
+
 ## With and without JavaScript
 
 With the runtime, the button copies through the clipboard, and focusing the field selects the whole value, so a keyboard copies it with one shortcut too. With JavaScript off the button is not drawn, since it could do nothing, and the field stays: read-only, selectable and copied by hand.

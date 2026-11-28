@@ -444,6 +444,10 @@ every `@navree/*` package carries the same version.
 - `AppPage::subtitle` takes nodes as well as text, so the line under a page's title can hold a
   link or inline mono text (`Text::mono()`) for an id or a code. Text is drawn exactly as it was,
   and a native client's screen takes the text of the line.
+- `CopyField::inverse()` draws the value and its Copy button in a box on the inverse surface, dark
+  on a light page and light on a dark one, reading the theme's `Roles::inverse`. The label and the
+  line under the field stay on the page's colours. A field that does not ask is drawn exactly as
+  before.
 
 ### Fixed
 
