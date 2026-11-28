@@ -148,6 +148,8 @@ impl Endpoint {
 
     /// An endpoint that answers with `guest` when no one is signed in on the request
     /// and with `signed_in` when someone is: see [`RouteDef::on_guest_or`](crate::RouteDef::on_guest_or).
+    /// A request an authenticator left a [`SignInRefusal`](crate::SignInRefusal) in (a
+    /// session that must still set up its second factor) is neither, and gets that refusal.
     pub fn guest_or(guest: Endpoint, signed_in: Endpoint) -> Self {
         Self {
             service: BoxCloneSyncService::new(GuestOr {
@@ -179,18 +181,33 @@ impl Service<Request> for GuestOr {
             .extensions()
             .get::<navree_contracts::AuthState>()
             .is_some_and(|state| state.0.is_some());
+        // An authenticator that could not sign the request in, and would not take it for a
+        // guest either, left its refusal: the guest's page is not this request's, so it gets
+        // the refusal a route that needs a sign-in gives it.
+        let refusal = if signed_in {
+            None
+        } else {
+            request
+                .extensions()
+                .get::<crate::SignInRefusal>()
+                .map(crate::SignInRefusal::error)
+        };
+        let personal = signed_in || refusal.is_some();
         let service = if signed_in {
             self.signed_in.clone()
         } else {
             self.guest.clone()
         };
         Box::pin(async move {
-            let mut response = service.oneshot(request).await?;
+            let mut response = match refusal {
+                Some(error) => error.into_response(),
+                None => service.oneshot(request).await?,
+            };
             let headers = response.headers_mut();
             // A signed-in reader's page is theirs alone: no shared cache may keep it,
             // whatever its handler said (or didn't). `Vary: Cookie` is not enough, since
-            // several CDNs ignore it.
-            if signed_in {
+            // several CDNs ignore it. A refusal of a session's sign-in is that session's too.
+            if personal {
                 if !kept_private(headers) {
                     headers.insert(
                         http::header::CACHE_CONTROL,

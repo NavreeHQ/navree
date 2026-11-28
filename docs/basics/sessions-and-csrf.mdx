@@ -423,7 +423,7 @@ lifetime_hours = 24   # the longest a sign-in lasts without "remember me"
 remember_days = 30    # how long "remember me" keeps a browser signed in
 ```
 
-A user whom a [two-factor policy](/docs/security/account-flows/) requires to set up two-factor authentication reaches only the setup routes (`POST /api/auth/2fa/enable` and `/confirm`, with `X-XSRF-TOKEN`) and `POST /sign-out` until they do; other routes that need a sign-in answer 403 `two_factor_required`. A `#[public]` route and the toolkit's own files (`/_navree/ui/..`) are served to such a session as to a guest, so the page that tells the person to set up loads its styles.
+A user whom a [two-factor policy](/docs/security/account-flows/) requires to set up two-factor authentication reaches only the setup routes (`POST /api/auth/2fa/enable` and `/confirm`, with `X-XSRF-TOKEN`) and `POST /sign-out` until they do; other routes that need a sign-in answer 403 `two_factor_required`. A `#[public]` route and the toolkit's own files (`/_navree/ui/..`) are served to such a session as to a guest, so the page that tells the person to set up loads its styles. The session is not a guest all the same: an address with an answer for a guest and one for a signed-in reader (`RouteDef::on_guest_or`) answers it 403 `two_factor_required`, and the sign-in and sign-up pages send it on to `/account/two-factor`.
 
 ### The JSON routes from a browser
 
