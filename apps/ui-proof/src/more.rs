@@ -15,7 +15,8 @@ use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
 use navree::ui::theme::{
-    Appearance, Corner, Corners, Mode, Rgb, Roles, Shape, Sizes, TableSizes, Theme, ThemeId, Token,
+    Appearance, Corner, Corners, Inverse, Mode, Rgb, Roles, Shape, Sizes, TableSizes, Theme,
+    ThemeId, Token,
 };
 use navree::ui::*;
 
@@ -37,7 +38,14 @@ pub fn theme() -> Theme {
                     .padding_y(12),
             ),
         );
-    let roles = Roles::new().card(rgb(0xffffff), rgb(0x121212));
+    let roles = Roles::new().card(rgb(0xffffff), rgb(0x121212)).inverse(
+        Inverse::new()
+            .surface(rgb(0x0a0a0a), rgb(0xffffff))
+            .raised(rgb(0x161615), rgb(0xf2f2f0))
+            .line(rgb(0x2a2a28), rgb(0xc4c4bf))
+            .text(rgb(0xffffff), rgb(0x0a0a0a))
+            .muted(rgb(0xb5b5b0), rgb(0x3d3d3a)),
+    );
     Theme::custom(
         ThemeId::parse("proof-more").expect("a theme id"),
         "More",
@@ -210,11 +218,37 @@ fn alerts() -> Stack {
     ))
 }
 
+/// Code blocks: the design's (no bar, a word to copy by, wrapped, plain, on the inverse surface)
+/// and the toolkit's own beside it.
+fn code_blocks() -> Stack {
+    let long = "navree new my-app --database timescale --kit saas --name \"My Application\" --description \"A multi-tenant application\" && cd my-app && navree dock up --detach --wait && navree migrate --seed && navree dev --port 8100 --watch --open --host 0.0.0.0";
+    Stack::gap(4).children((
+        el("div").attr("data-proof", "code-design").child(
+            CodeBlock::new("sh", long)
+                .copy_text("Copy")
+                .without_bar()
+                .wrap()
+                .plain()
+                .inverse(),
+        ),
+        el("div")
+            .attr("data-proof", "code-default")
+            .child(CodeBlock::new("rust", "let total = 42;").copy_button()),
+        el("div")
+            .attr("data-proof", "code-long")
+            .child(CodeBlock::new("sh", long)),
+        el("div")
+            .attr("data-proof", "code-wrapped")
+            .child(CodeBlock::new("sh", long).wrap()),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell.page("More looks").body(Stack::gap(10).children((
         section("text", "Plain mono text and medium text", text_looks()),
         section("tables", "Tables in cards", tables()),
         section("alerts", "Alerts", alerts()),
+        section("code", "Code blocks", code_blocks()),
     )))
 }
 

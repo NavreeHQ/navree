@@ -54,6 +54,23 @@ The readers are forgiving, not strict: text they do not understand stays plain. 
 
 <UiPreview example="code-block/copy" />
 
+## No bar, wrapped lines, plain text and a word to copy by
+
+A block drawn to a design with no header: `.without_bar()` draws no bar and no language caption, and the copy button, if there is one, sits over the block's top corner at the end of its line, in a part of the toolkit's own so it works in stored text; the code takes room at the end of its lines for it. `.copy_text("Copy")` makes the copy button a small button with that word on it in place of the icon, named for assistive technology by the block's `MarkdownLabels::copy_code` ("Copy code", or your words, which should start with the same word). `.wrap()` wraps a long line at the block's edge in place of scrolling it sideways. `.plain()` draws the code as plain text with no colour for a token, so every word reads the block's text colour, which on the inverse surface is the theme's inverse text (`Inverse::text`).
+
+<UiPreview example="code-block/bare" />
+
+```rust
+CodeBlock::new("sh", "curl -fsSL https://get.example.com | sh")
+    .without_bar()
+    .copy_text("Copy")
+    .wrap()
+    .plain()
+    .inverse()
+```
+
+A block that asks for none of them is drawn exactly as before.
+
 ## Colours and themes
 
 Every colour is a token, so a theme reaches it, and the pairs are checked against every built-in theme for contrast. Comments are italic as well as quiet, so colour is never the only sign.

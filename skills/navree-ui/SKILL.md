@@ -1099,7 +1099,9 @@ between places (two halves of an app), each a real link and the one you are on
 shadow as segmented tabs; `CardVariant::Inverse`, `StatVariant::Inverse` and
 `CodeBlock::inverse()` draw a card, a figure tile or a code panel on the inverse
 surface (a dark card on a light page), everything in them reading the flipped
-colours; `KeyValues::new().rows([KeyValue::new(key, value)])` is the facts of one thing as a description list, in a
+colours; `CodeBlock::without_bar()` (the copy button over the corner),
+`.copy_text("Copy")` (a word, not an icon), `.wrap()` and `.plain()` (no token
+colours) draw a code panel with no header; `KeyValues::new().rows([KeyValue::new(key, value)])` is the facts of one thing as a description list, in a
 `Plain`, `Divided` or `Summary` look, with `Spacing` steps for the rhythm: use it, not `Row`s of two
 `Text`s; `ChoiceCards::new(label).cards([ChoiceCard::link(title, href).chosen(..)])`
 is cards for one choice, links (`aria-current`) or buttons (`aria-pressed`)
