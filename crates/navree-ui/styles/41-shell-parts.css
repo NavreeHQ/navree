@@ -14,6 +14,11 @@
 /* The sidebar's foot: a slot 12 px above the person, hidden when the sidebar folds. */
 [data-slot=sidebar-footer-slot]:not(:last-child){margin-bottom:.75rem}
 @media (min-width:768px){[data-collapsed] > [data-slot=sidebar] [data-slot=sidebar-footer-slot]{display:none}}
+/* A card in it, with the corner and the padding the theme gives a card there. */
+[data-slot=sidebar-footer-slot] [data-slot=card]{border-radius:var(--radius-sidebar-card,var(--radius-card,var(--radius-lg)))}
+[data-slot=sidebar-footer-slot] [data-slot=card-content]{padding:var(--sidebar-card-pad,var(--card-pad,1rem))}
+[data-slot=sidebar-footer-slot] [data-slot=card-header]{padding:var(--sidebar-card-pad,var(--card-pad,1rem)) var(--sidebar-card-pad,var(--card-pad,1rem)) 0}
+[data-slot=sidebar-footer-slot] [data-slot=card-footer]{padding:0 var(--sidebar-card-pad,var(--card-pad,1rem)) var(--sidebar-card-pad,var(--card-pad,1rem))}
 
 /* A workspace switcher as a card: the workspace's picture, its name over a second line and a
  * chevron, as wide as its place. In the sidebar's header it lines up with the links' rows. */

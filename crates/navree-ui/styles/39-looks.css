@@ -17,6 +17,12 @@
   &[data-orientation=vertical] > [data-slot=button]{border-radius:var(--radius-toggle,var(--radius))}
 }
 [data-slot=button-group][data-block]{display:flex;& > [data-slot=button]{flex:1}}
+/* The labels of the default and the large segments in the theme's segment step, the button's own behind it; the small ones keep their sizes. */
+[data-slot=button-group][data-variant=segmented] > [data-slot=button]:not([data-size=sm]):not([data-size=xs]){font-size:var(--text-segment-size,var(--text-button-size,14px));font-weight:var(--text-segment-weight,var(--text-button-weight,500));line-height:var(--text-segment-line,var(--text-button-line,1));letter-spacing:var(--text-segment-tracking,var(--text-button-tracking));font-family:var(--text-segment-face,var(--text-button-face))}
+/* The theme's height for the track: the segments are held to it by a minimum and a maximum, which an unset height leaves at their initial values, so the rule above still gives the control's. */
+[data-slot=button-group][data-variant=segmented] > [data-slot=button]:not([data-size]){min-height:calc(var(--segment-h) - .375rem);max-height:calc(var(--segment-h) - .375rem)}
+/* The current segment with no line around it: its fill and the raised shadow alone. */
+[data-slot=button-group][data-variant=segmented][data-flat] > [data-slot=button][aria-current]{border-color:transparent}
 
 /* A destructive button with a line: the danger colour on no fill, a faint line of it, and a thin
    tint of it on hover, the destructive button's own tint at rest. */

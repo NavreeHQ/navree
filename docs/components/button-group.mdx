@@ -49,6 +49,17 @@ ButtonGroup::new("Mode").segmented().block().children((
 
 The track and the chosen item take the theme's segment colours (`Roles::segment_track` and `Roles::segment_on`), the toggle corner (`Corners::toggle`) and the raised shadow (`Elevation::Soft`), the same values segmented tabs read, so a segmented group of links and segmented tabs look alike. Each item is as tall as a control of its size, less the track's padding. `.block()` fills the width and shares it equally among the items.
 
+`.flat()` draws the current item with no line around it, its fill and the raised shadow alone. A theme sets the labels' text with `TypeScale::segment` (13 px at weight 500 in a design of that size; the labels of a small group keep their own) and the track's height with `Sizes::segment_height`, which holds the items of the default size to it less the track's padding.
+
+```rust
+use navree::ui::*;
+
+ButtonGroup::new("Mode").segmented().flat().children((
+    Button::new("Month").href("/month").current(true),
+    Button::new("Year").href("/year"),
+))
+```
+
 A segmented group links a small stylesheet of its own, the looks sheet; a group drawn as before links nothing new.
 
 ## Keyboard and accessibility

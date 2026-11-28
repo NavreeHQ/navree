@@ -78,7 +78,8 @@ pub fn themed_shell() -> Shell {
   `theme.with_roles(roles)`, each in light then dark: `card` and `field`
   (white cards and inputs beside an off-white sidebar, which keeps
   `ink-1`), `ghost_text`, `shell_muted`, `segment_track`, `segment_on`,
-  `selected_row`, and `inverse(Inverse::new().surface(..).raised(..)
+  `selected_row`, `nav_text` and `nav_text_current` (the sidebar's links at
+  rest and the current one), `breadcrumb_separator`, and `inverse(Inverse::new().surface(..).raised(..)
   .line(..).text(..).muted(..))`, the colours of the inverse surface: a
   part drawn on the theme's other palette, such as a dark card on a light
   page (`CardVariant::Inverse`, `StatVariant::Inverse`,

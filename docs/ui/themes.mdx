@@ -135,6 +135,7 @@ The spec's `Radius` sets two corners: one for controls, one for surfaces. `Corne
 | `card` | Cards, stats, fact cards, items, tables | `--radius-card` | `--radius-lg` |
 | `panel` | Alerts, a tab's alert, code blocks | `--radius-panel` | `--radius-lg`; a code block `--radius` |
 | `overlay` | Popovers, hover cards, menus, the select's list, dialogs, drawers | `--radius-overlay` | `--radius-lg` |
+| `sidebar_card` | A card in the sidebar's foot slot (`Shell::footer_slot`) | `--radius-sidebar-card` | `--radius-card` |
 
 A checkbox keeps `--radius`: a round box reads as a radio.
 
@@ -183,6 +184,8 @@ pub fn agra_theme() -> Theme {
 | `page_title_mono` | A page's title drawn in the mono face (`AppPage::title_face(Face::Mono)`) | the page title's size, weight, line height and tracking |
 | `small` | Small text: the line of help and the line of error under a field, and a breadcrumb unless `breadcrumb` is set | 13 px |
 | `caption` | Caption text: a badge, unless `badge` is set | 12 px, 500 for a badge |
+| `sidebar_label` | The label over a group of the sidebar's links | 12 px |
+| `segment` | The labels of a [segmented button group](/docs/components/button-group/) of the default or a large size (a small group keeps its 13 and 12 px) | the button's own text |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
 
@@ -225,6 +228,8 @@ pub fn agra_theme() -> Theme {
 | `focus_offset` | The gap between a control and its focus ring, 0 to 8 px. A field's ring then sits outside its border, which stays | `--focus-offset`, with `--focus-border` for a field | 2 px; a field's ring is drawn over its border |
 | `icon_stroke` | The width of the line an icon is drawn with, 1 to 3 px to two places | `--icon-stroke` | 1.75 px |
 | `SidebarSizes` | The sidebar's width, the space above its first block and below its last, at its sides and between its blocks, and its links' height | `--sidebar-w`, `--sidebar-pad-y`, `--sidebar-pad-x`, `--sidebar-gap`, `--sidebar-item-h` | 256 px; 8 px; 8 px; 8 px; 32 px |
+| `SidebarSizes` (more) | The label over a group of links (`label_height`, and `label_padding_bottom` inside it, which keeps the text at the top of a short label), the space at the sides of a link and of that label (`item_padding_x`) and between a link's icon and words (`item_gap`), the person's row (`user_height`, `user_padding_x`, `user_gap`) and the padding of a card in the foot slot (`card_padding`) | `--sidebar-label-h`, `--sidebar-label-pb`, `--sidebar-item-px`, `--sidebar-item-gap`, `--sidebar-user-h`, `--sidebar-user-px`, `--sidebar-user-gap`, `--sidebar-card-pad` | 32 px; none; 8 px; 8 px; the row's content (40 px); 4 px; 8 px; the cards' |
+| `segment_height` | The track of a [segmented button group](/docs/components/button-group/) of the default size, 24 to 64 px | `--segment-h` | the default control's height |
 | `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |
 | `CardSizes` | A card's padding, and a stat's above and below and at its sides | `--card-pad`, `--stat-pad-y`, `--stat-pad-x` | 16 px |
@@ -281,6 +286,9 @@ pub fn agra_theme() -> Theme {
 | `shell_muted` | The sidebar's quieter text: the brand's context line, the user's email, group labels, counts | `--shell-muted` | `fg-3` |
 | `segment_track` | The track of segmented tabs and of a segmented button group | `--segment-track` | `ink-2` |
 | `segment_on` | The chosen tab, or the current link, on that track | `--segment-on` | `ink-3` |
+| `nav_text` | The text of the sidebar's links at rest | `--nav-fg` | `fg-2` |
+| `nav_text_current` | The text of the sidebar's current link | `--nav-fg-current` | `fg` |
+| `breadcrumb_separator` | The `/` between the crumbs of a breadcrumb. A mark with no meaning of its own, so it may be as faint as a rule and the theme builder measures no contrast for it | `--crumb-sep` | `fg-3` |
 | `selected_row` | A selected row of a table, and the row a data table's page shows (`.current_row`) | `--row-selected` | `ink-3` |
 | `inverse` | The inverse surface, below | | the other palette |
 

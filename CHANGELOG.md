@@ -478,6 +478,23 @@ every `@navree/*` package carries the same version.
   which `badge_compact_height` and `badge_compact_padding_x` set. Each value is a custom property
   the sheets read with today's value behind it, so a theme that sets none draws what it drew; the
   compact badge's rule is in the looks sheet, which only a page that asks for a look loads.
+- A theme can set the shell's details a design measures. `SidebarSizes` gains `label_height` and
+  `label_padding_bottom` (the label over a group of links, 32 px high without them),
+  `item_padding_x` and `item_gap` (the sides of a link and of that label, and the space between a
+  link's icon and its words, 8 px each), `user_height`, `user_padding_x` and `user_gap` (the
+  signed-in person's row, which is as high as its content without a height), and `card_padding`;
+  `Corners::sidebar_card` is the corner of a card in the sidebar's foot slot. `TypeScale` gains
+  `sidebar_label` (the group label, 12 px) and `segment` (the labels of a segmented button group of
+  the default or a large size), `Sizes::segment_height` is the height of that group's track and
+  `ButtonGroup::flat` draws its current item with no line around it. `Roles` gains `nav_text` and
+  `nav_text_current` (the sidebar's links at rest and the current one, which the theme builder
+  checks for contrast as it checks the text they stand in for) and `breadcrumb_separator` (the `/`
+  between crumbs, which is not text, so it may be as faint as a rule and is checked for nothing).
+  Each is a custom property the sheets read with today's value behind it, so a theme that sets
+  none draws what it drew. The sidebar's new rules read in the core sheet, which grows by 114
+  bytes gzip; the segmented group's and the foot card's are in the sheets only a page that draws
+  them loads. The short form lists a theme's roles by key, as it did, so one written before reads
+  back as it did.
 
 ### Fixed
 

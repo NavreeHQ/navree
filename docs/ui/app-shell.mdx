@@ -116,7 +116,7 @@ A bare or dark mark and a badge are drawn by the shell parts stylesheet, which a
 
 ## The sidebar's foot
 
-The person signed in stands at the foot of the sidebar: `Shell::user(menu)`, or `AppShell::user_menu(menu)` for a request. Their name is drawn in the `sidebar_user` style of the theme's [type scale](/docs/ui/themes/#type) and the line under it in the shell's muted text (the `shell_muted` [colour role](/docs/ui/themes/#colour-roles)).
+The person signed in stands at the foot of the sidebar: `Shell::user(menu)`, or `AppShell::user_menu(menu)` for a request. Their name is drawn in the `sidebar_user` style of the theme's [type scale](/docs/ui/themes/#type) and the line under it in the shell's muted text (the `shell_muted` [colour role](/docs/ui/themes/#colour-roles)). The row's height, its padding at the sides and the gap before the name are the theme's `SidebarSizes::user_height`, `user_padding_x` and `user_gap`, and the avatar's size is `Sizes::avatar`. The group labels, the links' sides and gap and their text colours at rest and current, and the card a foot slot holds, have values of the theme's too: see [Sizes](/docs/ui/themes/#sizes) and [Colour roles](/docs/ui/themes/#colour-roles).
 
 - **Their picture:** `UserMenu::avatar(avatar)` draws an [avatar](/docs/components/avatar/) of yours in place of the person icon: their initials, round, or their photo.
 - **The chevron:** `UserMenu::chevron(false)` leaves out the chevron at the end of the row. The row opens the menu either way, and tells assistive technology that it does.

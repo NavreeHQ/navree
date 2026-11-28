@@ -30,11 +30,13 @@ use super::{Palette, Rgb, Side, ThemeSpec, Token};
 /// A colour in each palette: the one a page in light mode shows, then dark.
 type Pair = (Rgb, Rgb);
 
-/// How many roles there are, the inverse surface's five parts last.
-const ROLES: usize = 12;
+/// How many roles there are: the plain ones, then the inverse surface's five parts. A key
+/// stays with its role, so a role added later takes the next key, not the next place: the short
+/// form lists the roles by key.
+const ROLES: usize = 15;
 
 /// Where the inverse surface's parts start in [`TABLE`].
-const INVERSE: usize = 7;
+const INVERSE: usize = 10;
 
 /// One role.
 struct Role {
@@ -47,6 +49,9 @@ struct Role {
     key: char,
     /// The builder method that sets it, for the Rust export.
     method: &'static str,
+    /// Whether it paints a mark that carries no meaning of its own (a separator), which no
+    /// contrast rule applies to.
+    decorative: bool,
 }
 
 const fn role(name: &'static str, stands_for: Token, key: char, method: &'static str) -> Role {
@@ -55,7 +60,13 @@ const fn role(name: &'static str, stands_for: Token, key: char, method: &'static
         stands_for,
         key,
         method,
+        decorative: false,
     }
+}
+
+const fn decorative(mut role: Role) -> Role {
+    role.decorative = true;
+    role
 }
 
 /// Every role, in the order a sheet writes them.
@@ -67,6 +78,9 @@ const TABLE: [Role; ROLES] = [
     role("segment-track", Token::Ink2, 'e', "segment_track"),
     role("segment-on", Token::Ink3, 'f', "segment_on"),
     role("row-selected", Token::Ink3, 'g', "selected_row"),
+    role("nav-fg", Token::Fg2, 'm', "nav_text"),
+    role("nav-fg-current", Token::Fg, 'n', "nav_text_current"),
+    decorative(role("crumb-sep", Token::Fg3, 'o', "breadcrumb_separator")),
     role("inverse", Token::Ink1, 'h', "surface"),
     role("inverse-raised", Token::Ink2, 'i', "raised"),
     role("inverse-line", Token::Line, 'j', "line"),
@@ -79,12 +93,12 @@ const TABLE: [Role; ROLES] = [
 fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
     match at {
         // The surface: the page and cards, the text on the accent, cards and fields.
-        7 => (&[Token::Ink0, Token::Ink1, Token::AccentInk], &[0, 1]),
+        10 => (&[Token::Ink0, Token::Ink1, Token::AccentInk], &[0, 1]),
         // Raised: hover and selected, the segment's track and chosen tab, a selected row.
-        8 => (&[Token::Ink2, Token::Ink3], &[4, 5, 6]),
-        9 => (&[Token::Line, Token::Line2], &[]),
+        11 => (&[Token::Ink2, Token::Ink3], &[4, 5, 6]),
+        12 => (&[Token::Line, Token::Line2], &[]),
         // The text, and the accent: on a dark card the primary button is the text's colour.
-        10 => (
+        13 => (
             &[
                 Token::Fg,
                 Token::Fg1,
@@ -94,7 +108,7 @@ fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
             ],
             &[2],
         ),
-        11 => (&[Token::Fg2, Token::Fg3], &[3]),
+        14 => (&[Token::Fg2, Token::Fg3], &[3]),
         _ => (&[], &[]),
     }
 }
@@ -235,6 +249,23 @@ impl Roles {
     /// A selected row of a table. Without it, `ink-3`.
     pub const fn selected_row(self, light: Rgb, dark: Rgb) -> Self {
         self.with(6, light, dark)
+    }
+
+    /// The text of a sidebar link at rest. Without it, `fg-2`.
+    pub const fn nav_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
+    /// The text of the sidebar's current link. Without it, `fg`.
+    pub const fn nav_text_current(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
+    }
+
+    /// The `/` between the crumbs of a breadcrumb. Without it, `fg-3`. It is a mark with no
+    /// meaning of its own, so it may be as faint as a rule, and the theme builder checks no
+    /// contrast for it.
+    pub const fn breadcrumb_separator(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(9, light, dark)
     }
 
     /// The inverse surface's colours, in place of any set before.
@@ -380,7 +411,9 @@ impl Roles {
             return;
         }
         out.push_str("-r");
-        for (_, role, (light, dark)) in self.values() {
+        let mut set: Vec<_> = self.values().collect();
+        set.sort_by_key(|(_, role, _)| role.key);
+        for (_, role, (light, dark)) in set {
             out.push(role.key);
             light.write_digits(out);
             dark.write_digits(out);
@@ -546,10 +579,11 @@ fn colour(out: &mut String, (light, dark): Pair) {
 }
 
 /// The tokens a plain role stands in for, each once.
-const STANDS_FOR: [Token; 5] = [
+const STANDS_FOR: [Token; 6] = [
     Token::Ink1,
     Token::Ink2,
     Token::Ink3,
+    Token::Fg,
     Token::Fg2,
     Token::Fg3,
 ];
@@ -580,7 +614,11 @@ fn check(
                 std::iter::once(None)
                     .chain(
                         (0..INVERSE)
-                            .filter(|at| TABLE[*at].stands_for == *token && plain[*at].is_some())
+                            .filter(|at| {
+                                TABLE[*at].stands_for == *token
+                                    && !TABLE[*at].decorative
+                                    && plain[*at].is_some()
+                            })
                             .map(Some),
                     )
                     .collect()

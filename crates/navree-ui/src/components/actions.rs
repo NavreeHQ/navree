@@ -491,6 +491,25 @@ impl ButtonGroup {
         self
     }
 
+    /// Draws a [segmented](Self::segmented) group's current segment with no line around it, its
+    /// fill and the theme's raised shadow alone. Without `segmented` it changes nothing. A
+    /// theme sets the labels' text with [`TypeScale::segment`](crate::theme::TypeScale::segment)
+    /// and the track's height with [`Sizes::segment_height`](crate::theme::Sizes::segment_height).
+    ///
+    /// ```
+    /// use navree_ui::{Button, ButtonGroup, render};
+    ///
+    /// let mode = ButtonGroup::new("Mode").segmented().flat().children((
+    ///     Button::new("Mine").href("/deals/mine").current(true),
+    ///     Button::new("Team").href("/deals/team"),
+    /// ));
+    /// assert!(render(&mode.into()).contains(" data-flat"));
+    /// ```
+    pub fn flat(mut self) -> Self {
+        self.el = self.el.flag("data-flat", true).uses(Uses::LOOKS);
+        self
+    }
+
     /// Fills the width, sharing it equally among the buttons. It links the looks stylesheet.
     pub fn block(mut self) -> Self {
         self.el = self.el.flag("data-block", true).uses(Uses::LOOKS);
