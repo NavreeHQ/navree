@@ -56,6 +56,8 @@
 }
 [data-slot=code-block-bar]{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:2rem;padding:.125rem .375rem .125rem .75rem;border-bottom:1px solid var(--line);color:var(--fg-2);font:12px/1 var(--font-mono)}
 [data-slot=code-block-language]{direction:ltr}
+[data-slot=code-block][data-wrap] pre{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-slot=code-block][data-bare]{position:relative;& > [data-slot=code-block-copy]{position:absolute;inset-block-start:.5rem;inset-inline-end:.5rem}&:has(> [data-slot=code-block-copy]) pre{padding-inline-end:5rem}}
 
 /* What the colours mean: c comment, k keyword, s string, n number, t type, f call, m attribute or macro, a added, d removed. */
 [data-t=c]{color:var(--fg-3);font-style:italic}

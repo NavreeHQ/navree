@@ -81,6 +81,16 @@ pub fn all() -> Vec<Example> {
         gallery!("code-block", "languages", "Languages", code_block_languages).medium(),
         single!(
             "code-block",
+            "bare",
+            "No bar, wrapped, plain text",
+            code_block_bare
+        )
+        .start()
+        .width(620)
+        .height(190)
+        .live(),
+        single!(
+            "code-block",
             "inverse",
             "On the inverse surface",
             code_block_inverse
@@ -195,6 +205,18 @@ fn code_block_default() -> CodeBlock {
 
 fn code_block_copy() -> CodeBlock {
     CodeBlock::new("sh", "navree new orders --kit crm").copy_button()
+}
+
+fn code_block_bare() -> CodeBlock {
+    CodeBlock::new(
+        "sh",
+        "curl -fsSL https://get.example.com/crm | sh && crm import --file \"$FILE\" --dry-run --verbose --on-conflict skip",
+    )
+    .without_bar()
+    .copy_text("Copy")
+    .wrap()
+    .plain()
+    .inverse()
 }
 
 fn code_block_inverse() -> CodeBlock {

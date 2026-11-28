@@ -433,6 +433,14 @@ every `@navree/*` package carries the same version.
   destructive outline button (it links the looks sheet) and a disabled one is shown so with no
   address, each named for its row to assistive technology. A row whose actions are all in the row
   has no menu; a row with none in the row is drawn exactly as before.
+- `CodeBlock` takes four looks for a design's code panel: `.without_bar()` draws no header bar
+  and no language caption and puts the copy button over the block's top corner at the end of its
+  line, in a part of the toolkit's own so it works in stored text; `.copy_text("Copy")` makes
+  the copy button a small button with that word on it, named by `MarkdownLabels::copy_code`;
+  `.wrap()` wraps a long line at the block's edge; and `.plain()` draws the code with no colour
+  for a token, so on the inverse surface every word reads the theme's inverse text. The rules are
+  in the markdown sheet, which a block already links; a block that asks for none of them is
+  drawn exactly as before.
 
 ### Fixed
 

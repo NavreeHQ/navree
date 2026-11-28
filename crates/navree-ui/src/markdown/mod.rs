@@ -232,8 +232,18 @@ pub struct CodeBlock {
     language: String,
     code: String,
     copy: bool,
-    inverse: bool,
     labels: MarkdownLabels,
+    look: CodeLook,
+}
+
+/// How a block is drawn beyond its code: what a [`CodeBlock`]'s options say.
+#[derive(Clone, Debug, Default)]
+struct CodeLook {
+    inverse: bool,
+    bare: bool,
+    wrap: bool,
+    plain: bool,
+    copy_text: Option<String>,
 }
 
 impl CodeBlock {
@@ -243,8 +253,8 @@ impl CodeBlock {
             language: clean_language(language.as_ref()),
             code: code.into(),
             copy: false,
-            inverse: false,
             labels: MarkdownLabels::default(),
+            look: CodeLook::default(),
         }
     }
 
@@ -265,7 +275,44 @@ impl CodeBlock {
     /// assert!(html.starts_with(r#"<div data-slot="code-block" data-inverse>"#));
     /// ```
     pub fn inverse(mut self) -> Self {
-        self.inverse = true;
+        self.look.inverse = true;
+        self
+    }
+
+    /// Draws no header bar: no language caption, no bar of its own, and the copy button, if
+    /// there is one, over the block's top corner at the end of its line. The code is the block.
+    ///
+    /// ```
+    /// use navree_ui::{CodeBlock, render};
+    ///
+    /// let html = render(&CodeBlock::new("sh", "navree dev").copy_text("Copy").without_bar().into());
+    /// assert!(!html.contains("code-block-bar") && html.contains("code-block-copy"));
+    /// ```
+    pub fn without_bar(mut self) -> Self {
+        self.look.bare = true;
+        self
+    }
+
+    /// Wraps a long line at the block's edge, in place of scrolling it sideways.
+    pub fn wrap(mut self) -> Self {
+        self.look.wrap = true;
+        self
+    }
+
+    /// Draws the code as plain text: the language is still named in the bar, and no token has a
+    /// colour of its own, so every word reads the block's text colour (on the inverse surface,
+    /// the theme's inverse text).
+    pub fn plain(mut self) -> Self {
+        self.look.plain = true;
+        self
+    }
+
+    /// Adds a button that copies the code and shows `text` ("Copy") in place of an icon. The
+    /// button is named by the block's [`labels`](Self::labels) `copy_code`, which should start
+    /// with the same word. Like [`copy_button`](Self::copy_button), for short blocks only.
+    pub fn copy_text(mut self, text: impl Into<String>) -> Self {
+        self.copy = true;
+        self.look.copy_text = Some(text.into());
         self
     }
 
@@ -281,7 +328,7 @@ impl CodeBlock {
             &self.code,
             self.copy,
             &self.labels,
-            self.inverse,
+            &self.look,
         )
     }
 }
@@ -293,38 +340,62 @@ fn code_block(
     code: &str,
     copy: bool,
     labels: &MarkdownLabels,
-    inverse: bool,
+    look: &CodeLook,
 ) -> Node {
     let shown = code.strip_suffix('\n').unwrap_or(code);
-    let inside: Vec<Node> = match highlight::highlight(language, shown) {
+    let highlighted = if look.plain {
+        None
+    } else {
+        highlight::highlight(language, shown)
+    };
+    let inside: Vec<Node> = match highlighted {
         Some(nodes) => nodes,
         None => vec![Node::text(shown.to_owned())],
     };
-    let button = (copy && shown.len() <= MAX_COPY).then(|| {
-        Button::icon_only(icons::COPY, labels.copy_code.to_string())
+    let button = (copy && shown.len() <= MAX_COPY).then(|| match &look.copy_text {
+        Some(text) => Button::new(text.clone())
+            .variant(ButtonVariant::Secondary)
+            .size(Size::Sm)
+            .attr("aria-label", labels.copy_code.to_string())
+            .on_click(Cmd::copy(shown.to_owned())),
+        None => Button::icon_only(icons::COPY, labels.copy_code.to_string())
             .variant(ButtonVariant::Ghost)
             .size(Size::Sm)
-            .on_click(Cmd::copy(shown.to_owned()))
+            .on_click(Cmd::copy(shown.to_owned())),
     });
     // The bar is the toolkit's own (`data-ui-own`): its copy button works inside stored text.
     let own = button.is_some();
-    let bar = (!language.is_empty() || button.is_some()).then(|| {
-        el("div")
-            .slot("code-block-bar")
-            .flag("data-ui-own", own)
-            .children((
-                el("span")
-                    .slot("code-block-language")
-                    .child(language.to_owned()),
-                button,
-            ))
-    });
+    let (bar, corner) = if look.bare {
+        let corner = button.map(|button| {
+            el("div")
+                .slot("code-block-copy")
+                .flag("data-ui-own", true)
+                .child(button)
+        });
+        (None, corner)
+    } else {
+        let bar = (!language.is_empty() || button.is_some()).then(|| {
+            el("div")
+                .slot("code-block-bar")
+                .flag("data-ui-own", own)
+                .children((
+                    el("span")
+                        .slot("code-block-language")
+                        .child(language.to_owned()),
+                    button,
+                ))
+        });
+        (bar, None)
+    };
     el("div")
         .slot("code-block")
-        .flag("data-inverse", inverse)
+        .flag("data-inverse", look.inverse)
+        .flag("data-bare", look.bare)
+        .flag("data-wrap", look.wrap)
         .uses(Uses::MARKDOWN)
         .children((
             bar,
+            corner,
             el("pre")
                 .attr("tabindex", 0_i64)
                 .child(el("code").child(inside)),
@@ -423,7 +494,7 @@ impl Writer<'_> {
                     &block.code,
                     self.md.copy,
                     &self.md.labels,
-                    false,
+                    &CodeLook::default(),
                 );
                 self.add(node);
             }
