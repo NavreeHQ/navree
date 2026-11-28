@@ -149,6 +149,14 @@ struct Pricing {
 }
 ```
 
+## A form on one line
+
+`FormView::inline()` draws the form as one line: its fields and its buttons in a row, as a search bar or a subscribe form is, wrapping onto more lines on a screen too narrow for them. Each field keeps its label, the buttons stand at the end, and a form that does not ask for it is the markup it was. It links the looks stylesheet.
+
+```rust,ignore
+FormView::<Subscribe>::new().post("/subscribe").submit("Subscribe").inline()
+```
+
 ## Two forms of one type on a page
 
 Every id a form writes is made of its type's id and the field's name (`new-deal-title`), so the same form drawn twice, as in two dialogs, repeats them: a label would find the wrong field, and an `aria-describedby` the wrong help. `FormView::id_prefix` puts a prefix and a hyphen before every id the form writes and every reference to one: the form's own id, each field's, the ids of its help and its error, and those of the pickers, uploads, sliders and controls of your own it draws.

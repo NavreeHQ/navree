@@ -582,6 +582,14 @@ every `@navree/*` package carries the same version.
   groups them, while the page is open and the figure is in view; a reader who asks for less motion,
   or has no script, sees the value as written and it stands still. The count-up module grows by
   84 bytes gzip (831 of its 1,024), and a figure with no rate is the markup it was.
+- A form can be drawn as one line, and the marketing feature and call-to-action blocks can be on
+  the inverse surface. `FormView::inline` lays a form's fields and its buttons in a row, as a
+  search bar is, wrapping on a narrow screen, each field keeping its label; its rules are in the
+  looks sheet. `Feature::inverse` and `CtaBand::inverse` mark a tile or the band's panel as the
+  inverse surface, which the toolkit's rules already paint: a dark tile or band on a light page,
+  in the colours a theme's `Inverse` gives it, with every word and button inside reading it, and
+  nothing is added to the marketing sheet. A form, a feature or a band that asks for none is the
+  markup it was. An icon in the circle of each step of a stepper is `Step::icon`, which is there.
 
 ### Fixed
 

@@ -113,6 +113,22 @@ impl Feature {
         self
     }
 
+    /// Draws it on the theme's inverse surface: the other palette, a dark tile on a light page,
+    /// in the colours a theme's `Inverse` gives it. Every word inside reads it, and a block drawn
+    /// as before is the markup it was.
+    ///
+    /// ```
+    /// use navree_ui::marketing::Feature;
+    /// use navree_ui::render;
+    ///
+    /// let html = render(&Feature::new("Fast", "Pages in a blink.").inverse().into());
+    /// assert!(html.starts_with(r#"<li data-slot="feature" data-inverse>"#));
+    /// ```
+    pub fn inverse(mut self) -> Self {
+        self.el = self.el.flag("data-inverse", true);
+        self
+    }
+
     /// A picture under the words: a chart, a screenshot, a part of the product.
     pub fn media(mut self, media: impl Into<Node>) -> Self {
         self.media = Some(media.into());
@@ -604,6 +620,7 @@ pub struct CtaBand {
     actions: Vec<Node>,
     note: Option<Node>,
     backdrop: Backdrop,
+    inverse: bool,
 }
 
 impl CtaBand {
@@ -617,7 +634,24 @@ impl CtaBand {
             actions: Vec::new(),
             note: None,
             backdrop: Backdrop::Glow,
+            inverse: false,
         }
+    }
+
+    /// Draws its panel on the theme's inverse surface: the other palette, a dark band on a light
+    /// page, in the colours a theme's `Inverse` gives it, with every word and button inside
+    /// reading it. A band drawn as before is the markup it was.
+    ///
+    /// ```
+    /// use navree_ui::marketing::CtaBand;
+    /// use navree_ui::render;
+    ///
+    /// let html = render(&CtaBand::new("cta", "Start today.").inverse().into());
+    /// assert!(html.contains(r#"<div data-slot="cta-band-panel" data-inverse"#));
+    /// ```
+    pub fn inverse(mut self) -> Self {
+        self.inverse = true;
+        self
     }
 
     /// The line under the title.
@@ -654,6 +688,7 @@ impl CtaBand {
                 container().child(
                     el("div")
                         .slot("cta-band-panel")
+                        .flag("data-inverse", self.inverse)
                         .attr_opt("data-backdrop", backdrop)
                         .children((
                             el("h2").slot("cta-band-title").id(title).child(self.title),
