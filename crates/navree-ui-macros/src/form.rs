@@ -35,6 +35,9 @@ struct FieldHints {
     mono: bool,
     size: Option<Ident>,
     skip: bool,
+    /// The heading of the section this field starts, and its line of help.
+    section: Option<LitStr>,
+    section_help: Option<LitStr>,
 }
 
 fn hints(attrs: &[syn::Attribute]) -> syn::Result<FieldHints> {
@@ -64,9 +67,11 @@ fn hints(attrs: &[syn::Attribute]) -> syn::Result<FieldHints> {
                 "mono" => out.mono = true,
                 "size" => out.size = Some(meta.value()?.parse()?),
                 "skip" => out.skip = true,
+                "section" => out.section = Some(meta.value()?.parse()?),
+                "section_help" => out.section_help = Some(meta.value()?.parse()?),
                 _ => {
                     return Err(meta.error(format!(
-                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, size or skip"
+                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, size, section, section_help or skip"
                     )));
                 }
             }
@@ -173,6 +178,22 @@ fn named_size(ui: &TokenStream, size: &Ident) -> syn::Result<TokenStream> {
     };
     let step = Ident::new(step, size.span());
     Ok(quote!(#ui::Size::#step))
+}
+
+/// What a field says about starting a section: the call that does, or an error for a line of
+/// help with no heading to go under.
+fn section_call(hint: &FieldHints) -> syn::Result<Option<TokenStream>> {
+    match (&hint.section, &hint.section_help) {
+        (Some(heading), help) => {
+            let help = opt(help.clone());
+            Ok(Some(quote!(.section(#heading, #help))))
+        }
+        (None, Some(help)) => Err(syn::Error::new_spanned(
+            help,
+            "`section_help` is the line under a section's heading: give the field `section = \"..\"` too",
+        )),
+        (None, None) => Ok(None),
+    }
 }
 
 /// Whether a field is typed into, so its text can be drawn in the mono face: the widget it
@@ -374,6 +395,7 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
         } else {
             quote!(&[])
         };
+        let section = section_call(&hint)?;
         let (placeholder, help, prompt, error, addon) = (
             opt(hint.placeholder),
             opt(hint.help),
@@ -441,7 +463,8 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
                 .slider(#slider)
                 .secret(#secret_control)
                 #mono
-                #size,
+                #size
+                #section,
         });
         values.push(quote! {
             for value in #ui::form::FieldValue::field_values(&self.#ident) {
@@ -648,6 +671,52 @@ mod tests {
         }
         let refused = named_size(&ui, &ident("xl")).unwrap_err().to_string();
         assert!(refused.contains("expected xs, sm, md or lg"), "{refused}");
+    }
+
+    fn hints_of(field: syn::ItemStruct) -> super::FieldHints {
+        let field = field.fields.into_iter().next().expect("one field");
+        super::hints(&field.attrs).expect("the hints read")
+    }
+
+    #[test]
+    fn a_section_is_written_with_its_help_and_a_help_with_no_section_is_refused() {
+        let with = hints_of(syn::parse_quote! {
+            struct Account {
+                #[form(section = "Billing", section_help = "Monthly.")]
+                card: String,
+            }
+        });
+        let written = super::section_call(&with).unwrap().unwrap().to_string();
+        assert!(written.starts_with(". section (\"Billing\" ,"), "{written}");
+        assert!(written.contains("\"Monthly.\""), "{written}");
+        let bare = hints_of(syn::parse_quote! {
+            struct Account {
+                #[form(section = "Team")]
+                seats: String,
+            }
+        });
+        let written = super::section_call(&bare).unwrap().unwrap().to_string();
+        assert!(
+            written.contains("\"Team\"") && written.contains("None"),
+            "{written}"
+        );
+        let none = hints_of(syn::parse_quote! {
+            struct Account {
+                plain: String,
+            }
+        });
+        assert!(super::section_call(&none).unwrap().is_none());
+        let alone = hints_of(syn::parse_quote! {
+            struct Account {
+                #[form(section_help = "Monthly.")]
+                card: String,
+            }
+        });
+        let refused = super::section_call(&alone).unwrap_err().to_string();
+        assert!(
+            refused.contains("`section_help`") && refused.contains("section = "),
+            "{refused}"
+        );
     }
 
     #[test]

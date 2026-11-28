@@ -606,6 +606,11 @@ pub struct FormField {
     /// Its height, a step of the theme's field sizes (`#[form(size = lg)]` on the field, or on
     /// the struct for every field). [`Size::Md`], the default, is the height fields have.
     pub size: Size,
+    /// The heading of the section this field starts (`#[form(section = "..")]`): it and the
+    /// fields after it, up to the next that starts one, are drawn together under it.
+    pub section: Option<&'static str>,
+    /// The line of help under the heading of the section it starts (`section_help = ".."`).
+    pub section_help: Option<&'static str>,
 }
 
 impl FormField {
@@ -635,6 +640,8 @@ impl FormField {
             secret: false,
             mono: false,
             size: Size::Md,
+            section: None,
+            section_help: None,
         }
     }
 
@@ -757,6 +764,16 @@ impl FormField {
     /// Sets its height's step.
     pub const fn size(mut self, size: Size) -> Self {
         self.size = size;
+        self
+    }
+
+    /// Starts a section here, under `heading` and, when there is one, a line of `help`: this
+    /// field and the ones after it, up to the next that starts a section, are drawn in a group
+    /// of their own, in the order the form declares them. It links the looks stylesheet.
+    /// `#[form(section = "..", section_help = "..")]` on a field of a derived form writes it.
+    pub const fn section(mut self, heading: &'static str, help: Option<&'static str>) -> Self {
+        self.section = Some(heading);
+        self.section_help = help;
         self
     }
 }
@@ -2380,16 +2397,22 @@ impl<T: Form> FormView<T> {
     /// The fields of the form and the errors no field can show, without the `<form>`
     /// around them: what a [`Wizard`](crate::Wizard) draws a step with.
     pub(crate) fn fields_node(&self) -> Node {
-        let boxes: Vec<Element> = self
+        let built: Vec<(&FormField, Element)> = self
             .shape
             .fields
             .iter()
-            .filter_map(|field| self.field(field))
+            .filter_map(|field| self.field(field).map(|boxed| (field, boxed)))
             .collect();
         let grid = if self.columns {
             "form-grid"
         } else {
             "form-stack"
+        };
+        let body: Node = if built.iter().any(|(field, _)| field.section.is_some()) {
+            self.sections(built, grid)
+        } else {
+            let boxes: Vec<Element> = built.into_iter().map(|(_, boxed)| boxed).collect();
+            el("div").slot(grid).child(boxes).into()
         };
         // An error no field can show: the runtime makes these toasts.
         let whole: Vec<Alert> = self
@@ -2398,7 +2421,66 @@ impl<T: Form> FormView<T> {
             .filter(|(name, _)| !self.shape.fields.iter().any(|field| field.name == *name))
             .map(|(_, messages)| Alert::new(AlertTone::Danger).title(messages.join(" ")))
             .collect();
-        Node::list((whole, el("div").slot(grid).child(boxes)))
+        Node::list((whole, body))
+    }
+
+    /// The fields in the sections they start, in the order the form declares them: the fields
+    /// before the first section as they would be drawn, then each section as a `fieldset`
+    /// with its heading as the legend and its line of help, which describes the group.
+    fn sections(&self, built: Vec<(&FormField, Element)>, grid: &'static str) -> Node {
+        let mut parts: Vec<Node> = Vec::new();
+        let mut lead: Vec<Element> = Vec::new();
+        let mut open: Option<(String, &'static str, Option<&'static str>, Vec<Element>)> = None;
+        let close =
+            |parts: &mut Vec<Node>,
+             open: Option<(String, &'static str, Option<&'static str>, Vec<Element>)>| {
+                if let Some((id, heading, help, boxes)) = open {
+                    let help_id = format!("{id}-section-help");
+                    parts.push(
+                        el("fieldset")
+                            .slot("form-section")
+                            .attr_opt("aria-describedby", help.map(|_| help_id.clone()))
+                            .children((
+                                el("legend").slot("form-section-title").child(heading),
+                                help.map(|help| {
+                                    el("p")
+                                        .slot("form-section-help")
+                                        .attr("id", help_id)
+                                        .child(help)
+                                }),
+                                el("div").slot(grid).child(boxes),
+                            ))
+                            .into(),
+                    );
+                }
+            };
+        for (field, boxed) in built {
+            if let Some(heading) = field.section {
+                if !lead.is_empty() {
+                    parts.push(el("div").slot(grid).child(std::mem::take(&mut lead)).into());
+                }
+                close(&mut parts, open.take());
+                open = Some((
+                    self.field_id(field),
+                    heading,
+                    field.section_help,
+                    vec![boxed],
+                ));
+            } else if let Some((_, _, _, boxes)) = open.as_mut() {
+                boxes.push(boxed);
+            } else {
+                lead.push(boxed);
+            }
+        }
+        if !lead.is_empty() {
+            parts.push(el("div").slot(grid).child(lead).into());
+        }
+        close(&mut parts, open.take());
+        el("div")
+            .slot("form-sections")
+            .uses(Uses::LOOKS)
+            .children(parts)
+            .into()
     }
 
     /// Each field as its label and the text a person would read for its value: a

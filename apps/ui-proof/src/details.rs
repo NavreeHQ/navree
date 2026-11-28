@@ -14,11 +14,13 @@ use http::{HeaderMap, Method};
 use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
+use navree::ui::form::FormView;
 use navree::ui::theme::{
     Appearance, Corner, Corners, Face, Mode, Rgb, Roles, Shape, SidebarSizes, Sizes, TextStyle,
     Theme, ThemeId, TypeScale,
 };
 use navree::ui::*;
+use serde::Deserialize;
 
 /// The shaped theme of the page: a small step of 14 px and a caption of 11 px, badges 22 px high
 /// with 8 px at their ends, a compact badge of the same, the focus ring a pixel off its control,
@@ -106,6 +108,7 @@ fn small_text() -> Grid {
                     .error("An error line, in the small step.")
                     .control(Input::text("details-email")),
                 Breadcrumb::new()
+                    .label("Trail in the page")
                     .link("Sites", "/details")
                     .link("Ludhiana", "/details")
                     .current("Node 7"),
@@ -154,6 +157,44 @@ fn segments() -> Grid {
     Grid::cols(2).gap(4).children((
         held("segments", group("Mode")),
         held("segments-flat", group("Flat mode").flat()),
+    ))
+}
+
+/// A form whose fields come in two sections after its first two fields.
+#[derive(Debug, Deserialize, Validate, Form)]
+pub struct Account {
+    /// Name
+    #[validate(length(min = 1))]
+    name: String,
+    /// Email
+    #[validate(email)]
+    #[form(widget = email)]
+    email: String,
+    /// Card number
+    #[validate(length(min = 1))]
+    #[form(
+        section = "Billing",
+        section_help = "We charge this card on the first of the month."
+    )]
+    card: String,
+    /// Tax number
+    #[validate(skip)]
+    #[serde(default)]
+    tax: String,
+    /// Seats
+    #[validate(skip)]
+    #[serde(default)]
+    #[form(section = "Team")]
+    seats: String,
+}
+
+fn sections() -> Grid {
+    Grid::cols(2).gap(4).children((
+        held("sections", FormView::<Account>::new().post("/details")),
+        held(
+            "sections-none",
+            Text::muted("A form with no section is as it was."),
+        ),
     ))
 }
 
@@ -213,6 +254,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("rings", "Focus rings and icons", rings()),
             section("segments", "Segmented groups", segments()),
             section("events", "Timelines and fact cards", events()),
+            section("sections", "A form in sections", sections()),
         )))
 }
 
