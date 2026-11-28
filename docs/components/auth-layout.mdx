@@ -40,6 +40,11 @@ The panel comes first by default, flush with the window's edges. These options c
 | `brand(node)` | Puts your brand at the top of the form's column, at every width, so it stays on a phone where the panel is hidden. Give it a `Brand` (`navree::ui::marketing`): its name is drawn in the theme's `brand` text style. |
 | `footer(node)` | Puts a line at the foot of the form's column, in small quiet text. |
 | `body_width(px)` | Sets the form column's width at most: 360, 400, 448 (the default) or 480 px. Another number takes the nearest. |
+| `wide_body(px)` | Sets a form column wider than 480 px: 520, 560 or 640 px at most. Another number takes the nearest of the three. The last of this and `body_width` is the one that counts. |
+| `header(node)` | Puts a bar across the full width above the form and the panel, as the layout's first element, a `header`: the app's name and a link back, a step counter. The row under it takes the height that is left. |
+| `aside_top()` | Lines the panel's content up at its top, where it is centred without this. |
+| `aside_foot(node)` | Pins a foot to the bottom of the panel, whatever the content's height: small print, a line of customers. |
+| `type_steps()` | Draws the page's own text in the theme's steps for it: the brand in `TypeScale::auth_brand`, the heading in `auth_heading`, the line under it and a card's description in `auth_lead`, the inputs in `auth_input` and the links under the form in `auth_link`. Each reads the toolkit's own style behind it (the brand's, the page title's, 13 px, the input's, the text around the link), so a theme that sets none draws the page it did. |
 
 ```rust
 use navree::ui::*;

@@ -293,7 +293,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 30;
+const STEPS: usize = 35;
 
 /// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
 /// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
@@ -312,9 +312,16 @@ const FIRST_STEPS: usize = 24;
 ///     .stat_value(TextStyle::px(22).weight(500).face(Face::Mono));
 /// assert!(!scale.is_empty());
 /// ```
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[must_use]
 pub struct TypeScale([TextStyle; STEPS]);
+
+// An array longer than 32 has no `Default` of its own.
+impl Default for TypeScale {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl TypeScale {
     /// Every kind of text as the toolkit sets it.
@@ -494,6 +501,32 @@ impl TypeScale {
         self.with(29, style)
     }
 
+    /// The app's name in an [`AuthLayout`](crate::AuthLayout) that asks for the theme's own text
+    /// ([`type_steps`](crate::AuthLayout::type_steps)). Without it: the `brand` step's.
+    pub const fn auth_brand(self, style: TextStyle) -> Self {
+        self.with(30, style)
+    }
+
+    /// The heading of such a page. Without it: the `page_title` step's.
+    pub const fn auth_heading(self, style: TextStyle) -> Self {
+        self.with(31, style)
+    }
+
+    /// The line under that heading, and a card's description there. Without it: 13 px.
+    pub const fn auth_lead(self, style: TextStyle) -> Self {
+        self.with(32, style)
+    }
+
+    /// The text in an input there. Without it: the `input` step's.
+    pub const fn auth_input(self, style: TextStyle) -> Self {
+        self.with(33, style)
+    }
+
+    /// The links under its form. Without it: the text around them.
+    pub const fn auth_link(self, style: TextStyle) -> Self {
+        self.with(34, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -535,6 +568,11 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-fact-label", 'd', "fact_label"),
     ("text-fact-value", 'e', "fact_value"),
     ("text-fact-detail", 'f', "fact_detail"),
+    ("text-auth-brand", 'g', "auth_brand"),
+    ("text-auth-heading", 'h', "auth_heading"),
+    ("text-auth-lead", 'i', "auth_lead"),
+    ("text-auth-input", 'j', "auth_input"),
+    ("text-auth-link", 'k', "auth_link"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of

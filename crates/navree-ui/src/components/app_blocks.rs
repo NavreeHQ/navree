@@ -969,8 +969,13 @@ crate::node::into_node!(CopyField);
 /// inverse surface ([`aside_inverse`](Self::aside_inverse)). The form's column can hold the
 /// app's brand at its top ([`brand`](Self::brand)) and a line at its foot
 /// ([`footer`](Self::footer)), at every width, and be narrower or wider
-/// ([`body_width`](Self::body_width)). These link a small sheet of their own,
-/// [`Uses::AUTH_LAYOUT`]; a layout that uses none of them is drawn as it always was.
+/// ([`body_width`](Self::body_width), and up to 640 px with [`wide_body`](Self::wide_body)).
+/// A bar can run across the window above both ([`header`](Self::header)), the panel's content
+/// can line up at its top with a foot pinned to its bottom ([`aside_top`](Self::aside_top),
+/// [`aside_foot`](Self::aside_foot)), and the page's own text can take the theme's steps for it
+/// ([`type_steps`](Self::type_steps)).
+/// These link a small sheet of their own, [`Uses::AUTH_LAYOUT`]; a layout that uses none of
+/// them is drawn as it always was.
 ///
 /// ```
 /// use navree_ui::marketing::Brand;
@@ -1002,6 +1007,10 @@ pub struct AuthLayout {
     brand: Option<Node>,
     footer: Option<Node>,
     body_width: u16,
+    header: Option<Node>,
+    aside_top: bool,
+    aside_foot: Option<Node>,
+    type_steps: bool,
 }
 
 /// The width of an auth layout's form column, in pixels, when it is not set.
@@ -1021,6 +1030,10 @@ impl AuthLayout {
             brand: None,
             footer: None,
             body_width: AUTH_BODY_WIDTH,
+            header: None,
+            aside_top: false,
+            aside_foot: None,
+            type_steps: false,
         }
     }
 
@@ -1083,6 +1096,7 @@ impl AuthLayout {
 
     /// The width of the form's column at most, in pixels: 360, 400, 448 (the default) or
     /// 480. Another number takes the nearest. On a narrower screen it takes the room there is.
+    /// A column wider than 480 is [`wide_body`](Self::wide_body)'s.
     pub fn body_width(mut self, px: u16) -> Self {
         self.body_width = [360, 400, AUTH_BODY_WIDTH, 480]
             .into_iter()
@@ -1091,30 +1105,100 @@ impl AuthLayout {
         self
     }
 
+    /// A form column wider than [`body_width`](Self::body_width) goes: 520, 560 or 640 px at
+    /// most, for a sign-up form with two fields to a row or a long list of plans. Another number
+    /// takes the nearest of the three. On a narrower screen it takes the room there is. The last
+    /// of the two calls is the one that counts.
+    ///
+    /// ```
+    /// use navree_ui::{AuthLayout, render};
+    ///
+    /// let html = render(&AuthLayout::new("form").wide_body(900).into());
+    /// assert!(html.contains(r#"data-body="640""#));
+    /// ```
+    pub fn wide_body(mut self, px: u16) -> Self {
+        self.body_width = [520_u16, 560, 640]
+            .into_iter()
+            .min_by_key(|step| step.abs_diff(px))
+            .unwrap_or(AUTH_BODY_WIDTH);
+        self
+    }
+
+    /// A bar across the full width above the form and the panel: the app's name and a link
+    /// back, a step counter. It is the layout's first element, a `header`, and takes the width
+    /// of the window whatever the panel does.
+    pub fn header(mut self, header: impl Into<Node>) -> Self {
+        self.header = Some(header.into());
+        self
+    }
+
+    /// Lines the panel's content up at its top, where it is centred without this. With
+    /// [`aside_foot`](Self::aside_foot) the foot goes to the bottom and the rest to the top.
+    pub fn aside_top(mut self) -> Self {
+        self.aside_top = true;
+        self
+    }
+
+    /// A foot pinned to the bottom of the panel, whatever its content's height: a line of small
+    /// print, the names of customers. It is the panel's last element and takes the room the
+    /// content leaves.
+    pub fn aside_foot(mut self, foot: impl Into<Node>) -> Self {
+        self.aside_foot = Some(foot.into());
+        self
+    }
+
+    /// Draws the page's own text in the theme's steps for it: the brand in
+    /// [`TypeScale::auth_brand`](crate::theme::TypeScale::auth_brand), the heading in
+    /// `auth_heading`, the line under it and a card's description in `auth_lead`, the inputs in
+    /// `auth_input` and the links under the form in `auth_link`. Each reads the toolkit's own
+    /// style behind it (the brand's, the page title's, 13 px, the input's, the text around the
+    /// link), so a theme that sets none of them draws the page it did.
+    pub fn type_steps(mut self) -> Self {
+        self.type_steps = true;
+        self
+    }
+
     fn into_node(self) -> Node {
         let has_aside = self.aside.is_some();
         // Where the panel stands and how, as the words of one attribute; nothing for the plain
         // panel, so a layout with no options is the markup it always was.
-        let placed: Vec<&str> = [(self.aside_end, "end"), (self.aside_inset, "inset")]
-            .into_iter()
-            .filter_map(|(on, word)| (on && has_aside).then_some(word))
-            .collect();
+        let placed: Vec<&str> = [
+            (self.aside_end, "end"),
+            (self.aside_inset, "inset"),
+            (self.aside_top, "top"),
+        ]
+        .into_iter()
+        .filter_map(|(on, word)| (on && has_aside).then_some(word))
+        .collect();
         let width = (self.body_width != AUTH_BODY_WIDTH).then(|| self.body_width.to_string());
-        let own_sheet =
-            !placed.is_empty() || width.is_some() || self.brand.is_some() || self.footer.is_some();
+        let own_sheet = !placed.is_empty()
+            || width.is_some()
+            || self.brand.is_some()
+            || self.footer.is_some()
+            || self.header.is_some()
+            || self.type_steps
+            || (has_aside && self.aside_foot.is_some());
         let mut root = el("div").slot("auth-layout");
         root = if placed.is_empty() {
             root.flag("data-aside", has_aside)
         } else {
             root.attr("data-aside", placed.join(" "))
         };
+        let foot = self.aside_foot;
         let aside = self.aside.map(|aside| {
             el("aside")
                 .slot("auth-aside")
                 .flag("data-inverse", self.aside_inverse)
                 .attr("aria-label", self.aside_label)
-                .child(aside)
+                .children((
+                    aside,
+                    foot.map(|foot| el("div").slot("auth-aside-foot").child(foot)),
+                ))
         });
+        let header = self
+            .header
+            .map(|header| el("header").slot("auth-header").child(header));
+        let has_header = header.is_some();
         let main = el("main").slot("auth-main").attr("id", "main").children((
             self.brand
                 .map(|brand| el("div").slot("auth-brand").child(brand)),
@@ -1130,12 +1214,14 @@ impl AuthLayout {
             (aside, None)
         };
         root.attr_opt("data-body", width)
+            .flag("data-header", has_header)
+            .flag("data-type", self.type_steps)
             .uses(if own_sheet {
                 Uses::APP_BLOCKS.with(Uses::AUTH_LAYOUT)
             } else {
                 Uses::APP_BLOCKS
             })
-            .children((first, main, last))
+            .children((header, first, main, last))
             .into()
     }
 }

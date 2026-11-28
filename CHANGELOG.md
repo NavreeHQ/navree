@@ -513,6 +513,18 @@ every `@navree/*` package carries the same version.
   writes. A form that starts no section is the markup it was and links no sheet; one that does
   links the looks sheet, which draws the heading in the card title's type step and the help in the
   small one. `section_help` with no `section` is a compile error.
+- An `AuthLayout` can take a bar across the full width above its form and panel
+  (`AuthLayout::header`), a form column up to 640 px wide (`wide_body` takes 520, 560 or 640;
+  `body_width` keeps its four widths), a panel whose content lines up at its top (`aside_top`) with a
+  foot pinned to its bottom (`aside_foot`), and the page's own text in the theme's steps for it
+  (`type_steps`): `TypeScale` gains `auth_brand`, `auth_heading`, `auth_lead`, `auth_input` and
+  `auth_link`, each read with the toolkit's own style behind it, the brand's, the page title's,
+  13 px, the input's and the text around a link. A sign-in page of `navree-auth` takes them
+  through `AuthPages::layout`, as it takes the layout's other options, so no sign-in code
+  changes. The rules are in the auth layout's sheet, which only a layout that uses an option
+  links, so a layout that asks for none is the markup it was, and the sheets every page loads
+  are not touched. `TypeScale` now implements `Default` by hand: the array that holds its steps
+  is longer than the 32 Rust derives it for.
 
 ### Fixed
 
