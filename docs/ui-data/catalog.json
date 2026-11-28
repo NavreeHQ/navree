@@ -31,6 +31,7 @@
         "checkbox",
         "switch",
         "radio-group",
+        "option-cards",
         "phone-input",
         "input-otp",
         "color-picker",
@@ -62,6 +63,9 @@
         "avatar-group",
         "trace",
         "item",
+        "key-values",
+        "checklist",
+        "choice-cards",
         "typography",
         "kbd",
         "attachment",
@@ -321,6 +325,8 @@
       "thumb": "toggle-group/thumb",
       "anatomy": "toggle-group/default",
       "examples": [
+        "toggle-group/segmented",
+        "toggle-group/chips",
         "toggle-group/thumb",
         "toggle-group/default",
         "toggle-group/multiple",
@@ -742,6 +748,87 @@
       ]
     },
     {
+      "id": "checklist",
+      "name": "Checklist",
+      "url": "/docs/components/checklist/",
+      "summary": "A short list of lines, each led by a tick, a status badge or nothing.",
+      "group": "display",
+      "types": [
+        "Checklist",
+        "ChecklistItem",
+        "ChecklistVariant"
+      ],
+      "thumb": "checklist/thumb",
+      "anatomy": "checklist/default",
+      "examples": [
+        "checklist/thumb",
+        "checklist/default",
+        "checklist/looks",
+        "checklist/status",
+        "checklist/inverse"
+      ]
+    },
+    {
+      "id": "choice-cards",
+      "name": "ChoiceCards",
+      "url": "/docs/components/choice-cards/",
+      "summary": "A group of `ChoiceCard`s, one chosen.",
+      "group": "display",
+      "types": [
+        "ChoiceCards",
+        "ChoiceCard",
+        "ChoiceCardsVariant"
+      ],
+      "thumb": "choice-cards/thumb",
+      "anatomy": "choice-cards/default",
+      "examples": [
+        "choice-cards/thumb",
+        "choice-cards/default",
+        "choice-cards/looks"
+      ]
+    },
+    {
+      "id": "option-cards",
+      "name": "OptionCards",
+      "url": "/docs/components/option-cards/",
+      "summary": "One choice of a few as cards, in a form: a `fieldset` of native radios, each inside the card that is its label. The browser's keys, the posted value and a form drawn again with what was posted are the radios'; the cards need no script.",
+      "group": "inputs",
+      "types": [
+        "OptionCards",
+        "OptionCard",
+        "OptionCardsLayout"
+      ],
+      "thumb": "option-cards/thumb",
+      "anatomy": "option-cards/default",
+      "examples": [
+        "option-cards/thumb",
+        "option-cards/default",
+        "option-cards/rows"
+      ]
+    },
+    {
+      "id": "key-values",
+      "name": "KeyValues",
+      "url": "/docs/components/key-values/",
+      "summary": "A list of keys and values.",
+      "group": "display",
+      "types": [
+        "KeyValues",
+        "KeyValue",
+        "KeyValuesVariant",
+        "KeyColor",
+        "Spacing"
+      ],
+      "thumb": "key-values/thumb",
+      "anatomy": "key-values/default",
+      "examples": [
+        "key-values/thumb",
+        "key-values/default",
+        "key-values/looks",
+        "key-values/summary"
+      ]
+    },
+    {
       "id": "trace",
       "name": "Trace",
       "url": "/docs/components/trace/",
@@ -934,7 +1021,8 @@
       "examples": [
         "avatar/default",
         "avatar/sizes",
-        "avatar/initials"
+        "avatar/initials",
+        "avatar/tiles"
       ]
     },
     {
@@ -15820,6 +15908,969 @@
       "slots": []
     },
     {
+      "id": "key-values/thumb",
+      "component": "key-values",
+      "slug": "thumb",
+      "title": "A key and value list",
+      "kind": "single",
+      "code": "KeyValues::new().rows([\n    KeyValue::new(\"Plan\", \"Team\"),\n    KeyValue::new(\"Seats\", \"12\").mono(),\n])",
+      "src": "/ui-preview/key-values/thumb.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "key-values",
+          "tag": "dl",
+          "count": 1,
+          "children": [
+            {
+              "slot": "key-value",
+              "tag": "div",
+              "count": 2,
+              "children": [
+                {
+                  "slot": "key",
+                  "tag": "dt",
+                  "count": 1,
+                  "children": []
+                },
+                {
+                  "slot": "value",
+                  "tag": "dd",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key-values/default",
+      "component": "key-values",
+      "slug": "default",
+      "title": "A key and value list",
+      "kind": "single",
+      "code": "KeyValues::new().rows([\n    KeyValue::new(\"Plan\", \"Team\"),\n    KeyValue::new(\"Seats\", \"12\").mono(),\n    KeyValue::new(\"Billing\", Badge::new(\"Paid\").variant(BadgeVariant::Success)),\n])",
+      "src": "/ui-preview/key-values/default.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "key-values",
+          "tag": "dl",
+          "count": 1,
+          "children": [
+            {
+              "slot": "key-value",
+              "tag": "div",
+              "count": 3,
+              "children": [
+                {
+                  "slot": "key",
+                  "tag": "dt",
+                  "count": 1,
+                  "children": []
+                },
+                {
+                  "slot": "value",
+                  "tag": "dd",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "badge",
+                      "tag": "span",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key-values/looks",
+      "component": "key-values",
+      "slug": "looks",
+      "title": "Looks",
+      "kind": "gallery",
+      "code": "let rows = || {\n    [\n        KeyValue::new(\"Region\", \"Mumbai\"),\n        KeyValue::new(\"Seats\", \"4\").mono(),\n        KeyValue::new(\"Status\", Badge::new(\"Active\")),\n    ]\n};\n[\n    (\"Plain\", KeyValues::new().rows(rows())),\n    (\n        \"Divided\",\n        KeyValues::new()\n            .variant(KeyValuesVariant::Divided)\n            .rows(rows()),\n    ),\n    (\n        \"Values beside their keys\",\n        KeyValues::new().values_beside().rows(rows()),\n    ),\n]",
+      "src": "/ui-preview/key-values/looks.html",
+      "height": 120,
+      "layout": "center",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [
+        "Plain",
+        "Divided",
+        "Values beside their keys"
+      ],
+      "slots": []
+    },
+    {
+      "id": "key-values/summary",
+      "component": "key-values",
+      "slug": "summary",
+      "title": "A summary",
+      "kind": "single",
+      "code": "KeyValues::new()\n    .variant(KeyValuesVariant::Summary)\n    .key_color(KeyColor::Text)\n    .spacing(Spacing::Px12)\n    .gap(Spacing::Px16)\n    .total_spacing(Spacing::Px14)\n    .large_total()\n    .rows([\n        KeyValue::new(\"Seats\", \"₹1,200\")\n            .note(\"8 seats at ₹150\")\n            .mono(),\n        KeyValue::new(\"GST\", \"₹216\").mono(),\n        KeyValue::new(\"Total\", \"₹1,416\").total().mono(),\n    ])",
+      "src": "/ui-preview/key-values/summary.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": 420,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "key-values",
+          "tag": "dl",
+          "count": 1,
+          "children": [
+            {
+              "slot": "key-value",
+              "tag": "div",
+              "count": 3,
+              "children": [
+                {
+                  "slot": "key",
+                  "tag": "dt",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "key-note",
+                      "tag": "span",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "slot": "value",
+                  "tag": "dd",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "checklist/thumb",
+      "component": "checklist",
+      "slug": "thumb",
+      "title": "A checklist",
+      "kind": "single",
+      "code": "Checklist::new().items([\n    ChecklistItem::new(\"Account verified\"),\n    ChecklistItem::new(\"Invoices on the 1st\"),\n])",
+      "src": "/ui-preview/checklist/thumb.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "checklist",
+          "tag": "ul",
+          "count": 1,
+          "children": [
+            {
+              "slot": "checklist-item",
+              "tag": "li",
+              "count": 2,
+              "children": [
+                {
+                  "slot": "checklist-lead",
+                  "tag": "span",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "icon",
+                      "tag": "svg",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "slot": "checklist-text",
+                  "tag": "span",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "checklist/default",
+      "component": "checklist",
+      "slug": "default",
+      "title": "A checklist",
+      "kind": "single",
+      "code": "Checklist::new().items([\n    ChecklistItem::new(\"Your account is verified\"),\n    ChecklistItem::new(\"Invoices go out on the 1st of next month\"),\n    ChecklistItem::new(\"Seats are billed by the day\"),\n])",
+      "src": "/ui-preview/checklist/default.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "checklist",
+          "tag": "ul",
+          "count": 1,
+          "children": [
+            {
+              "slot": "checklist-item",
+              "tag": "li",
+              "count": 3,
+              "children": [
+                {
+                  "slot": "checklist-lead",
+                  "tag": "span",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "icon",
+                      "tag": "svg",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "slot": "checklist-text",
+                  "tag": "span",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "checklist/looks",
+      "component": "checklist",
+      "slug": "looks",
+      "title": "Looks",
+      "kind": "gallery",
+      "code": "let lines = || {\n    [\n        ChecklistItem::new(\"Verified\"),\n        ChecklistItem::new(\"Billed by the day\"),\n    ]\n};\n[\n    (\"Compact\", Checklist::new().items(lines())),\n    (\n        \"Body\",\n        Checklist::new()\n            .variant(ChecklistVariant::Body)\n            .items(lines()),\n    ),\n    (\n        \"Large\",\n        Checklist::new()\n            .variant(ChecklistVariant::Large)\n            .items(lines()),\n    ),\n]",
+      "src": "/ui-preview/checklist/looks.html",
+      "height": 120,
+      "layout": "center",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [
+        "Compact",
+        "Body",
+        "Large"
+      ],
+      "slots": []
+    },
+    {
+      "id": "checklist/status",
+      "component": "checklist",
+      "slug": "status",
+      "title": "Status badges and plain lines",
+      "kind": "single",
+      "code": "Checklist::new().items([\n    ChecklistItem::status(\n        Badge::new(\"Done\").variant(BadgeVariant::Success),\n        \"Verify your business\",\n    ),\n    ChecklistItem::status(Badge::new(\"Next\"), \"Add a billing contact\"),\n    ChecklistItem::status(\n        Badge::new(\"Later\").variant(BadgeVariant::Outline),\n        \"Import your first contacts\",\n    ),\n    ChecklistItem::plain(\"Invoices go out on the 1st\"),\n])",
+      "src": "/ui-preview/checklist/status.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "checklist",
+          "tag": "ul",
+          "count": 1,
+          "children": [
+            {
+              "slot": "checklist-item",
+              "tag": "li",
+              "count": 4,
+              "children": [
+                {
+                  "slot": "checklist-lead",
+                  "tag": "span",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "badge",
+                      "tag": "span",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "slot": "checklist-text",
+                  "tag": "span",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "checklist/inverse",
+      "component": "checklist",
+      "slug": "inverse",
+      "title": "On the inverse surface",
+      "kind": "single",
+      "code": "Card::titled(\"What you get\")\n    .variant(CardVariant::Inverse)\n    .body(Checklist::new().variant(ChecklistVariant::Body).items([\n        ChecklistItem::new(\"Billing by the day\"),\n        ChecklistItem::new(\"Invoices on the 1st\"),\n    ]))",
+      "src": "/ui-preview/checklist/inverse.html",
+      "height": 190,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": 420,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "card",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "card-header",
+              "tag": "div",
+              "count": 1,
+              "children": [
+                {
+                  "slot": "card-title",
+                  "tag": "h2",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "slot": "card-content",
+              "tag": "div",
+              "count": 1,
+              "children": [
+                {
+                  "slot": "checklist",
+                  "tag": "ul",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "checklist-item",
+                      "tag": "li",
+                      "count": 2,
+                      "children": [
+                        {
+                          "slot": "checklist-lead",
+                          "tag": "span",
+                          "count": 1,
+                          "children": [
+                            {
+                              "slot": "icon",
+                              "tag": "svg",
+                              "count": 1,
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "slot": "checklist-text",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choice-cards/thumb",
+      "component": "choice-cards",
+      "slug": "thumb",
+      "title": "Choice cards",
+      "kind": "single",
+      "code": "ChoiceCards::new(\"Billing period\").cards([\n    ChoiceCard::link(\"Monthly\", \"/billing?period=month\").chosen(true),\n    ChoiceCard::link(\"Yearly\", \"/billing?period=year\"),\n])",
+      "src": "/ui-preview/choice-cards/thumb.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "choice-cards",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "choice-card",
+              "tag": "a",
+              "count": 2,
+              "children": [
+                {
+                  "slot": "choice-body",
+                  "tag": "span",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "choice-title",
+                      "tag": "span",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choice-cards/default",
+      "component": "choice-cards",
+      "slug": "default",
+      "title": "Choice cards",
+      "kind": "single",
+      "code": "ChoiceCards::new(\"Billing period\").cards([\n    ChoiceCard::link(\"Monthly\", \"/billing?period=month\")\n        .index(\"01\")\n        .description(\"Pay each month\")\n        .chosen(true),\n    ChoiceCard::link(\"Yearly\", \"/billing?period=year\")\n        .index(\"02\")\n        .badge(Badge::new(\"Save 2 months\").variant(BadgeVariant::Success))\n        .description(\"Pay each year\"),\n])",
+      "src": "/ui-preview/choice-cards/default.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": 620,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "choice-cards",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "choice-card",
+              "tag": "a",
+              "count": 2,
+              "children": [
+                {
+                  "slot": "choice-body",
+                  "tag": "span",
+                  "count": 1,
+                  "children": [
+                    {
+                      "slot": "choice-head",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "choice-index",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        },
+                        {
+                          "slot": "choice-badge",
+                          "tag": "span",
+                          "count": 1,
+                          "children": [
+                            {
+                              "slot": "badge",
+                              "tag": "span",
+                              "count": 1,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "slot": "choice-title",
+                      "tag": "span",
+                      "count": 1,
+                      "children": []
+                    },
+                    {
+                      "slot": "choice-description",
+                      "tag": "span",
+                      "count": 1,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choice-cards/looks",
+      "component": "choice-cards",
+      "slug": "looks",
+      "title": "Looks",
+      "kind": "gallery",
+      "code": "[\n    (\n        \"Large\",\n        ChoiceCards::new(\"Role\")\n            .variant(ChoiceCardsVariant::Large)\n            .cards([\n                ChoiceCard::link(\"Sales team\", \"/start?role=sales\")\n                    .icon(icons::HANDSHAKE, Tone::Info)\n                    .description(\"Work deals and contacts\")\n                    .chosen(true),\n                ChoiceCard::link(\"Support team\", \"/start?role=support\")\n                    .icon(icons::USERS, Tone::Named(\"cyan\"))\n                    .description(\"Answer tickets and calls\"),\n            ]),\n    ),\n    (\n        \"Row\",\n        ChoiceCards::new(\"Billing\")\n            .variant(ChoiceCardsVariant::Row)\n            .cards([\n                ChoiceCard::link(\"Monthly seat\", \"/billing?by=month\")\n                    .description(\"Pay month by month\")\n                    .amount(\"₹150\", Some(\"a seat a month\".into()))\n                    .chosen(true),\n                ChoiceCard::link(\"Yearly\", \"/billing?by=year\")\n                    .description(\"Two months free\")\n                    .amount(\"₹1,500\", Some(\"a seat a year\".into())),\n            ]),\n    ),\n    (\n        \"List\",\n        ChoiceCards::new(\"Queue\")\n            .variant(ChoiceCardsVariant::List)\n            .cards([\n                ChoiceCard::link(\"Renewal overdue\", \"/deals/1042\")\n                    .index(\"#1042\")\n                    .badge(Badge::new(\"High\").variant(BadgeVariant::Danger))\n                    .chosen(true),\n                ChoiceCard::link(\"Quote requested\", \"/deals/1043\").index(\"#1043\"),\n            ]),\n    ),\n]",
+      "src": "/ui-preview/choice-cards/looks.html",
+      "height": 120,
+      "layout": "center",
+      "cells": "medium",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [
+        "Large",
+        "Row",
+        "List"
+      ],
+      "slots": []
+    },
+    {
+      "id": "toggle-group/segmented",
+      "component": "toggle-group",
+      "slug": "segmented",
+      "title": "Segments",
+      "kind": "single",
+      "code": "ToggleGroup::single(\"period\", \"Billed\")\n    .variant(ToggleVariant::Segmented)\n    .item(ToggleItem::new(\"month\", \"Monthly\"))\n    .item(ToggleItem::new(\"quarter\", \"Quarterly\"))\n    .item(ToggleItem::new(\"year\", \"Yearly\"))\n    .value(\"quarter\")",
+      "src": "/ui-preview/toggle-group/segmented.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [
+        "menus-a3553608f59a.js"
+      ],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "toggle-group",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "toggle-group-item",
+              "tag": "label",
+              "count": 3,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "toggle-group/chips",
+      "component": "toggle-group",
+      "slug": "chips",
+      "title": "Chips",
+      "kind": "single",
+      "code": "Stack::gap(3).children((\n    ToggleGroup::single(\"home\", \"Home region\")\n        .variant(ToggleVariant::Chips)\n        .item(ToggleItem::new(\"mumbai\", \"Mumbai\"))\n        .item(ToggleItem::new(\"pune\", \"Pune\"))\n        .item(ToggleItem::new(\"chennai\", \"Chennai\"))\n        .value(\"pune\"),\n    ToggleGroup::multiple(\"also\", \"Also in\")\n        .variant(ToggleVariant::Chips)\n        .item(ToggleItem::new(\"mumbai\", \"Mumbai\"))\n        .item(ToggleItem::new(\"pune\", \"Pune\"))\n        .item(ToggleItem::new(\"chennai\", \"Chennai\"))\n        .values([\"mumbai\", \"chennai\"]),\n))",
+      "src": "/ui-preview/toggle-group/chips.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [
+        "menus-a3553608f59a.js"
+      ],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "stack",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "toggle-group",
+              "tag": "div",
+              "count": 2,
+              "children": [
+                {
+                  "slot": "toggle-group-item",
+                  "tag": "label",
+                  "count": 3,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "avatar/tiles",
+      "component": "avatar",
+      "slug": "tiles",
+      "title": "Tiles filled with a tone",
+      "kind": "single",
+      "code": "Row::gap(3).children((\n    Avatar::initials(\"Narmada Roadways\").solid_in(Tone::Info),\n    Avatar::initials(\"Kaveri Cargo\").solid_in(Tone::named(\"cyan\")),\n    Avatar::initials(\"Beas Logistics\").solid(),\n))",
+      "src": "/ui-preview/avatar/tiles.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "row",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "avatar",
+              "tag": "span",
+              "count": 3,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "option-cards/thumb",
+      "component": "option-cards",
+      "slug": "thumb",
+      "title": "Option cards",
+      "kind": "single",
+      "code": "OptionCards::new(\"plan\", \"Plan\")\n    .cards([\n        OptionCard::new(\"starter\", \"Starter\").icon(icons::USER_ROUND),\n        OptionCard::new(\"team\", \"Team\").icon(icons::USERS),\n    ])\n    .selected(\"team\")",
+      "src": "/ui-preview/option-cards/thumb.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "option-cards",
+          "tag": "fieldset",
+          "count": 1,
+          "children": [
+            {
+              "slot": "field-legend",
+              "tag": "legend",
+              "count": 1,
+              "children": []
+            },
+            {
+              "slot": "option-list",
+              "tag": "div",
+              "count": 1,
+              "children": [
+                {
+                  "slot": "option-card",
+                  "tag": "label",
+                  "count": 2,
+                  "children": [
+                    {
+                      "slot": "option-input",
+                      "tag": "input",
+                      "count": 1,
+                      "children": []
+                    },
+                    {
+                      "slot": "option-icon",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "icon",
+                          "tag": "svg",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "slot": "option-body",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "option-title",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "option-cards/default",
+      "component": "option-cards",
+      "slug": "default",
+      "title": "Option cards",
+      "kind": "single",
+      "code": "OptionCards::new(\"method\", \"Pay with\")\n    .cards([\n        OptionCard::new(\"card\", \"Card\").icon(icons::CREDIT_CARD),\n        OptionCard::new(\"upi\", \"UPI\").icon(icons::SMARTPHONE),\n        OptionCard::new(\"bank\", \"Bank transfer\").icon(icons::LANDMARK),\n    ])\n    .selected(\"upi\")",
+      "src": "/ui-preview/option-cards/default.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": 560,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "option-cards",
+          "tag": "fieldset",
+          "count": 1,
+          "children": [
+            {
+              "slot": "field-legend",
+              "tag": "legend",
+              "count": 1,
+              "children": []
+            },
+            {
+              "slot": "option-list",
+              "tag": "div",
+              "count": 1,
+              "children": [
+                {
+                  "slot": "option-card",
+                  "tag": "label",
+                  "count": 3,
+                  "children": [
+                    {
+                      "slot": "option-input",
+                      "tag": "input",
+                      "count": 1,
+                      "children": []
+                    },
+                    {
+                      "slot": "option-icon",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "icon",
+                          "tag": "svg",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "slot": "option-body",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "option-title",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "option-cards/rows",
+      "component": "option-cards",
+      "slug": "rows",
+      "title": "Rows",
+      "kind": "single",
+      "code": "OptionCards::new(\"plan\", \"Plan\")\n    .layout(OptionCardsLayout::Rows)\n    .cards([\n        OptionCard::new(\"starter\", \"Starter\")\n            .description(\"One seat, no support\")\n            .badge(Badge::new(\"Free\")),\n        OptionCard::new(\"team\", \"Team\")\n            .description(\"Ten seats and a person to call\")\n            .amount(\"₹999\", Some(\"a month\".into())),\n    ])\n    .selected(\"team\")",
+      "src": "/ui-preview/option-cards/rows.html",
+      "height": 120,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": 480,
+      "fit": true,
+      "scripts": [],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "option-cards",
+          "tag": "fieldset",
+          "count": 1,
+          "children": [
+            {
+              "slot": "field-legend",
+              "tag": "legend",
+              "count": 1,
+              "children": []
+            },
+            {
+              "slot": "option-list",
+              "tag": "div",
+              "count": 1,
+              "children": [
+                {
+                  "slot": "option-card",
+                  "tag": "label",
+                  "count": 2,
+                  "children": [
+                    {
+                      "slot": "option-input",
+                      "tag": "input",
+                      "count": 1,
+                      "children": []
+                    },
+                    {
+                      "slot": "option-body",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "option-title",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        },
+                        {
+                          "slot": "option-description",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "slot": "option-amount",
+                      "tag": "span",
+                      "count": 1,
+                      "children": [
+                        {
+                          "slot": "option-price",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        },
+                        {
+                          "slot": "option-unit",
+                          "tag": "span",
+                          "count": 1,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "markdown/thumb",
       "component": "markdown",
       "slug": "thumb",
@@ -16210,7 +17261,7 @@
       "width": 620,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -28880,7 +29931,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -38761,7 +39812,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js",
+        "core-43bcdb36f817.js",
         "sortable-e3871427c647.js"
       ],
       "captions": [],
@@ -38926,7 +39977,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js",
+        "core-43bcdb36f817.js",
         "sortable-e3871427c647.js"
       ],
       "captions": [],
@@ -39111,7 +40162,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js",
+        "core-43bcdb36f817.js",
         "sortable-e3871427c647.js"
       ],
       "captions": [],
@@ -39276,7 +40327,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js",
+        "core-43bcdb36f817.js",
         "sortable-e3871427c647.js"
       ],
       "captions": [],
@@ -39654,7 +40705,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js",
+        "core-43bcdb36f817.js",
         "sortable-grid-db71970fcd7d.js"
       ],
       "captions": [],
@@ -39875,7 +40926,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js",
+        "core-43bcdb36f817.js",
         "sortable-grid-db71970fcd7d.js"
       ],
       "captions": [],
@@ -61704,7 +62755,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -61746,7 +62797,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -61834,7 +62885,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -61883,7 +62934,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -61938,7 +62989,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -62020,7 +63071,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [
@@ -70067,6 +71118,168 @@
                                                       "tag": "span",
                                                       "count": 1,
                                                       "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-sample",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "theme-contrast-ratio",
+                                                      "tag": "td",
+                                                      "count": 1,
+                                                      "children": []
+                                                    },
+                                                    {
+                                                      "slot": "badge",
+                                                      "tag": "span",
+                                                      "count": 1,
+                                                      "children": []
                                                     }
                                                   ]
                                                 }
@@ -72021,7 +73234,7 @@
       "width": 520,
       "fit": true,
       "scripts": [
-        "core-8984b59d1fec.js"
+        "core-43bcdb36f817.js"
       ],
       "captions": [],
       "slots": [

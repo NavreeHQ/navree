@@ -3,10 +3,10 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "5a02e055c90a";
+pub const BUILD: &str = "846fe576dce9";
 
 /// The URL of `core.js`.
-pub const CORE_URL: &str = "/_navree/ui/core-8984b59d1fec.js";
+pub const CORE_URL: &str = "/_navree/ui/core-43bcdb36f817.js";
 
 /// The URL of `sidebar.js`.
 pub const SIDEBAR_URL: &str = "/_navree/ui/sidebar-366c16d19fc8.js";
@@ -98,13 +98,13 @@ pub const PHONE_URL: &str = "/_navree/ui/phone-e7a815361487.js";
 pub const PHONE_DATA_URL: &str = "/_navree/ui/phone-data-648e01c2d20f.json";
 
 /// The URL of `navree-ui.css`.
-pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-00c3c73c425c.css";
+pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-8406889a9efd.css";
 
 /// The URL of `speculation.json`.
 pub const SPECULATION_URL: &str = "/_navree/ui/speculation-8769afc1b5fc.json";
 
 /// The URL of `theme-builder.css`.
-pub const THEME_BUILDER_URL: &str = "/_navree/ui/theme-builder-28cded4d619c.css";
+pub const THEME_BUILDER_URL: &str = "/_navree/ui/theme-builder-6b4f9b2c2475.css";
 
 /// The URL of `markdown.css`.
 pub const MARKDOWN_URL: &str = "/_navree/ui/markdown-f55df33329fd.css";
@@ -143,10 +143,25 @@ pub const APP_BLOCKS_URL: &str = "/_navree/ui/app-blocks-019da61ba75f.css";
 pub const AUTH_LAYOUT_URL: &str = "/_navree/ui/auth-layout-900765c9e556.css";
 
 /// The URL of `parts-styles.css`.
-pub const PARTS_STYLES_URL: &str = "/_navree/ui/parts-styles-c969f0545502.css";
+pub const PARTS_STYLES_URL: &str = "/_navree/ui/parts-styles-0d6a0ad3b4c4.css";
 
 /// The URL of `sortable-grid-styles.css`.
 pub const SORTABLE_GRID_STYLES_URL: &str = "/_navree/ui/sortable-grid-styles-c22d032878e6.css";
+
+/// The URL of `key-values.css`.
+pub const KEY_VALUES_URL: &str = "/_navree/ui/key-values-bb716cfa9bc6.css";
+
+/// The URL of `checklist.css`.
+pub const CHECKLIST_URL: &str = "/_navree/ui/checklist-05036b082274.css";
+
+/// The URL of `choice-cards.css`.
+pub const CHOICE_CARDS_URL: &str = "/_navree/ui/choice-cards-30046258b695.css";
+
+/// The URL of `option-cards.css`.
+pub const OPTION_CARDS_URL: &str = "/_navree/ui/option-cards-cf6d78cdda23.css";
+
+/// The URL of `segments.css`.
+pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 
 /// The URL of `marketing.css`.
 pub const MARKETING_URL: &str = "/_navree/ui/marketing-7c33e837cc3f.css";
@@ -205,7 +220,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "core",
         ext: "js",
-        hash: "8984b59d1fec",
+        hash: "43bcdb36f817",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/core.js"),
         gzip: Some(include_bytes!("../dist/core.js.gz")),
@@ -477,7 +492,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "navree-ui",
         ext: "css",
-        hash: "00c3c73c425c",
+        hash: "8406889a9efd",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/navree-ui.css"),
         gzip: Some(include_bytes!("../dist/navree-ui.css.gz")),
@@ -495,7 +510,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "theme-builder",
         ext: "css",
-        hash: "28cded4d619c",
+        hash: "6b4f9b2c2475",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/theme-builder.css"),
         gzip: Some(include_bytes!("../dist/theme-builder.css.gz")),
@@ -612,7 +627,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "parts-styles",
         ext: "css",
-        hash: "c969f0545502",
+        hash: "0d6a0ad3b4c4",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/parts-styles.css"),
         gzip: Some(include_bytes!("../dist/parts-styles.css.gz")),
@@ -626,6 +641,51 @@ pub static FILES: &[Asset] = &[
         bytes: include_bytes!("../dist/sortable-grid-styles.css"),
         gzip: Some(include_bytes!("../dist/sortable-grid-styles.css.gz")),
         brotli: Some(include_bytes!("../dist/sortable-grid-styles.css.br")),
+    },
+    Asset {
+        name: "key-values",
+        ext: "css",
+        hash: "bb716cfa9bc6",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/key-values.css"),
+        gzip: Some(include_bytes!("../dist/key-values.css.gz")),
+        brotli: Some(include_bytes!("../dist/key-values.css.br")),
+    },
+    Asset {
+        name: "checklist",
+        ext: "css",
+        hash: "05036b082274",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/checklist.css"),
+        gzip: Some(include_bytes!("../dist/checklist.css.gz")),
+        brotli: Some(include_bytes!("../dist/checklist.css.br")),
+    },
+    Asset {
+        name: "choice-cards",
+        ext: "css",
+        hash: "30046258b695",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/choice-cards.css"),
+        gzip: Some(include_bytes!("../dist/choice-cards.css.gz")),
+        brotli: Some(include_bytes!("../dist/choice-cards.css.br")),
+    },
+    Asset {
+        name: "option-cards",
+        ext: "css",
+        hash: "cf6d78cdda23",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/option-cards.css"),
+        gzip: Some(include_bytes!("../dist/option-cards.css.gz")),
+        brotli: Some(include_bytes!("../dist/option-cards.css.br")),
+    },
+    Asset {
+        name: "segments",
+        ext: "css",
+        hash: "475690ee5dd9",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/segments.css"),
+        gzip: Some(include_bytes!("../dist/segments.css.gz")),
+        brotli: Some(include_bytes!("../dist/segments.css.br")),
     },
     Asset {
         name: "marketing",
