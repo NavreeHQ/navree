@@ -924,6 +924,23 @@ fn the_looks_sheet_is_at_most_3_kb_gzip_and_comes_only_with_a_look() {
     assert_eq!(page(plain.into()), (vec![], vec!["navree-ui"]));
 }
 
+/// The key and value list's styles are a sheet of their own of at most 1 KB gzip, linked by a
+/// page that draws a list and by no other, with no script.
+#[test]
+fn the_key_values_sheet_is_at_most_1_kb_gzip_and_comes_only_with_a_list() {
+    use navree_ui::{KeyValue, KeyValues};
+
+    assert!(size("key-values") <= 1024, "{}", size("key-values"));
+    let page = |body: Node| linked(&View::new("x").body(body).to_html());
+    let list = KeyValues::new().row(KeyValue::new("Plan", "Team"));
+    assert_eq!(page(list.into()), (vec![], vec!["navree-ui", "key-values"]));
+    assert_eq!(assets::scripts(Uses::KEY_VALUES).count(), 0);
+    assert_eq!(
+        assets::stylesheets(Uses::KEY_VALUES).collect::<Vec<_>>(),
+        [assets::KEY_VALUES_URL]
+    );
+}
+
 /// The looks sheet's bit is its own.
 #[test]
 fn the_looks_sheet_has_a_bit_of_its_own() {
@@ -1024,6 +1041,8 @@ fn no_two_modules_share_a_bit() {
         Uses::EXTENSION_SHEETS,
         Uses::AUTH_LAYOUT,
         Uses::SHELL_PARTS,
+        Uses::LOOKS,
+        Uses::KEY_VALUES,
     ];
     for (at, one) in all.iter().enumerate() {
         for other in &all[at + 1..] {

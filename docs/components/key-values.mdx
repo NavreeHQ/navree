@@ -1,0 +1,100 @@
+---
+title: "KeyValues"
+description: "A muted key and its value on each row, as an HTML description list: plain, divided by hairlines, or a summary with a total."
+---
+
+<UiPreview example="key-values/default" />
+
+`KeyValues` lists facts about one thing: a plan and its seats, a server and its region, the lines of a price. Each `KeyValue` is a muted key and a value, and the value is any node: text, text in the mono face, a badge, a link. Underneath it is a description list (`dl`, `dt`, `dd`), so a screen reader hears each pair as a pair.
+
+```rust
+use navree::ui::*;
+
+KeyValues::new().rows([
+    KeyValue::new("Plan", "Team"),
+    KeyValue::new("Seats", "12").mono(),
+    KeyValue::new("Billing", Badge::new("Paid").variant(BadgeVariant::Success)),
+]);
+```
+
+The list's styles are in a sheet of their own, which a page links only when it draws a list.
+
+## When to use it
+
+Use a key and value list for the facts a page states about one record, and for the lines of a breakdown. For rows a reader scans and sorts, use a [table](/docs/ui/data-table/); for a figure with its caption, a [Stat](/docs/components/card/) or a [FactCard](/docs/components/fact-card/).
+
+## Anatomy
+
+<UiAnatomy component="key-values" />
+
+## Looks
+
+`KeyValuesVariant` picks a look. Each changes several values together.
+
+- `Plain`, the default: rows spaced apart, no line between them, in the label's text size.
+- `Divided`: a hairline between rows and none after the last, each row padded above and below.
+- `Summary`: the body's text size, a muted line under a key with `KeyValue::note`, and a total row set apart by a line above it with `KeyValue::total`.
+
+```rust
+use navree::ui::*;
+
+KeyValues::new()
+    .variant(KeyValuesVariant::Summary)
+    .rows([
+        KeyValue::new("Seats", "₹1,200").note("8 seats at ₹150").mono(),
+        KeyValue::new("GST", "₹216").mono(),
+        KeyValue::new("Total", "₹1,416").total().mono(),
+    ]);
+```
+
+<UiPreview example="key-values/looks" />
+
+## Spacing
+
+A design measures the same part at 7, 8, 9, 10, 12, 14 and 16 px in different places. These are the steps of `Spacing`, closed so no free number reaches a stylesheet, and written in rem so they follow the page's density.
+
+| Method | Sets | Default |
+|---|---|---|
+| `spacing` | The gap between rows of a plain or summary list; the padding above and below a row of a divided one | 8 px, 10 px in a summary |
+| `gap` | The gap between a key and its value | 12 px |
+| `total_spacing` | The space between a summary's line and its total row | the rows' own |
+
+```rust
+use navree::ui::*;
+
+KeyValues::new()
+    .variant(KeyValuesVariant::Divided)
+    .spacing(Spacing::Px9)
+    .gap(Spacing::Px16)
+    .row(KeyValue::new("Account", "Savings"));
+```
+
+## Keys, values and totals
+
+`key_color(KeyColor::Text)` draws the keys in the text colour, as the values are, and leaves a note under a key muted. `values_beside` puts each value right after its key in place of the end of the row. `large_total` draws a summary's total a step larger than its rows, and `strong_total_line` draws the line above it in the stronger line colour. `KeyValue::mono` draws a value in the mono face.
+
+A list in a card or a panel on the [inverse surface](/docs/ui/themes/) reads that surface's colours, with no option.
+
+<UiPreview example="key-values/summary" />
+
+## API
+
+### KeyValues
+
+<UiProps type="KeyValues" />
+
+### KeyValue
+
+<UiProps type="KeyValue" />
+
+### KeyValuesVariant
+
+<UiProps type="KeyValuesVariant" />
+
+### KeyColor
+
+<UiProps type="KeyColor" />
+
+### Spacing
+
+<UiProps type="Spacing" />

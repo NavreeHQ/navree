@@ -322,6 +322,18 @@ every `@navree/*` package carries the same version.
   `ErrorPage::offer_sign_in`, `impersonating` and `csrf` are new inherent methods: an app whose own
   extension trait gives `ErrorPage` a method of one of these names calls it through the trait
   (`MyExt::csrf(page, ..)`).
+- `KeyValues` draws a key and its value on each row as an HTML description list (`dl`, `dt`,
+  `dd`), so a screen reader hears each pair as a pair. A `KeyValue` is a muted key and a value
+  that is any node (text, a badge, a link), with `.mono()` for the mono face, `.note(..)` for a
+  muted line under the key and `.total()` for a total row. `KeyValuesVariant` picks the look:
+  `Plain` (rows spaced apart, the default), `Divided` (a hairline between rows, none after the
+  last) and `Summary` (the body's size, and a total set apart by a line above it). The distances
+  a design measures between lines are the closed steps of the new `Spacing` (7, 8, 9, 10, 12, 14
+  and 16 px, written in rem so they follow the page's density): `spacing` for the gap between rows
+  or a divided row's padding, `gap` between a key and its value and `total_spacing` above a
+  total. `key_color(KeyColor::Text)`, `values_beside`, `large_total` and `strong_total_line` are
+  the rest. The styles are a sheet of their own (`Uses::KEY_VALUES`, 1 KB gzip), linked only by a
+  page that draws a list, and no rule is added to the sheet every page loads.
 
 ### Fixed
 

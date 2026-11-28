@@ -379,6 +379,7 @@ export const sections: DocsSection[] = [
       "avatar-group",
       "trace",
       "item",
+      "key-values",
       "typography",
       "kbd",
       "attachment",

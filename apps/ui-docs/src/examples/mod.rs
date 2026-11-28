@@ -9,6 +9,7 @@ mod app_blocks;
 mod board;
 mod charts;
 mod chat;
+mod common;
 mod data;
 mod dates;
 mod display;
@@ -53,6 +54,7 @@ pub fn all() -> Vec<Example> {
     all.extend(dates::all());
     all.extend(phone::all());
     all.extend(display::all());
+    all.extend(common::all());
     all.extend(markdown::all());
     all.extend(activity::all());
     all.extend(feedback::all());
