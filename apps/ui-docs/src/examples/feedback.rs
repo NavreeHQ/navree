@@ -10,6 +10,13 @@ pub fn all() -> Vec<Example> {
     vec![
         single!("alert", "default", "An alert", alert_default).start(),
         gallery!("alert", "tones", "Tones", alert_tones).wide(),
+        gallery!(
+            "alert",
+            "looks",
+            "Tinted, with no icon, on one line",
+            alert_looks
+        )
+        .wide(),
         single!("alert", "title-only", "A title alone", alert_title_only).start(),
         single!("empty", "thumb", "Nothing yet", empty_thumb),
         single!("empty", "default", "Nothing yet", empty_default).height(240),
@@ -61,6 +68,35 @@ fn alert_tones() -> impl IntoIterator<Item = (&'static str, Alert)> {
             Alert::new(AlertTone::Danger)
                 .title("Payment failed")
                 .body("The payment was declined. Try another UPI ID or card."),
+        ),
+    ]
+}
+
+fn alert_looks() -> impl IntoIterator<Item = (&'static str, Alert)> {
+    [
+        (
+            "Info",
+            Alert::new(AlertTone::Info)
+                .title("Cards are charged at the end of the month")
+                .body("Usage until then is on your invoice."),
+        ),
+        (
+            "Tinted, no icon",
+            Alert::new(AlertTone::Success)
+                .tinted()
+                .without_icon()
+                .title("You keep what you earn")
+                .body("Payouts are made on the 5th of each month."),
+        ),
+        (
+            "On one line",
+            Alert::new(AlertTone::Danger)
+                .tinted()
+                .without_icon()
+                .inline()
+                .title("Two nodes are down.")
+                .body("Rentals on them are paused.")
+                .actions(Button::new("Open").href("/nodes")),
         ),
     ]
 }

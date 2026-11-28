@@ -56,6 +56,7 @@ is dropped.
 |---|---|
 | Headings | `Heading::h1..h4(text)`: the level is the document's |
 | Paragraph, secondary text, lead, code | `Text::new`, `Text::muted`, `.variant(TextVariant::Lead)`, `Text::code` (a chip); `.inline()` |
+| An alert, a callout or a band: a tint of its tone, in info, success, warning or danger, with no icon, with the title and the words on a line and a button at the end | `Alert::new(AlertTone::Info \| Success \| Warning \| Danger)` with `.tinted()`, `.without_icon()`, `.inline()` and `.actions(..)` |
 | An id, a code or an amount in running text or a cell, plain mono with no chip; the medium weight | `Text::new(..).inline().mono()`, `.strong()` |
 | Panel, card, tile | `Card::new()` / `Card::titled(..)`, `.description(..)`, `.action(..)`, `.body(..)`, `.footer(..)`; `.raised()` for the theme's soft shadow under it |
 | A status as a dot and a word with no chip ("Awaiting signature") | `StatusDot::new(word).tone(Tone::Success)` |

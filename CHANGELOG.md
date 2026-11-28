@@ -419,6 +419,14 @@ every `@navree/*` package carries the same version.
   reads each with today's value behind it, so a theme that sets none draws what it drew. The short
   form gains the sizes in the group the avatar's size already has (its key is the same), so a
   stored theme, a short form and an export from before read as they did.
+- `Alert` takes looks of its own, each in the looks sheet a page links only when it asks for one:
+  `AlertTone::Info`, information in the info colour; `.tinted()`, which draws the surface and the
+  border as a tint of the tone and the words in the tone toward the text colour, the pair a tone's
+  badge draws, so every built-in theme passes it and the builder refuses a theme of your own that
+  fails it, in light and in dark; `.without_icon()`, which draws none and starts the words at the
+  alert's edge; and `.inline()`, which draws the title and the description on one line while they
+  fit, with the actions at the end of it and the description under the title on a narrow screen.
+  An alert that asks for none of them, and `AlertTone::Neutral`, are drawn exactly as before.
 
 ### Fixed
 
