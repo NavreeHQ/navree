@@ -157,7 +157,9 @@ async function send(form, submitter) {
     // Errors take focus only for a save the user asked for, and only if the user is
     // still where the save left them: never from a field they moved to, or typed on in.
     if (type.startsWith(OPS)) kept = !applyEnvelope(await response.json(), { focus: !!submitter && active() === before });
-    else if (type.startsWith("text/html")) await showPage(response, { url: response.url, keep: response.url === location.href });
+    // A post that was not redirected gives the form's address: an answer of another build, or of none, is shown there,
+    // for the address of the post answers a GET with a 405 and a reload or Back to it must not meet that.
+    else if (type.startsWith("text/html")) await showPage(response, { keep: response.url === location.href, post: init.body && !response.redirected && location.href });
     else if (!response.ok && mine) toast("danger", "That didn't work. Try again.");
     startRegions();
   } catch {

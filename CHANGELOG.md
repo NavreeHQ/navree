@@ -391,6 +391,16 @@ every `@navree/*` package carries the same version.
   theme or a mode asked for in the address (`?mode=light`) was dropped on it while every other page
   of the shell honoured it. The shell is now applied to the path and the query, as the `AppShell`
   extractor does.
+- Setting two-factor authentication up with `AuthPages` no longer ends on a 405. After the first
+  code, the browser loaded `GET /account/two-factor/confirm`, which only takes a `POST`, so the
+  recovery codes were never on screen. The page that shows them has nothing to press and loads no
+  runtime, so it names no build, and the runtime of the page the code was posted from, which shows
+  an answer in place only when it is of its own build, loaded the address of the post again. The
+  answer to a form that was posted and not redirected is now shown in place when it is of
+  another build or of none, and the address stays that of the page the form was on, so the codes
+  are shown once and a reload or Back goes to a page that answers a `GET`. An answer of its own
+  build is shown as before, at the address of the post. Every page drawn after a post that loads
+  no runtime benefits.
 
 ### Security
 

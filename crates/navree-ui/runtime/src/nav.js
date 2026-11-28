@@ -204,8 +204,10 @@ function dropSheets(wanted) {
 /**
  * Shows a fetched HTML response in this page.
  * @param {Response} response
- * @param {{region?: string, push?: boolean, url?: string, keep?: boolean, since?: number}} [how] `keep`: the same page
- * again, so what was typed stays. `since`: the epoch the fetch began in.
+ * @param {{region?: string, push?: boolean, url?: string, keep?: boolean, since?: number, post?: string}} [how] `keep`: the same
+ * page again, so what was typed stays. `since`: the epoch the fetch began in. `post`: the address a form that was posted
+ * was on, when its answer was not redirected: an answer of another build, or of none because its page loads no runtime, is
+ * shown here and keeps that address, where it would otherwise load the address of the post, which answers a GET with a 405.
  * @returns {Promise<true | undefined>} true when the answer was late, and nothing of it was shown
  */
 export async function showPage(response, how = {}) {
@@ -231,13 +233,16 @@ export async function showPage(response, how = {}) {
     return;
   }
   if (late()) return true;
-  const build = root(doc).getAttribute("data-build");
   // Anything else, a page from another build, or one without the runtime, loads for real.
   // A swap between a fresh and a plain page, and a fresh answer to a region of a plain page, load in full.
-  if (!ours || build !== root().getAttribute("data-build") || (cleanDoc !== fresh() && (!id || cleanDoc))) {
+  // The answer to a post of another build is shown, not loaded again, and stays at the form's address: the address of
+  // the post answers a GET with a 405. One of this build is the page the post moved to, as before.
+  const sameBuild = root(doc).getAttribute("data-build") === root().getAttribute("data-build");
+  if (!ours || (!sameBuild && !how.post) || (cleanDoc !== fresh() && (!id || cleanDoc))) {
     location.assign(url);
     return;
   }
+  const at = how.post && !sameBuild ? how.post : url;
   clean(body(doc));
   // A toast the last request left joins the standing toaster; the page's own is never morphed.
   adoptToasts(doc);
@@ -248,7 +253,7 @@ export async function showPage(response, how = {}) {
   if (newer()) return;
   if (late()) return true;
   // The address is the page's once it is sure to show: one dropped as overtaken leaves no entry behind.
-  if (how.push !== false && url !== location.href) history.pushState(null, "", url);
+  if (how.push !== false && at !== location.href) history.pushState(null, "", at);
   if (id) {
     const from = byId(id), to = byId(id, doc);
     if (from && to) {

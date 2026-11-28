@@ -192,3 +192,89 @@ async fn the_sign_in_pages_in_the_apps_words_and_a_designs_layout() -> Result<()
     page.assert_no_console_errors().await?;
     Ok(())
 }
+
+/// The TOTP code of `secret` (base32) now.
+fn totp_now(secret: &str) -> String {
+    use navree::crypto::totp::{Secret, Totp};
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock after the epoch")
+        .as_secs();
+    Totp::builder(Secret::from_base32(secret).expect("a base32 secret"))
+        .build()
+        .expect("a valid TOTP")
+        .generate(now)
+}
+
+// A person a policy makes set two-factor authentication up turns it on with the first code and
+// is shown the recovery codes, once, on the page the post answers: the browser never goes to
+// the address of the post, which answers 405 to a GET, whether it follows the form in place
+// or loads the page again, and a reload or Back after the codes is a page, not an error.
+#[tokio::test]
+async fn setting_two_factor_up_shows_the_recovery_codes_and_never_a_405() -> Result<(), BrowserError>
+{
+    if let Err(error) = Browser::find_chrome() {
+        if std::env::var("NAVREE_TEST_REQUIRE_SERVICES").as_deref() == Ok("1") {
+            panic!("ui_auth_pages_browser: {error} (NAVREE_TEST_REQUIRE_SERVICES=1)");
+        }
+        eprintln!("skipped ui_auth_pages_browser: {error}");
+        return Ok(());
+    }
+    let app = TestApp::builder()
+        .temp_database()
+        .config("app.key", generate_key())
+        .config("hashing.memory_kib", 1024)
+        .config("hashing.iterations", 1)
+        .config("http.per_ip_rate_limit", Value::Null)
+        .module(CryptoModule)
+        .module(DatabaseModule::from_config())
+        .module(SessionModule::for_root(SessionOptions {
+            secure: false,
+            ..SessionOptions::default()
+        }))
+        .module(AuthModule::from_config())
+        .module(AccessModule::for_root(AccessOptions::default()))
+        .module(PolicyModule)
+        .module(UiModule)
+        .module(pages())
+        .build()
+        .await;
+    let auth = app.get::<AuthService>().await;
+    auth.create_user("Anu Lakhotia", "anu@example.com", PASSWORD)
+        .await
+        .unwrap();
+
+    let server = TestServer::start(app.ctx()).await?;
+    let browser = Browser::launch().await?;
+    let page = browser.visit(server.url("/sign-in")).await?;
+    page.type_into("Work email", "anu@example.com").await?;
+    page.type_into("Password", PASSWORD).await?;
+    page.press("Sign in").await?;
+    page.assert_path_is("/account/two-factor").await?;
+    page.press("Set it up").await?;
+    page.assert_see("Or type this key into the app:").await?;
+    let secret: String = page
+        .script("return document.querySelector('[data-slot=code]').textContent.trim();")
+        .await?;
+    page.type_into("Code from your authenticator app", totp_now(&secret))
+        .await?;
+    page.press("Turn it on").await?;
+    // The recovery codes are on screen, and the address is a page that answers a GET.
+    page.assert_see("Two-factor authentication is on.").await?;
+    page.assert_see("I have saved them, continue").await?;
+    page.assert_dont_see("Method Not Allowed").await?;
+    let codes: usize = page
+        .script(
+            "return document.querySelectorAll('main ul li, [data-slot=auth-body] ul li').length;",
+        )
+        .await?;
+    assert!(codes >= 8, "{codes} recovery codes are shown");
+    let path: String = page.script("return location.pathname;").await?;
+    let reached = browser.visit(server.url(&path)).await?;
+    reached.assert_dont_see("Method Not Allowed").await?;
+    // Going on is a page too, and Back from it is not an error.
+    page.press("I have saved them, continue").await?;
+    page.assert_dont_see("Method Not Allowed").await?;
+    page.assert_no_console_errors().await?;
+    Ok(())
+}
