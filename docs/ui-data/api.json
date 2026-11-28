@@ -20228,6 +20228,12 @@
         "generics": "",
         "args": "variant: StatVariant",
         "doc": "Sets how the tile is drawn. Neither look links a stylesheet of its own."
+      },
+      {
+        "name": "hero",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the figure large, in the theme's `stat_hero` style (`TypeScale::stat_hero`): 32 px, with the stat figure's own weight, line and face behind it, where a design leads a page with one figure. It links the looks sheet."
       }
     ],
     "variants": [],
@@ -20279,6 +20285,11 @@
       {
         "name": "Inverse",
         "doc": "The inverse surface: the tile drawn on the theme's other palette, a dark tile on a light page, for the one figure a page leads with. Its label, figure and caption read the flipped colours.",
+        "default": false
+      },
+      {
+        "name": "Tinted",
+        "doc": "A tint of the stat's `tone` as its surface and its line, and every word in the tone toward the text colour: the pair a tone's badge and a tinted `Alert` draw, checked for contrast in light and dark by every theme. A stat with no tone is tinted grey. It links the looks sheet.",
         "default": false
       }
     ],
@@ -24192,6 +24203,12 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "The description of an `Item`, under its title. Without it: 13 px."
+      },
+      {
+        "name": "stat_hero",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The figure of a `Stat` drawn with `hero`: the one figure a page leads with. Without it: 32 px, with the stat figure's own weight, line, tracking and face."
       },
       {
         "name": "is_empty",
