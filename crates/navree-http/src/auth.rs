@@ -2,6 +2,7 @@
 //! [`RouteAuthorizer`], [`Guard`] and the [`CurrentPrincipal`] extractor.
 
 use std::fmt;
+use std::sync::Arc;
 
 use http::request::Parts;
 use navree_contracts::{AuthState, Principal};
@@ -23,6 +24,40 @@ pub trait Authenticator: Send + Sync + 'static {
         &'a self,
         parts: &'a mut Parts,
     ) -> BoxFuture<'a, Result<Option<Principal>, AppError>>;
+}
+
+/// What an [`Authenticator`] keeps in the request when it cannot say yet whether a request must
+/// be refused, because it does not know the route: the authenticator answers `Ok(None)`, a
+/// guest, and puts this in the request. A route that is `public` is served to the request as to
+/// a guest; any other route is refused with this error in place of the 401 a guest gets. A
+/// session that must still set up its second factor is the case: the pages it needs and the
+/// toolkit's own files are public, and everything else is refused with `two_factor_required`.
+///
+/// ```
+/// use navree_http::{AppError, SignInRefusal};
+///
+/// let refusal = SignInRefusal::new(AppError::forbidden);
+/// assert_eq!(refusal.error().status.as_u16(), 403);
+/// ```
+#[derive(Clone)]
+pub struct SignInRefusal(Arc<dyn Fn() -> AppError + Send + Sync>);
+
+impl SignInRefusal {
+    /// A refusal that makes `error` when a route that needs a sign-in meets it.
+    pub fn new(error: impl Fn() -> AppError + Send + Sync + 'static) -> Self {
+        Self(Arc::new(error))
+    }
+
+    /// The error a route that needs a sign-in answers with.
+    pub fn error(&self) -> AppError {
+        (self.0)()
+    }
+}
+
+impl fmt::Debug for SignInRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SignInRefusal")
+    }
 }
 
 /// Checks a route's roles, permissions and abilities (implemented by
