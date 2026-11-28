@@ -356,6 +356,9 @@ impl Uses {
     /// a page asks for one, such as a segmented button group, linked on a page that draws
     /// one. A component drawn as it always was never links it.
     pub const LOOKS: Self = Self(1 << 47);
+    /// The key and value list's stylesheet: no script, only the styles of a
+    /// [`KeyValues`](crate::KeyValues) list, linked on a page that draws one.
+    pub const KEY_VALUES: Self = Self(1 << 48);
 
     /// Both sets together.
     #[must_use]

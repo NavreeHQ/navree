@@ -550,6 +550,7 @@ fn stylesheet() -> String {
         "menubar",
         "parts",
         "app-blocks",
+        "key-values",
     ] {
         files.push(root.join(format!("extra/{name}.css")));
     }

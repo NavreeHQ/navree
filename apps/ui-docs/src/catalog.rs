@@ -75,6 +75,7 @@ pub const GROUPS: &[Group] = &[
             "avatar-group",
             "trace",
             "item",
+            "key-values",
             "typography",
             "kbd",
             "attachment",
@@ -437,6 +438,19 @@ pub const COMPONENTS: &[Component] = &[
         "default",
     ),
     component("avatar-group", "AvatarGroup", &["AvatarGroup"], "default"),
+    component(
+        "key-values",
+        "KeyValues",
+        &[
+            "KeyValues",
+            "KeyValue",
+            "KeyValuesVariant",
+            "KeyColor",
+            "Spacing",
+        ],
+        "thumb",
+    )
+    .parts("default"),
     component(
         "trace",
         "Trace",

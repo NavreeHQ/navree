@@ -19,6 +19,7 @@ mod fact;
 mod flag;
 mod input_otp;
 mod inputs;
+mod key_values;
 pub(crate) mod layout;
 mod lazy;
 mod live;
@@ -27,6 +28,7 @@ mod navigation_menu;
 mod overlays;
 mod picture;
 mod questionnaire;
+mod spacing;
 mod split;
 mod tabs;
 mod timeline;
@@ -61,6 +63,7 @@ pub use inputs::{
     Checkbox, Field, FieldSet, Input, InputGroup, InputKind, Label, NativeSelect, OptionItem,
     RadioGroup, Switch, Textarea,
 };
+pub use key_values::{KeyColor, KeyValue, KeyValues, KeyValuesVariant};
 pub use layout::{
     Align, Container, ContainerSize, Grid, Justify, Row, Stack, only_with_script,
     only_without_script,
@@ -77,6 +80,7 @@ pub use overlays::{
 };
 pub use picture::Picture;
 pub use questionnaire::{Question, Questionnaire, QuestionnaireLabels, QuestionnaireMove};
+pub use spacing::Spacing;
 pub use split::{Pane, SplitHeight, SplitPane, SplitSave, SplitSizes, SplitWidth};
 pub use tabs::{Activation, Orientation, Tab, Tabs, TabsVariant};
 pub use timeline::{Timeline, TimelineEvent, TimelineState, TimelineVariant};

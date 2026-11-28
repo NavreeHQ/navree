@@ -39,6 +39,7 @@
 //! | `/islands` | a part of the page drawn in the browser by a script of the app's own, through a morph and away |
 //! | `/extensions` | components of the app's own and of a plugin: mounting, new props and leaving, owned bodies and the seal, calls to the app's routes, a script that asks for another site's file, a sheet scoped to its components, pages that start clean, an inline editor with a control of a plugin's own, and the plugin's map |
 //! | `/looks` | the looks a component takes when asked, in a shaped theme and in the built-in one (`/looks/plain`), and on the inverse surface |
+//! | `/common` | the parts every app draws (a key and value list, a checklist, choice cards, option cards and a segmented choice in a form, an organisation's tile), in a shaped theme and in the built-in one (`/common/plain`) |
 //! | `/parts` | the small parts of the base components, the colour picker, an avatar group, a trace, a questionnaire, a select with flags, flags by pointer and a sparkline in each row |
 //! | `/site` | a public website of marketing blocks: home, pricing, privacy, contact, sitemap and robots |
 //! | `/widgets` | a home-screen widget builder: a sortable grid of tiles, saved as they move, and the widget drawn as a PNG on the server |
@@ -61,6 +62,7 @@ mod app_blocks;
 mod auth_layouts;
 mod bench;
 mod charts;
+mod common;
 mod compare;
 mod dashboard;
 mod dates;
@@ -185,6 +187,7 @@ impl Module for ProofModule {
             .controller::<compare::ComparePages>()
             .controller::<parts::PartsPages>()
             .controller::<looks::LookPages>()
+            .controller::<common::CommonPages>()
             .controller::<site::SitePages>()
             .controller::<widgets::WidgetPages>();
         // The script the islands page draws its island with, served by the toolkit.
