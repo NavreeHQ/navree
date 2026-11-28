@@ -1,0 +1,82 @@
+---
+title: "OptionCards"
+description: "One choice of a few as cards in a form: a real radio under each card, with a title, a line, an icon, a badge or an amount, and the field's label, help and error."
+---
+
+<UiPreview example="option-cards/default" />
+
+`OptionCards` is one choice of a few as cards, for a plan, a billing period or a region where each choice needs more than a word. It is the form's field: underneath, each card is a `label` over a real radio, so the choice posts with its form, a form drawn again keeps what was chosen, the arrow keys of radios move between cards and it works with JavaScript off.
+
+In a derived form it is a widget, and what each card says is written on the variant of the enum the field holds:
+
+```rust
+use navree::ui::*;
+use serde::Deserialize;
+
+#[derive(Clone, Copy, Deserialize, Options)]
+#[serde(rename_all = "snake_case")]
+enum Plan {
+    /// Starter
+    #[option(description = "One seat, no support", badge = "Free", icon = icons::USER_ROUND)]
+    Starter,
+    /// Team
+    #[option(description = "Ten seats and a person to call", amount = "₹999", unit = "a month")]
+    Team,
+}
+
+#[derive(Deserialize, Validate, Form)]
+struct Order {
+    /// Plan
+    #[validate(skip)]
+    #[form(widget = option_cards, help = "You can change it later.")]
+    plan: Plan,
+}
+```
+
+`FormView` draws the field under its label, with its help and its error as any field has them. A post whose value is not one of the cards is refused with the field's error ("choose one of the options"), and the form drawn again shows what the rest of the post chose.
+
+The styles are in a sheet of their own, which a page links only when it draws a field of cards.
+
+## When to use it
+
+Use option cards when each choice has a description, a price or an icon. For a choice of a word each, use a [ToggleGroup](/docs/components/toggle-group/) in its `Segmented` or `Chips` look, or a [RadioGroup](/docs/components/radio-group/). For cards that are links or buttons outside a form, use [ChoiceCards](/docs/components/choice-cards/).
+
+## Anatomy
+
+<UiAnatomy component="option-cards" />
+
+## Layouts
+
+`widget = option_cards` draws tiles side by side, each with its icon on top and its title under it. `widget = option_rows` draws rows one under another, each led by a radio ring and ended by a badge or an amount. A component outside a derived form picks with `OptionCards::layout(OptionCardsLayout::Rows)`.
+
+<UiPreview example="option-cards/rows" />
+
+## What the cards say
+
+A card's description, badge, amount, unit and icon come from `#[option(..)]` on the variants. When they are known only at run time, a price from the database or a plan not offered to everyone, give the form its cards with `FormView::cards(field, cards)`, a list of `OptionCard`s. The values they post must be ones the field's type reads, or the post is refused.
+
+```rust
+use navree::ui::*;
+
+OptionCards::new("plan", "Plan")
+    .layout(OptionCardsLayout::Rows)
+    .cards([
+        OptionCard::new("starter", "Starter").description("One seat").badge(Badge::new("Free")),
+        OptionCard::new("team", "Team").amount("₹999", Some("a month".into())),
+    ])
+    .selected("team");
+```
+
+## API
+
+### OptionCards
+
+<UiProps type="OptionCards" />
+
+### OptionCard
+
+<UiProps type="OptionCard" />
+
+### OptionCardsLayout
+
+<UiProps type="OptionCardsLayout" />

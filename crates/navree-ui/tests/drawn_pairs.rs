@@ -553,6 +553,8 @@ fn stylesheet() -> String {
         "key-values",
         "checklist",
         "choice-cards",
+        "option-cards",
+        "segments",
     ] {
         files.push(root.join(format!("extra/{name}.css")));
     }

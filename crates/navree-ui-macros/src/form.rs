@@ -102,6 +102,10 @@ fn named_widget(ui: &TokenStream, widget: &Ident, rows: u32) -> syn::Result<Toke
         "combobox" => quote!(#ui::form::Widget::Combobox),
         "multiselect" => quote!(#ui::form::Widget::Multi),
         "radio" => quote!(#ui::form::Widget::Radio),
+        "option_cards" => quote!(#ui::form::Widget::OptionCards),
+        "option_rows" => quote!(#ui::form::Widget::OptionRows),
+        "segmented" => quote!(#ui::form::Widget::Segmented),
+        "chips" => quote!(#ui::form::Widget::Chips),
         "checkbox" => quote!(#ui::form::Widget::Checkbox),
         "switch" => quote!(#ui::form::Widget::Switch),
         "money" => quote!(#ui::form::Widget::Money),
@@ -112,7 +116,7 @@ fn named_widget(ui: &TokenStream, widget: &Ident, rows: u32) -> syn::Result<Toke
             return Err(syn::Error::new(
                 widget.span(),
                 format!(
-                    "unknown widget `{other}`: expected text, email, url, tel, password, search, number, date, time, datetime, date_picker, time_picker, hidden, textarea, select, listbox, combobox, multiselect, radio, checkbox, switch, money, phone, slider or file"
+                    "unknown widget `{other}`: expected text, email, url, tel, password, search, number, date, time, datetime, date_picker, time_picker, hidden, textarea, select, listbox, combobox, multiselect, radio, option_cards, option_rows, segmented, chips, checkbox, switch, money, phone, slider or file"
                 ),
             ));
         }
@@ -327,6 +331,10 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
             (Some(widget), None) if widget == "phone" && !phone_type => {
                 quote!(#ui::form::Widget::PhoneText)
             }
+            // Chips for a list field are many chips that are on and off independently.
+            (Some(widget), None) if widget == "chips" && many.is_some() => {
+                quote!(#ui::form::Widget::MultiChips)
+            }
             (Some(widget), None) => named_widget(&ui, widget, rows)?,
             (None, None) if many.is_some() => quote!(#ui::form::Widget::Multi),
             (None, None) => inferred
@@ -339,10 +347,30 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
             && hint.widget.as_ref().is_none_or(|w| {
                 matches!(
                     w.to_string().as_str(),
-                    "select" | "radio" | "listbox" | "combobox" | "multiselect"
+                    "select"
+                        | "radio"
+                        | "listbox"
+                        | "combobox"
+                        | "multiselect"
+                        | "option_cards"
+                        | "option_rows"
+                        | "segmented"
+                        | "chips"
                 )
             }) {
             quote!(<#element as #ui::form::Options>::OPTIONS)
+        } else {
+            quote!(&[])
+        };
+        // What each card says beyond its title, for the widgets that draw cards.
+        let cards = if inferred.is_none()
+            && hint.control.is_none()
+            && hint
+                .widget
+                .as_ref()
+                .is_some_and(|w| matches!(w.to_string().as_str(), "option_cards" | "option_rows"))
+        {
+            quote!(<#element as #ui::form::Options>::CARDS)
         } else {
             quote!(&[])
         };
@@ -404,6 +432,7 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
                 .autofocus(#autofocus)
                 .wide(#wide)
                 .options(#options)
+                .cards(#cards)
                 .max(#max)
                 .instant(#instant)
                 .decimal(#decimal)
@@ -462,6 +491,7 @@ pub(crate) fn options(input: DeriveInput) -> syn::Result<TokenStream> {
     };
     let case = serde_rename_all(&input.attrs);
     let mut pairs = Vec::new();
+    let mut cards = Vec::new();
     let mut arms = Vec::new();
     for variant in &data.variants {
         if !matches!(variant.fields, Fields::Unit) {
@@ -471,6 +501,8 @@ pub(crate) fn options(input: DeriveInput) -> syn::Result<TokenStream> {
             ));
         }
         let mut label = None;
+        let (mut description, mut badge, mut amount, mut unit) = (None, None, None, None);
+        let mut icon: Option<syn::Expr> = None;
         for attr in variant
             .attrs
             .iter()
@@ -480,8 +512,25 @@ pub(crate) fn options(input: DeriveInput) -> syn::Result<TokenStream> {
                 if meta.path.is_ident("label") {
                     label = Some(meta.value()?.parse::<LitStr>()?.value());
                     Ok(())
+                } else if meta.path.is_ident("description") {
+                    description = Some(meta.value()?.parse::<LitStr>()?);
+                    Ok(())
+                } else if meta.path.is_ident("badge") {
+                    badge = Some(meta.value()?.parse::<LitStr>()?);
+                    Ok(())
+                } else if meta.path.is_ident("amount") {
+                    amount = Some(meta.value()?.parse::<LitStr>()?);
+                    Ok(())
+                } else if meta.path.is_ident("unit") {
+                    unit = Some(meta.value()?.parse::<LitStr>()?);
+                    Ok(())
+                } else if meta.path.is_ident("icon") {
+                    icon = Some(meta.value()?.parse::<syn::Expr>()?);
+                    Ok(())
                 } else {
-                    Err(meta.error("unknown `option` option: expected `label = \"...\"`"))
+                    Err(meta.error(
+                        "unknown `option` option: expected label, description, badge, amount, unit or icon",
+                    ))
                 }
             })?;
         }
@@ -493,6 +542,16 @@ pub(crate) fn options(input: DeriveInput) -> syn::Result<TokenStream> {
             .unwrap_or_else(|| words(&name));
         let variant_ident = &variant.ident;
         pairs.push(quote!((#value, #label),));
+        let (description, badge, amount, unit) =
+            (opt(description), opt(badge), opt(amount), opt(unit));
+        let icon = opt(icon);
+        cards.push(quote! {
+            #ui::form::OptionCardSpec::new(#value)
+                .description(#description)
+                .badge(#badge)
+                .amount(#amount, #unit)
+                .icon(#icon),
+        });
         arms.push(quote!(Self::#variant_ident => #value,));
     }
     let ident = &input.ident;
@@ -501,6 +560,7 @@ pub(crate) fn options(input: DeriveInput) -> syn::Result<TokenStream> {
         #[automatically_derived]
         impl #impl_generics #ui::form::Options for #ident #ty_generics #where_clause {
             const OPTIONS: &'static [(&'static str, &'static str)] = &[#(#pairs)*];
+            const CARDS: &'static [#ui::form::OptionCardSpec] = &[#(#cards)*];
 
             fn option_value(&self) -> &'static str {
                 match self { #(#arms)* }

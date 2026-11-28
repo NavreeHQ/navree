@@ -18,6 +18,8 @@ pub enum Spacing {
     Px10,
     /// 12 px.
     Px12,
+    /// 13 px.
+    Px13,
     /// 14 px.
     Px14,
     /// 16 px.
@@ -33,6 +35,7 @@ impl Spacing {
             Self::Px9 => "9",
             Self::Px10 => "10",
             Self::Px12 => "12",
+            Self::Px13 => "13",
             Self::Px14 => "14",
             Self::Px16 => "16",
         }

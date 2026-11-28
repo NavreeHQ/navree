@@ -3,7 +3,7 @@
 //! keeps its state and answers the keyboard with no script. The `menus` module
 //! gives it one tab stop with the arrow keys, and lets the chosen item be unchosen.
 
-use super::{Orientation, Size, icon};
+use super::{Orientation, Size, Spacing, icon};
 use crate::cmd::{Commands, Trigger};
 use crate::icons::Icon;
 use crate::node::{Element, Node, Uses, el, into_node};
@@ -17,6 +17,14 @@ pub enum ToggleVariant {
     Default,
     /// A line round each item.
     Outline,
+    /// Joined segments on a track, the chosen one raised on it, as segmented tabs are: the
+    /// track is the theme's `segment_track` colour, the raised segment its `segment_on`, and
+    /// the corners the toggle's. Its styles are in a sheet of their own.
+    Segmented,
+    /// Chips: each item its own pill with a line round it, and each one that is on filled with
+    /// the accent. A group of many is a row of chips that are on and off independently. Its
+    /// styles are in a sheet of their own.
+    Chips,
 }
 
 /// One item of a [`ToggleGroup`].
@@ -95,6 +103,7 @@ pub struct ToggleGroup {
     disabled: bool,
     deselectable: bool,
     form: Option<String>,
+    padding: Option<Spacing>,
 }
 
 impl ToggleGroup {
@@ -115,6 +124,7 @@ impl ToggleGroup {
             disabled: false,
             deselectable: false,
             form: None,
+            padding: None,
         }
     }
 
@@ -191,6 +201,21 @@ impl ToggleGroup {
         self
     }
 
+    /// Sets the padding at the start and end of each item of a segmented or chips group, from
+    /// the steps 12, 13, 14 and 16 px of [`Spacing`] (another step is 12 px). The default is
+    /// 12 px.
+    pub fn item_padding(mut self, padding: Spacing) -> Self {
+        self.padding = Some(padding);
+        self
+    }
+
+    /// Names the elements (by id, separated by spaces) that describe the group: a form
+    /// field's help and its error.
+    pub fn described_by(mut self, ids: impl Into<String>) -> Self {
+        self.el = self.el.attr("aria-describedby", ids.into());
+        self
+    }
+
     /// Runs commands when the choice changes.
     pub fn on_change(mut self, commands: impl Into<Commands>) -> Self {
         self.el = self.el.on(Trigger::Change, commands);
@@ -233,14 +258,28 @@ impl ToggleGroup {
                     ))
             })
             .collect();
+        let looks = matches!(
+            self.variant,
+            ToggleVariant::Segmented | ToggleVariant::Chips
+        );
+        let pad = match self.padding {
+            Some(Spacing::Px13) => Some("13"),
+            Some(Spacing::Px14) => Some("14"),
+            Some(Spacing::Px16) => Some("16"),
+            Some(_) => Some("12"),
+            None => None,
+        };
         self.el
             .attr(
                 "data-variant",
                 match self.variant {
                     ToggleVariant::Default => "default",
                     ToggleVariant::Outline => "outline",
+                    ToggleVariant::Segmented => "segmented",
+                    ToggleVariant::Chips => "chips",
                 },
             )
+            .attr_opt("data-pad", pad.filter(|_| looks))
             .attr_opt("data-size", self.size.as_str())
             .attr_opt(
                 "data-orientation",
@@ -254,7 +293,11 @@ impl ToggleGroup {
             .flag("data-joined", self.joined)
             .flag("data-ui-deselect", self.deselectable && !self.multiple)
             .flag("data-ui-toggle-group", true)
-            .uses(Uses::MENUS)
+            .uses(if looks {
+                Uses::MENUS.with(Uses::SEGMENTS)
+            } else {
+                Uses::MENUS
+            })
             .child(items)
             .into()
     }

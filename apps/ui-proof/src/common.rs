@@ -13,11 +13,14 @@ use http::{HeaderMap, Method};
 use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
+use navree::http::response::IntoResponse;
+use navree::ui::form::{FormView, Many, Rejected};
 use navree::ui::theme::{
     Appearance, ControlSizes, Corner, Corners, Elevation, Inverse, Mode, Rgb, Roles, Shape, Sizes,
     Theme, ThemeId, Token,
 };
 use navree::ui::*;
+use serde::Deserialize;
 
 /// The shaped theme the looks page draws in: pill toggles, 16 px cards, a soft shadow and the
 /// segment's colours.
@@ -290,6 +293,98 @@ fn choices(path: &str, asked: &Asked) -> Stack {
     ))
 }
 
+/// The choices the form widgets draw.
+#[derive(Clone, Copy, Debug, Deserialize, Options, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Plan {
+    /// Starter
+    #[option(description = "One server, no support", badge = "Free", icon = icons::SERVER)]
+    Starter,
+    /// Team
+    #[option(
+        description = "Ten servers and a person to call",
+        amount = "₹999",
+        unit = "a month",
+        icon = icons::USERS
+    )]
+    Team,
+    /// Scale
+    #[option(description = "As many as you need", amount = "₹9,999", unit = "a month", icon = icons::ZAP)]
+    Scale,
+}
+
+/// A billing period.
+#[derive(Clone, Copy, Debug, Deserialize, Options, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Period {
+    /// Monthly
+    Month,
+    /// Quarterly
+    Quarter,
+    /// Yearly
+    Year,
+}
+
+/// A region.
+#[derive(Clone, Copy, Debug, Deserialize, Options, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Region {
+    /// Mumbai
+    Mumbai,
+    /// Pune
+    Pune,
+    /// Chennai
+    Chennai,
+}
+
+/// A form of option cards, a segmented choice and chips.
+#[derive(Debug, Deserialize, Validate, Form)]
+pub struct Order {
+    /// Plan
+    #[validate(skip)]
+    #[form(widget = option_cards, help = "You can change it later.")]
+    pub plan: Plan,
+    /// Billed
+    #[validate(skip)]
+    #[form(widget = segmented)]
+    pub period: Period,
+    /// Home region
+    #[validate(skip)]
+    #[form(widget = chips)]
+    pub home: Region,
+    /// Also in
+    #[validate(skip)]
+    #[form(widget = chips)]
+    pub also: Many<Region>,
+}
+
+fn order_page(shell: AppShell, form: FormView<Order>, saved: Option<String>) -> AppPage {
+    shell.page("Order").body(Stack::gap(6).children((
+        el("div").attr("data-proof", "order").child(
+            Card::titled("Choose a plan").body(form.post("/common/form")),
+        ),
+        saved.map(|text| el("p").attr("data-proof", "saved").child(text)),
+    )))
+}
+
+/// A form of option rows.
+#[derive(Debug, Deserialize, Validate, Form)]
+pub struct RowsOrder {
+    /// Plan
+    #[validate(skip)]
+    #[form(widget = option_rows)]
+    pub plan: Plan,
+}
+
+fn rows_page(shell: AppShell, form: FormView<RowsOrder>, saved: Option<String>) -> AppPage {
+    shell.page("Order rows").body(Stack::gap(6).children((
+        el("div").attr("data-proof", "order-rows").child(
+            Card::titled("Choose a plan").body(form.post("/common/form/rows")),
+        ),
+        saved.map(|text| el("p").attr("data-proof", "saved").child(text)),
+    )))
+}
+
 fn page(shell: AppShell, path: &str, asked: &Asked) -> AppPage {
     shell
         .page("Common parts")
@@ -353,6 +448,74 @@ impl Controller for CommonPages {
                     let asked = asked(query.as_deref());
                     let shell = shell().for_request(at("/common/plain", query.as_deref()), &headers);
                     page(shell, "/common/plain", &asked)
+                },
+            )
+            .public(),
+            RouteDef::on(
+                Method::GET,
+                "!/common/form",
+                |headers: HeaderMap, RawQuery(query): RawQuery| async move {
+                    let shell = shell()
+                        .appearance(Appearance::new(theme(), Mode::Light))
+                        .for_request(at("/common/form", query.as_deref()), &headers);
+                    order_page(shell, FormView::<Order>::new(), None)
+                },
+            )
+            .public(),
+            RouteDef::on(
+                Method::POST,
+                "!/common/form",
+                |headers: HeaderMap, sent: Result<Submit<Order>, Rejected<Order>>| async move {
+                    let shell = shell()
+                        .appearance(Appearance::new(theme(), Mode::Light))
+                        .for_request("/common/form".to_owned(), &headers);
+                    match sent {
+                        Ok(Submit(order)) => {
+                            let saved = format!(
+                                "{:?} {:?} {:?} {}",
+                                order.plan,
+                                order.period,
+                                order.home,
+                                order.also.len()
+                            );
+                            order_page(shell, FormView::<Order>::new(), Some(saved)).into_response()
+                        }
+                        Err(rejected) => rejected
+                            .respond(|form| order_page(shell.clone(), form, None))
+                            .into_response(),
+                    }
+                },
+            )
+            .public(),
+            RouteDef::on(
+                Method::GET,
+                "!/common/form/rows",
+                |headers: HeaderMap, RawQuery(query): RawQuery| async move {
+                    let shell = shell()
+                        .appearance(Appearance::new(theme(), Mode::Light))
+                        .for_request(at("/common/form/rows", query.as_deref()), &headers);
+                    rows_page(shell, FormView::<RowsOrder>::new(), None)
+                },
+            )
+            .public(),
+            RouteDef::on(
+                Method::POST,
+                "!/common/form/rows",
+                |headers: HeaderMap, sent: Result<Submit<RowsOrder>, Rejected<RowsOrder>>| async move {
+                    let shell = shell()
+                        .appearance(Appearance::new(theme(), Mode::Light))
+                        .for_request("/common/form/rows".to_owned(), &headers);
+                    match sent {
+                        Ok(Submit(order)) => rows_page(
+                            shell,
+                            FormView::<RowsOrder>::new(),
+                            Some(format!("{:?}", order.plan)),
+                        )
+                        .into_response(),
+                        Err(rejected) => rejected
+                            .respond(|form| rows_page(shell.clone(), form, None))
+                            .into_response(),
+                    }
                 },
             )
             .public(),

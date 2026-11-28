@@ -29,7 +29,7 @@
 
 /* The steps of Spacing: the distance between rows, between a key and its value and above a total. */
 [data-slot=key-values]{
-  &[data-rows="7"]{--kv-rows:.4375rem}&[data-rows="8"]{--kv-rows:.5rem}&[data-rows="9"]{--kv-rows:.5625rem}&[data-rows="10"]{--kv-rows:.625rem}&[data-rows="12"]{--kv-rows:.75rem}&[data-rows="14"]{--kv-rows:.875rem}&[data-rows="16"]{--kv-rows:1rem}
-  &[data-between="7"]{--kv-between:.4375rem}&[data-between="8"]{--kv-between:.5rem}&[data-between="9"]{--kv-between:.5625rem}&[data-between="10"]{--kv-between:.625rem}&[data-between="12"]{--kv-between:.75rem}&[data-between="14"]{--kv-between:.875rem}&[data-between="16"]{--kv-between:1rem}
-  &[data-total-space="7"]{--kv-total:.4375rem}&[data-total-space="8"]{--kv-total:.5rem}&[data-total-space="9"]{--kv-total:.5625rem}&[data-total-space="10"]{--kv-total:.625rem}&[data-total-space="12"]{--kv-total:.75rem}&[data-total-space="14"]{--kv-total:.875rem}&[data-total-space="16"]{--kv-total:1rem}
+  &[data-rows="7"]{--kv-rows:.4375rem}&[data-rows="8"]{--kv-rows:.5rem}&[data-rows="9"]{--kv-rows:.5625rem}&[data-rows="10"]{--kv-rows:.625rem}&[data-rows="12"]{--kv-rows:.75rem}&[data-rows="13"]{--kv-rows:.8125rem}&[data-rows="14"]{--kv-rows:.875rem}&[data-rows="16"]{--kv-rows:1rem}
+  &[data-between="7"]{--kv-between:.4375rem}&[data-between="8"]{--kv-between:.5rem}&[data-between="9"]{--kv-between:.5625rem}&[data-between="10"]{--kv-between:.625rem}&[data-between="12"]{--kv-between:.75rem}&[data-between="13"]{--kv-between:.8125rem}&[data-between="14"]{--kv-between:.875rem}&[data-between="16"]{--kv-between:1rem}
+  &[data-total-space="7"]{--kv-total:.4375rem}&[data-total-space="8"]{--kv-total:.5rem}&[data-total-space="9"]{--kv-total:.5625rem}&[data-total-space="10"]{--kv-total:.625rem}&[data-total-space="12"]{--kv-total:.75rem}&[data-total-space="13"]{--kv-total:.8125rem}&[data-total-space="14"]{--kv-total:.875rem}&[data-total-space="16"]{--kv-total:1rem}
 }

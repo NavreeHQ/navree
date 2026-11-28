@@ -362,6 +362,7 @@ export const sections: DocsSection[] = [
       "checkbox",
       "switch",
       "radio-group",
+      "option-cards",
       "phone-input",
       "color-picker",
       "questionnaire",
