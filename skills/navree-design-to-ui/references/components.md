@@ -265,6 +265,7 @@ filters, sort, pages, selection, bulk actions and export run on the server.
 | Status column | `#[col(badge = tone_fn)]` |
 | Link in a cell, whole-row link | `#[col(link = "/deals/{id}")]`, `.row_href(fn)` |
 | Row menu | `.row_actions(fn)` with `RowAction::link`, `RowAction::post`, `.destructive()` |
+| A visible "Open" or "Revoke" button in the row, with no "..." menu | `RowAction::link(..).in_row()`, `RowAction::post(..).destructive().in_row()` |
 | Select rows, bulk actions | `.bulk(url, [BulkAction::new(..).confirm(..)])`, `BulkRequest` on the server |
 | Expand a row | `.detail(fn)` |
 | Columns shown, hidden, pinned, resized | `#[col(hidden, locked, sticky, sticky_end, width = 240)]`; the user's choice is in the URL. `hidden` says how a column starts and is not a permission: a column a person may not use is taken away in the handler with `TableQuery::without_columns([..])` or `only_columns([..])` (also on `BulkRequest` and `ViewPost`) |

@@ -130,7 +130,31 @@ fn tables() -> Stack {
         .without_toolbar()
         .without_footer_on_one_page()
         .into();
+    let actions_query = query("actions");
+    let actions: Node = DataTable::new("lease-actions", &actions_query, &one)
+        .on_card()
+        .without_toolbar()
+        .without_footer_on_one_page()
+        .csrf("proof-token")
+        .row_actions(|lease| match lease.id {
+            1 => vec![RowAction::link("View", format!("/more/lease/{}", lease.id)).in_row()],
+            2 => vec![
+                RowAction::link("View", format!("/more/lease/{}", lease.id)).in_row(),
+                RowAction::post("End", format!("/more/lease/{}/end", lease.id))
+                    .destructive()
+                    .in_row(),
+                RowAction::link("Receipt", format!("/more/lease/{}/receipt", lease.id)),
+            ],
+            _ => vec![RowAction::link(
+                "Receipt",
+                format!("/more/lease/{}/receipt", lease.id),
+            )],
+        })
+        .into();
     Stack::gap(6).children((
+        el("div")
+            .attr("data-proof", "table-actions")
+            .child(Card::new().body(actions)),
         el("div")
             .attr("data-proof", "table-default")
             .child(Card::new().body(default)),
