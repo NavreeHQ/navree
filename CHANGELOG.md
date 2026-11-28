@@ -388,6 +388,13 @@ every `@navree/*` package carries the same version.
   `OutOfRange`. Metrics that bucket by time no longer write
   `Timestamp::from_secs(t.as_secs().div_euclid(n) * n)` by hand. `DateTime::trunc_hour()` and
   `DateTime::trunc_minute()` cut a wall clock to the start of its hour or minute.
+- A `TestApp` hashes passwords cheaply: Argon2's smallest memory (8 KiB), one pass and one lane,
+  unless the test sets a `hashing.*` key itself, as a `config` value or in its sources, and then
+  it keeps exactly what it set. Every test suite set `hashing.memory_kib = 1024` by hand, and an
+  app whose test helper forgot it ran out of memory under parallel tests ("password hashing
+  failed: out of memory"). Only the test harness does this: an app's own configuration keeps the
+  production defaults. `ConfigSources::sets(key)` is new: whether `set` has been given a key or a
+  key beneath it.
 
 ### Fixed
 

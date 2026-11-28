@@ -281,6 +281,26 @@ impl ConfigSources {
         self
     }
 
+    /// Whether [`set`](ConfigSources::set) has been given `key` or a key beneath it
+    /// (`sets("hashing")` after `set("hashing.memory_kib", 1024)`): a value set in code, which
+    /// a default of the caller's must leave alone.
+    ///
+    /// ```
+    /// use navree_config::ConfigSources;
+    ///
+    /// let sources = ConfigSources::new().set("hashing.memory_kib", 1024);
+    /// assert!(sources.sets("hashing") && sources.sets("hashing.memory_kib"));
+    /// assert!(!sources.sets("hash") && !sources.sets("hashing.iterations"));
+    /// ```
+    pub fn sets(&self, key: &str) -> bool {
+        self.overrides.iter().any(|(set, _)| {
+            set == key
+                || set
+                    .strip_prefix(key)
+                    .is_some_and(|rest| rest.starts_with('.'))
+        })
+    }
+
     /// The largest configuration file, in bytes (`.env`, TOML or JSON). A
     /// larger file fails the load with
     /// [`ConfigError::TooLarge`](crate::ConfigError::TooLarge) and is never

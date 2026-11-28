@@ -292,13 +292,14 @@ Argon2id is slow and memory-hungry on purpose. Every `hash` and `verify` runs on
 
 <Callout type="tip" title="Fast hashing in tests">
 
-Production parameters make every test that creates a user slow. Lower them in test configuration only:
+Production parameters make every test that creates a user slow, and parallel tests that each hold 19 MiB per hash can run out of memory. A `TestApp` hashes with Argon2's smallest cost, 8 KiB, one pass and one lane, unless the test sets a `hashing.*` key itself, as a config value or in its sources, and then it keeps exactly what the test set:
 
 ```rust
 TestApp::builder()
-    .config("hashing.memory_kib", 1024)
-    .config("hashing.iterations", 1)
+    .config("hashing.memory_kib", 65_536) // a test of the production cost
 ```
+
+Only the test harness does this: an app's own configuration keeps the production defaults.
 
 </Callout>
 
