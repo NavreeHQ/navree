@@ -41,19 +41,21 @@ test("an answer that names no build is shown in place and the address stays the 
   assert.deepEqual(page.assigned, [], "the address of the post is not loaded");
   assert.equal($("heading").textContent, "Two-factor authentication is on.");
   assert.equal(location.href, FORM, "a reload or Back goes to a page that answers a GET");
-  assert.ok(!page.pushed.includes(POSTED));
+  assert.deepEqual(page.pushed, [], "nothing is pushed: the reader is where the form was");
 });
 
 test("an answer of another build is shown in place and the address stays the form's", async () => {
   await post(drawn("b2", "Saved"));
   assert.deepEqual(page.assigned, []);
   assert.equal($("heading").textContent, "Saved");
+  assert.deepEqual(page.pushed, []);
   assert.equal(location.href, FORM);
 });
 
 test("an answer of another build after a redirect is loaded where the redirect went", async () => {
   await post(drawn("b2", "Next"), { redirected: true, url: "https://app.test/account/next" });
   assert.deepEqual(page.assigned, ["https://app.test/account/next"]);
+  assert.deepEqual(page.pushed, []);
   assert.equal(location.href, FORM);
 });
 
@@ -61,5 +63,6 @@ test("an answer of this page's own build is shown at the address of the post, as
   await post(drawn("b1", "Answered"));
   assert.deepEqual(page.assigned, []);
   assert.equal($("heading").textContent, "Answered");
-  assert.equal(location.href, POSTED, "the address a post that is answered by a page of the same build moves to");
+  assert.deepEqual(page.pushed, [POSTED], "the address a post that is answered by a page of the same build moves to");
+  assert.equal(location.href, POSTED);
 });

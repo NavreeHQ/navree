@@ -1,9 +1,9 @@
 // The op applier: the closed list the server sends. Nothing here runs code from
 // the wire but the toolkit's own modules; the HTML in an op is rendered by the server.
 import { morph, parse, pieces } from "./morph.js";
-import { T, all, byId, emit, field, has, make, ownModule, rescue, root } from "./dom.js";
+import { T, all, byId, emit, field, has, make, ownModule, rescue } from "./dom.js";
 import { announce, toast, openTarget, closeTarget } from "./ui.js";
-import { forget, go, leave, refresh, setUrl } from "./nav.js";
+import { built, forget, go, leave, refresh, setUrl } from "./nav.js";
 
 /** @param {HTMLFormElement} form @param {Record<string, string[]>} fields @param {boolean} focus */
 function showErrors(form, fields, focus) {
@@ -91,7 +91,7 @@ function apply(op, how) {
  * @param {any} envelope @param {{focus?: boolean}} [how] @returns {boolean}
  */
 export function applyEnvelope(envelope, how = {}) {
-  const build = root().getAttribute("data-build");
+  const build = built();
   if (envelope.build && build && envelope.build !== build) {
     location.reload();
     return true;
