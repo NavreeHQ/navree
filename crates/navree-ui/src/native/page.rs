@@ -104,7 +104,7 @@ pub(crate) fn read_note(
     if steps.len() > 1 {
         screen.trail = steps;
     }
-    screen.subtitle = note.subtitle().map(str::to_owned);
+    screen.subtitle = note.subtitle();
     screen.actions = cx.sequence(&note.actions());
     let content = cx.sequence(note.body());
     screen.id = match content.as_slice() {

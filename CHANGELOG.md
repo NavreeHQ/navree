@@ -441,6 +441,9 @@ every `@navree/*` package carries the same version.
   for a token, so on the inverse surface every word reads the theme's inverse text. The rules are
   in the markdown sheet, which a block already links; a block that asks for none of them is
   drawn exactly as before.
+- `AppPage::subtitle` takes nodes as well as text, so the line under a page's title can hold a
+  link or inline mono text (`Text::mono()`) for an id or a code. Text is drawn exactly as it was,
+  and a native client's screen takes the text of the line.
 
 ### Fixed
 

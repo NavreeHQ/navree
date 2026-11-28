@@ -55,6 +55,19 @@ commonSuite("text looks", ({ open, styles, token }) => {
         await page.done();
       });
 
+      test(`a page's subtitle in ${at} holds mono text in its own size and colour`, async () => {
+        const page = await open(at);
+        const line = "[data-slot=page-subtitle]";
+        const around = await styles(page, line, ["font-size", "color", "font-family"]);
+        const id = await styles(page, `${line} [data-mono]`, ["font-size", "color", "font-family", "background-color"]);
+        assert.match(id["font-family"], /monospace/);
+        assert.doesNotMatch(around["font-family"], /monospace/);
+        assert.equal(id["font-size"], around["font-size"]);
+        assert.deepEqual(id.color, around.color);
+        assert.equal(id["background-color"], null);
+        await page.done();
+      });
+
       test(`medium text in ${at}: weight 500, and the colour it had`, async () => {
         const page = await open(at);
         const card = "[data-proof=text-strong]";

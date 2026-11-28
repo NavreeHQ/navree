@@ -244,12 +244,19 @@ fn code_blocks() -> Stack {
 }
 
 fn page(shell: AppShell) -> AppPage {
-    shell.page("More looks").body(Stack::gap(10).children((
-        section("text", "Plain mono text and medium text", text_looks()),
-        section("tables", "Tables in cards", tables()),
-        section("alerts", "Alerts", alerts()),
-        section("code", "Code blocks", code_blocks()),
-    )))
+    shell
+        .page("More looks")
+        .subtitle((
+            "Looks of ",
+            Text::new("navree-ui").inline().mono(),
+            " components",
+        ))
+        .body(Stack::gap(10).children((
+            section("text", "Plain mono text and medium text", text_looks()),
+            section("tables", "Tables in cards", tables()),
+            section("alerts", "Alerts", alerts()),
+            section("code", "Code blocks", code_blocks()),
+        )))
 }
 
 fn at(path: &str, query: Option<&str>) -> String {

@@ -1308,7 +1308,7 @@ pub struct AppPage {
     /// What stands after the title: badges.
     title_aside: Vec<Node>,
     /// The line under the title.
-    subtitle: Option<Cow<'static, str>>,
+    subtitle: Option<Node>,
     /// The face the title is drawn in, in place of the theme's.
     title_face: Option<Face>,
 }
@@ -1431,9 +1431,24 @@ impl AppPage {
         self
     }
 
-    /// Puts a line of quieter text under the title: what the page is about, in a few words.
-    pub fn subtitle(mut self, text: impl Into<Cow<'static, str>>) -> Self {
-        self.subtitle = Some(text.into());
+    /// Puts a line of quieter text under the title: what the page is about, in a few words. It
+    /// takes text, or a node that holds more than text: a link, or inline mono text (a
+    /// [`Text`](crate::Text) that is [`mono`](crate::Text::mono)) for an id or a code.
+    ///
+    /// ```
+    /// use navree_ui::{Shell, Text};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Lease", "/leases/1")
+    ///     .subtitle(("Started on node ", Text::new("hyd-1-n07").inline().mono()))
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<p data-slot="page-subtitle">Started on node <span data-slot="text" data-mono>hyd-1-n07</span></p>"#));
+    /// ```
+    pub fn subtitle(mut self, content: impl IntoNodes) -> Self {
+        let mut nodes = Vec::new();
+        content.push_into(&mut nodes);
+        self.subtitle = Some(Node::list(nodes));
         self
     }
 
@@ -1702,7 +1717,7 @@ impl AppPage {
                     aside,
                     self.subtitle
                         .take()
-                        .map(|text| el("p").slot("page-subtitle").child(text)),
+                        .map(|content| el("p").slot("page-subtitle").child(content)),
                 ))
                 .into()
         };
