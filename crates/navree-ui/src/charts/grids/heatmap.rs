@@ -98,6 +98,7 @@ pub struct Heatmap {
     values: bool,
     words: GridLabels,
     motion: Motion,
+    waffle: bool,
 }
 
 common_methods!(Heatmap);
@@ -123,7 +124,30 @@ impl Heatmap {
             values: false,
             words: GridLabels::english(),
             motion: Motion::none(),
+            waffle: false,
         }
+    }
+
+    /// Draws the grid as a waffle: square cells close together with no names along its rows and
+    /// columns, a few categories in the legend under it, for a count of things by their state
+    /// (the capacity of a fleet, the seats of a plan). Each cell still has its own tooltip and
+    /// its own words for a screen reader, and the table has every name and every reading.
+    ///
+    /// ```
+    /// use navree_ui::charts::Heatmap;
+    ///
+    /// let capacity = Heatmap::new("Capacity")
+    ///     .category("Booked", navree_ui::charts::Ink::slot(1))
+    ///     .category("Free", navree_ui::charts::Ink::slot(2))
+    ///     .columns(["1", "2", "3", "4"])
+    ///     .category_row("Row 1", ["Booked", "Booked", "Free", "Free"])
+    ///     .category_row("Row 2", ["Booked", "Free", "Free", "Free"])
+    ///     .waffle();
+    /// assert!(navree_ui::render(&capacity.into()).contains("data-waffle"));
+    /// ```
+    pub fn waffle(mut self) -> Self {
+        self.waffle = true;
+        self
     }
 
     /// Adds the columns' names, in order: the hours, the days, the weeks.
@@ -588,6 +612,7 @@ impl Heatmap {
             .ink
             .on(el("div"))
             .slot("heat-grid")
+            .flag("data-waffle", self.waffle)
             .uses(Uses::CHART_GRIDS)
             .child(lines);
         Some(Drawn {

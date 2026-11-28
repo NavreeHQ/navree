@@ -250,6 +250,43 @@ fn bell() -> Node {
         .into()
 }
 
+/// A fleet's capacity as a waffle, and a release's stages as a waterfall of seconds.
+fn charts() -> Grid {
+    let row = |name: &'static str, free: usize| {
+        let cells: Vec<&str> = (0..8)
+            .map(|at| match at {
+                at if at < 4 => "Booked",
+                at if at < 4 + free => "Free",
+                _ => "Held",
+            })
+            .collect();
+        (name, cells)
+    };
+    let mut waffle = charts::Heatmap::new("Capacity")
+        .category("Booked", charts::Ink::slot(1))
+        .category("Free", charts::Ink::slot(2))
+        .category("Held", charts::Ink::slot(3))
+        .columns(["1", "2", "3", "4", "5", "6", "7", "8"]);
+    for (name, free) in [("Row 1", 2), ("Row 2", 3), ("Row 3", 4), ("Row 4", 1)] {
+        let (name, cells) = row(name, free);
+        waffle = waffle.category_row(name, cells);
+    }
+    Grid::cols(2).gap(4).children((
+        held("waffle", waffle.waffle()),
+        held(
+            "stages",
+            charts::Waterfall::new("A release, stage by stage")
+                .format(charts::NumberFormat::number().max_decimals(1).suffix(" s"))
+                .start("Request accepted", 0.3)
+                .step("Server chosen", 0.4)
+                .step("Image built", 1.2)
+                .step("Disk attached", 0.9)
+                .step("Ready", 0.4)
+                .total("Total"),
+        ),
+    ))
+}
+
 /// A price in dollars to the cent, in steps of five cents, between none and ten.
 #[derive(Debug, Deserialize, Validate, Form)]
 pub struct Pricing {
@@ -357,6 +394,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("sections", "A form in sections", sections()),
             section("bell", "The notification bell's panel", bells()),
             section("stepper", "A number as a stepper", steppers()),
+            section("charts", "A waffle and a release's stages", charts()),
         )))
 }
 
