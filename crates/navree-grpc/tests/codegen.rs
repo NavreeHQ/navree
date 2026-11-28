@@ -47,6 +47,15 @@ fn generate(out: &Path) {
         )
         .compile_fds(fds)
         .expect("tonic-prost-build generates the code");
+    // Five services in one file, for the test that they build at the compiler's default
+    // query depth. Its descriptors are not served, so they stay out of the set above.
+    let depth = protox::compile(["navree/depth/v1/depth.proto"], [&proto_root])
+        .expect("protox compiles the depth proto");
+    tonic_prost_build::configure()
+        .out_dir(out)
+        .emit_rerun_if_changed(false)
+        .compile_fds(depth)
+        .expect("tonic-prost-build generates the depth services");
 }
 
 fn normalized(path: &Path) -> Vec<u8> {
@@ -76,6 +85,7 @@ fn generated_code_is_current() {
     for name in [
         "crm.deals.v1.rs",
         "navree.test.v1.rs",
+        "navree.depth.v1.rs",
         "deals_descriptor.bin",
     ] {
         assert!(

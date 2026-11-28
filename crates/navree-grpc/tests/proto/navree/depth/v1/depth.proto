@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package navree.depth.v1;
+
+// Five small services in one app, for the test that they build at the
+// compiler's default query depth with the sqlite feature on.
+service Accounts {
+  rpc Count(Probe) returns (Probe);
+}
+
+service Orders {
+  rpc Count(Probe) returns (Probe);
+}
+
+service Invoices {
+  rpc Count(Probe) returns (Probe);
+}
+
+service Shipments {
+  rpc Count(Probe) returns (Probe);
+}
+
+service Reports {
+  rpc Count(Probe) returns (Probe);
+}
+
+message Probe {
+  uint64 count = 1;
+}

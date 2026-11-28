@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
@@ -374,7 +375,7 @@ async fn run<Req, Res, F, Fut>(
 ) -> Result<Response<Res>, CallError>
 where
     F: FnOnce(Request<Req>, Parts) -> Fut,
-    Fut: Future<Output = Result<Response<Res>, CallError>>,
+    Fut: Future<Output = Result<Response<Res>, CallError>> + Send,
 {
     let runtime = &info.runtime;
     let (metadata, mut extensions, message) = request.into_parts();
@@ -440,7 +441,13 @@ where
     let mut request_extensions = parts.extensions.clone();
     request_extensions.remove::<Uow>();
     let request = Request::from_parts(metadata, request_extensions, message);
-    let handled = context.scope(body(request, parts));
+    // The method's own future is boxed: the compiler measures a future's layout through
+    // every future it holds, so one that holds this whole call and the method's steps
+    // under it overflows its query depth in an app with a few steps between a handler and
+    // its queries. A box is a pointer, and the method's layout is measured on its own.
+    let method: Pin<Box<dyn Future<Output = Result<Response<Res>, CallError>> + Send + '_>> =
+        Box::pin(body(request, parts));
+    let handled = context.scope(method);
     let result = match &uow {
         Some(uow) => uow.scope(handled).await,
         None => handled.await,

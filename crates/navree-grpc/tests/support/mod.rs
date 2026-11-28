@@ -45,6 +45,11 @@ pub mod pb {
         include!("pb/navree.test.v1.rs");
     }
 
+    /// Five services, for `deep_calls`.
+    pub mod depth {
+        include!("pb/navree.depth.v1.rs");
+    }
+
     /// Both files' descriptors.
     pub const FILE_DESCRIPTOR_SET: &[u8] = include_bytes!("pb/deals_descriptor.bin");
 }
