@@ -20,12 +20,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use http::Method;
+use http::request::Parts;
 use navree_contracts::BoxFuture;
 use navree_db::{PageQuery, Uow};
+use navree_http::extract::FromRequestParts;
 use navree_http::{ApiMeta, AppError, Authenticator, Controller, CurrentPrincipal, Path, RouteDef};
 use navree_kernel::{Injectable, KernelError, ProviderKey, Resolver};
+use navree_time::{CurrentZone, Zone};
 use navree_ui::html::{Href, LocalHref};
-use navree_ui::{Badge, Button, LiveStream, Node, Region, Reply, Size, View, el};
+use navree_ui::{Badge, Button, LiveStream, Node, Region, Reply, Size, Uses, View, el};
 use uuid::Uuid;
 
 use crate::controller::api;
@@ -123,6 +126,7 @@ pub struct NotificationBell {
     stream: Option<LiveStream>,
     labels: BellLabels,
     inbox: Option<Inbox>,
+    zone: Option<Zone>,
 }
 
 impl NotificationBell {
@@ -134,6 +138,7 @@ impl NotificationBell {
             stream: None,
             labels: BellLabels::default(),
             inbox: None,
+            zone: None,
         }
     }
 
@@ -165,6 +170,14 @@ impl NotificationBell {
     /// Sets the words.
     pub fn labels(mut self, labels: BellLabels) -> Self {
         self.labels = labels;
+        self
+    }
+
+    /// Shows each notification's time on `zone`'s clock, with its offset from UTC after it
+    /// (`6 Nov 2026, 16:00 +05:30`): a [`Zone`], or the request's
+    /// [`CurrentZone`](navree_time::CurrentZone). Without it the times are UTC, as they were.
+    pub fn zone(mut self, zone: impl Into<Zone>) -> Self {
+        self.zone = Some(zone.into());
         self
     }
 
@@ -225,9 +238,23 @@ impl NotificationBell {
                 .slot("notification-bell")
                 .attr("data-unread", inbox.unread.to_string())
                 .attr("aria-label", words.title.clone())
+                // Its rules are in the looks sheet, which reads the theme's own values.
+                .uses(Uses::LOOKS)
                 .children((head, list))
                 .into(),
         )
+    }
+
+    /// When it was sent: on the zone's clock with its offset after it, else in UTC.
+    fn time_text(&self, item: &DatabaseNotification) -> String {
+        match &self.zone {
+            Some(zone) => format!(
+                "{} {}",
+                zone.local(item.created_at).format("%-d %b %Y, %H:%M"),
+                zone.offset_label(item.created_at)
+            ),
+            None => item.created_at.format("%-d %b %Y, %H:%M UTC").to_string(),
+        }
     }
 
     fn row(&self, item: &DatabaseNotification) -> Node {
@@ -259,7 +286,7 @@ impl NotificationBell {
                 }),
                 el("time")
                     .attr("datetime", item.created_at.to_rfc3339())
-                    .child(item.created_at.format("%-d %b %Y, %H:%M UTC").to_string()),
+                    .child(self.time_text(item)),
                 unread.then(|| {
                     el("form")
                         .attr("method", "post")
@@ -337,17 +364,34 @@ impl Injectable for NotificationBellController {
     }
 }
 
-/// The bell as it is now, for `me`.
+/// The reader's zone, when the app has `TimeModule`: without it the bell shows UTC, as it did,
+/// where a handler that asked for [`CurrentZone`] would answer 500.
+struct ReaderZone(Option<CurrentZone>);
+
+impl FromRequestParts for ReaderZone {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts) -> Result<Self, Self::Rejection> {
+        Ok(Self(CurrentZone::from_request_parts(parts).await.ok()))
+    }
+}
+
+/// The bell as it is now, for `me`, on the reader's clock.
 async fn bell_of(
     notifier: &Notifier,
     uow: &Uow,
     me: &Reader,
+    zone: &ReaderZone,
 ) -> Result<NotificationBell, AppError> {
     let page = notifier
         .notifications(uow.db(), me, false, PageQuery::new(1, SHOWN))
         .await?;
     let unread = notifier.unread_count(uow.db(), me).await?;
-    Ok(NotificationBell::new().live().inbox(unread, page.data))
+    let bell = NotificationBell::new().live().inbox(unread, page.data);
+    Ok(match &zone.0 {
+        Some(zone) => bell.zone(zone),
+        None => bell,
+    })
 }
 
 impl Controller for NotificationBellController {
@@ -366,10 +410,10 @@ impl Controller for NotificationBellController {
             RouteDef::on(
                 Method::GET,
                 format!("!{BELL_PATH}"),
-                move |CurrentPrincipal(me): CurrentPrincipal, uow: Uow| {
+                move |CurrentPrincipal(me): CurrentPrincipal, uow: Uow, zone: ReaderZone| {
                     let notifier = list.notifier.clone();
                     async move {
-                        let bell = bell_of(&notifier, &uow, &Reader(me.user_id)).await?;
+                        let bell = bell_of(&notifier, &uow, &Reader(me.user_id), &zone).await?;
                         Ok::<_, AppError>(View::new("Notifications").body(bell))
                     }
                 },
@@ -389,7 +433,10 @@ impl Controller for NotificationBellController {
             RouteDef::on(
                 Method::POST,
                 "!/notifications/{id}/mark-read",
-                move |CurrentPrincipal(me): CurrentPrincipal, uow: Uow, Path(id): Path<String>| {
+                move |CurrentPrincipal(me): CurrentPrincipal,
+                      uow: Uow,
+                      zone: ReaderZone,
+                      Path(id): Path<String>| {
                     let notifier = read.notifier.clone();
                     async move {
                         let me = Reader(me.user_id);
@@ -397,7 +444,7 @@ impl Controller for NotificationBellController {
                         if !notifier.mark_as_read(&uow, &me, id).await? {
                             return Err(AppError::not_found());
                         }
-                        let bell = bell_of(&notifier, &uow, &me).await?;
+                        let bell = bell_of(&notifier, &uow, &me, &zone).await?;
                         Ok::<_, AppError>(Reply::ops_or_redirect("/").morph(BELL_ID, bell))
                     }
                 },
@@ -415,12 +462,12 @@ impl Controller for NotificationBellController {
             RouteDef::on(
                 Method::POST,
                 "!/notifications/read-all",
-                move |CurrentPrincipal(me): CurrentPrincipal, uow: Uow| {
+                move |CurrentPrincipal(me): CurrentPrincipal, uow: Uow, zone: ReaderZone| {
                     let notifier = read_all.notifier.clone();
                     async move {
                         let me = Reader(me.user_id);
                         notifier.mark_all_as_read(&uow, &me).await?;
-                        let bell = bell_of(&notifier, &uow, &me).await?;
+                        let bell = bell_of(&notifier, &uow, &me, &zone).await?;
                         Ok::<_, AppError>(Reply::ops_or_redirect("/").morph(BELL_ID, bell))
                     }
                 },
@@ -514,6 +561,77 @@ mod tests {
         // The read one has no "Mark read" of its own: two unread, two buttons, and the one for all.
         assert_eq!(page.matches("Mark read").count(), 2, "{page}");
         assert!(page.contains("6 Nov 2026, 10:30 UTC"), "{page}");
+    }
+
+    #[test]
+    fn a_zone_shows_each_time_on_its_clock_with_its_offset_and_the_instant_stays() {
+        let items = vec![item(json!({ "title": "Contact moved" }), false)];
+        let zoned = html(
+            NotificationBell::new()
+                .zone(Zone::parse("Asia/Kolkata").unwrap())
+                .inbox(1, items.clone()),
+        );
+        assert!(zoned.contains("6 Nov 2026, 16:00 +05:30"), "{zoned}");
+        assert!(!zoned.contains("UTC</time>"), "{zoned}");
+        // The machine-readable time is the instant, whatever the zone says.
+        assert!(
+            zoned.contains(r#"<time datetime="2026-11-06T10:30:00+00:00">"#),
+            "{zoned}"
+        );
+        let new_york = html(
+            NotificationBell::new()
+                .zone(Zone::parse("America/New_York").unwrap())
+                .inbox(1, items.clone()),
+        );
+        assert!(new_york.contains("6 Nov 2026, 05:30 -05:00"), "{new_york}");
+        let utc = html(NotificationBell::new().inbox(1, items));
+        assert!(utc.contains("6 Nov 2026, 10:30 UTC</time>"), "{utc}");
+    }
+
+    /// The slots the looks sheet draws the panel with, which `navree-ui`'s test of the sheet
+    /// holds the same list of.
+    #[test]
+    fn the_panel_is_written_with_the_slots_the_sheet_draws() {
+        let slots = |page: &str| -> std::collections::BTreeSet<String> {
+            page.split(r#"data-slot=""#)
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .filter(|slot| slot.starts_with("notification"))
+                .map(str::to_owned)
+                .collect()
+        };
+        let items = vec![
+            item(
+                json!({ "title": "Contact moved", "message": "Now at Agra", "url": "/c/7" }),
+                false,
+            ),
+            item(json!({ "title": "Old news" }), true),
+        ];
+        let full = slots(&html(NotificationBell::new().inbox(1, items)));
+        let empty = slots(&html(NotificationBell::new().inbox(0, Vec::new())));
+        let all: std::collections::BTreeSet<String> = full.union(&empty).cloned().collect();
+        let sheet: std::collections::BTreeSet<String> = [
+            "notification-bell",
+            "notification-head",
+            "notification-title",
+            "notification-count",
+            "notification-list",
+            "notification",
+            "notification-link",
+            "notification-message",
+            "notification-empty",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        assert_eq!(all, sheet);
+    }
+
+    #[test]
+    fn the_panel_links_the_looks_sheet_and_the_bell_not_yet_fetched_does_not() {
+        let uses = |bell: NotificationBell| navree_ui::measure(&bell.into()).uses;
+        assert!(uses(NotificationBell::new().inbox(0, Vec::new())).has(Uses::LOOKS));
+        assert!(!uses(NotificationBell::new()).has(Uses::LOOKS));
     }
 
     #[test]

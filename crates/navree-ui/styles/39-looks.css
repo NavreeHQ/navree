@@ -118,3 +118,18 @@
   [data-slot=brand-mark-scheme][data-scheme=light]:where(:root[data-mode=system] [data-inverse] *){display:contents}
   [data-slot=brand-mark-scheme][data-scheme=dark]:where(:root[data-mode=system] [data-inverse] *){display:none}
 }
+
+/* The notification bell's panel: a head with the title, the unread count and "Mark all read", then the notifications, each a link, its words and its time. The title is the card title's step, the link the body's, the words the small step and the time the caption step; the padding is the card's. */
+[data-slot=notification-bell]{display:flex;flex-direction:column;min-width:0}
+[data-slot=notification-head]{display:flex;align-items:center;gap:.5rem;padding:.75rem var(--card-pad,1rem)}
+[data-slot=notification-title]{margin:0;margin-inline-end:auto;color:var(--fg);font-size:var(--text-card-title-size,14px);font-weight:var(--text-card-title-weight,600);line-height:var(--text-card-title-line);letter-spacing:var(--text-card-title-tracking);font-family:var(--text-card-title-face)}
+[data-slot=notification-count]{display:inline-flex}
+[data-slot=notification-list]{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+[data-slot=notification]{display:flex;flex-direction:column;align-items:flex-start;gap:.125rem;padding:.625rem var(--card-pad,1rem);border-top:1px solid var(--line);
+  & > time{color:var(--fg-3);font-size:var(--text-caption-size,12px);font-weight:var(--text-caption-weight);line-height:var(--text-caption-line);letter-spacing:var(--text-caption-tracking);font-family:var(--text-caption-face);font-variant-numeric:tabular-nums}
+  &[data-unread] > [data-slot=notification-link]::before{content:"";display:inline-block;width:.4375rem;height:.4375rem;margin-inline-end:.5rem;border-radius:50%;background:var(--accent-text)}
+}
+[data-slot=notification-link]{color:var(--fg);font-size:var(--text-body-size,14px);font-weight:500;line-height:var(--text-body-line,1.5);text-decoration:none;overflow-wrap:anywhere}
+a[data-slot=notification-link]:hover{text-decoration:underline}
+[data-slot=notification-message]{margin:0;color:var(--fg-2);font-size:var(--text-small-size,13px);font-weight:var(--text-small-weight);line-height:var(--text-small-line);letter-spacing:var(--text-small-tracking);font-family:var(--text-small-face);overflow-wrap:anywhere}
+[data-slot=notification-empty]{margin:0;padding:1.5rem var(--card-pad,1rem);color:var(--fg-2);text-align:center;font-size:var(--text-small-size,13px)}

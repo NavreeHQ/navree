@@ -533,6 +533,17 @@ every `@navree/*` package carries the same version.
   device. A sign-in page's brand (`AuthLayout::brand`, which `AuthPages::layout` reaches) and the
   same brand in its inverse panel take it, so a sign-in page no longer draws the light mark on
   dark. A brand with one mark is the markup it was and links no sheet.
+- The notification bell's panel is drawn by the toolkit and shows times on the reader's clock.
+  `navree-notify`'s `NotificationBell` wrote its panel with slot names and no rules, so an app
+  drew it from nothing. The looks sheet now draws it, reading the theme where it sets a size or a
+  style: the title in the card title's type step, a notification's link in the body's, its words in
+  the `small` step and its time in the `caption` step, with the card's padding, a line between
+  notifications and a dot in the accent before an unread one's link; each is read with the
+  toolkit's own value behind it. The sheet is linked only by a page that draws a panel. With
+  `TimeModule` in the app, the bell's routes show each time on the reader's clock with its offset
+  after it (`6 Nov 2026, 16:00 +05:30`), in the zone of the signed-in user, else of their
+  workspace, else of the app; without it the times are UTC as they were. `NotificationBell::zone`
+  does the same for a bell an app draws itself.
 
 ### Fixed
 
