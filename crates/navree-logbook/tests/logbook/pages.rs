@@ -385,14 +385,19 @@ async fn the_colours_are_the_apps_and_not_the_systems() {
         .assert_status(200)
         .text();
     // The stylesheet follows the system only on a page in system mode, and Logbook's
-    // page names no mode of its own: it stays dark.
+    // page names no mode of its own: it stays dark. Two rules follow it: the page's own
+    // tokens, and the inverse surface inside such a page, which takes the other scheme.
     let root = &page[page.find("<html").unwrap()..];
     let root = &root[..root.find('>').unwrap()];
     assert!(!root.contains("data-mode"), "{root}");
     assert!(
-        css.match_indices("prefers-color-scheme")
-            .all(|(at, _)| css[at..]
-                .starts_with("prefers-color-scheme:light){:where([data-mode=system])")),
+        css.match_indices("prefers-color-scheme").all(|(at, _)| {
+            let rule = &css[at..];
+            rule.starts_with("prefers-color-scheme:light){:where([data-mode=system])")
+                || rule.starts_with(
+                    "prefers-color-scheme:light){:where([data-mode=system] [data-inverse])",
+                )
+        }),
         "the stylesheet switches to light with the system only in system mode"
     );
     assert!(css.contains("color-scheme:dark"));
