@@ -3,10 +3,10 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "846fe576dce9";
+pub const BUILD: &str = "1e6e719083b5";
 
 /// The URL of `core.js`.
-pub const CORE_URL: &str = "/_navree/ui/core-43bcdb36f817.js";
+pub const CORE_URL: &str = "/_navree/ui/core-a6240825b94f.js";
 
 /// The URL of `sidebar.js`.
 pub const SIDEBAR_URL: &str = "/_navree/ui/sidebar-366c16d19fc8.js";
@@ -220,7 +220,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "core",
         ext: "js",
-        hash: "43bcdb36f817",
+        hash: "a6240825b94f",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/core.js"),
         gzip: Some(include_bytes!("../dist/core.js.gz")),
