@@ -138,7 +138,7 @@ mod workspace;
 pub mod ws;
 
 pub use app::AppRouter;
-pub use auth::{Authenticator, CurrentPrincipal, Guard, RouteAuthorizer};
+pub use auth::{Authenticator, CurrentPrincipal, Guard, RouteAuthorizer, SignInRefusal};
 pub use compression::{Compression, CompressionLayer, may_compress};
 pub use controller::{ApplyLayer, Controller, GlobalLayer, LayerSlot, ModuleBuilderHttpExt};
 pub use cors::{Cors, CorsLayer};

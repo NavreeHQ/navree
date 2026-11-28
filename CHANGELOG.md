@@ -417,6 +417,15 @@ every `@navree/*` package carries the same version.
   and an ambiguous name stays masked. A path marked secret (`with_secret_paths`) stays secret
   whatever its name. This changes what a log or an audit entry shows by default: an app that needs
   a name the rule frees masked marks its path with `with_secret_paths`.
+- A session that must still set up its second factor is served a `#[public]` route and the
+  toolkit's own files (`/_navree/ui/..`) as a guest is. The session strategy refused every route
+  but the set-up ones with `two_factor_required`, public routes and the toolkit's files included,
+  so the page that tells the person to set up could not load its stylesheet, and an app had to
+  write a layer of its own in front of the gate. The strategy now answers as a guest and keeps its
+  refusal in the request (`navree::http::SignInRefusal`, new), and the router answers a route that
+  needs a sign-in with that refusal in place of a 401: an authenticated route and the API still
+  answer 403 `two_factor_required`, and the set-up routes still open. An authenticator of your own
+  can keep a refusal the same way.
 
 ## [1.7.0] - 2026-11-27
 

@@ -691,7 +691,12 @@ impl RouteRuntime {
             .and_then(|state| state.0.as_ref())
             .map(|principal| principal.user_id);
         if !meta.access.public && user.is_none() {
-            return Err(AppError::unauthenticated());
+            // An authenticator that could not refuse the request without knowing the route
+            // left its refusal: a route that needs a sign-in answers with it.
+            return Err(parts
+                .extensions
+                .get::<crate::SignInRefusal>()
+                .map_or_else(AppError::unauthenticated, crate::SignInRefusal::error));
         }
 
         if let Some(limiter) = &self.throttle {

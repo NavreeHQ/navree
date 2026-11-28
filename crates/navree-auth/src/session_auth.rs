@@ -26,7 +26,7 @@ use http::Method;
 use http::request::Parts;
 use navree_contracts::{AuditKind, AuthVia, BoxFuture, Impersonator, Principal};
 use navree_crypto::{constant_time_eq, sha256_hex};
-use navree_http::AppError;
+use navree_http::{AppError, SignInRefusal};
 use navree_orm::Model as _;
 use navree_session::Session;
 use serde::{Deserialize, Serialize};
@@ -1030,7 +1030,14 @@ impl SessionStrategy {
                     .insert(SESSION_USER_KEY, &signed_in)
                     .map_err(|error| session_error(error).into_app_error())?;
             } else if !self.is_setup_route(parts) {
-                return Err(AuthError::TwoFactorSetupRequired.into_app_error());
+                // The session meets only the routes of the set-up. A route that is public, the
+                // pages' own and the toolkit's files, is served to it as to a guest; any other
+                // refuses it with `two_factor_required`, which the route's access then
+                // answers (the route is not matched yet, so the refusal is kept in the request).
+                parts.extensions.insert(SignInRefusal::new(|| {
+                    AuthError::TwoFactorSetupRequired.into_app_error()
+                }));
+                return Ok(None);
             }
         }
         let jwt = service.jwt();

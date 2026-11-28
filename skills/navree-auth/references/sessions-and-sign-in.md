@@ -199,8 +199,9 @@ hold for both).
   /sign-out`, the setup page `/account/two-factor` and, when on,
   `/sign-in/link`, `/sign-in/code` and `/sign-in/passkey`. A user whom a
   `TwoFactorPolicy` requires to set two-factor up reaches the setup routes and
-  signing out only (403 `two_factor_required` elsewhere); the pages send them
-  to the setup page after signing in.
+  signing out only (403 `two_factor_required` on a route that needs a sign-in;
+  a `#[public]` route and the toolkit's files are served to them as to a guest);
+  the pages send them to the setup page after signing in.
 - In a Navree Native app the sign-in page starts the system's own sheet where
   the client says it can and the site is set up for it: the passkey link
   carries the `passkey` device call (the client lists `passkey` and

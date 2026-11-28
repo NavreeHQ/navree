@@ -1016,6 +1016,102 @@ async fn a_browser_that_must_set_up_two_factor_reaches_the_setup_only() {
     whoami(&other).await.assert_status(401);
 }
 
+/// A page anyone may see and a page only a signed-in person may.
+struct OpenPages;
+
+impl Injectable for OpenPages {
+    fn construct(_r: Resolver) -> BoxFuture<'static, Result<Self, KernelError>> {
+        Box::pin(async { Ok(OpenPages) })
+    }
+}
+
+impl navree_http::Controller for OpenPages {
+    fn prefix(&self) -> &'static str {
+        "!/"
+    }
+
+    fn routes(self: Arc<Self>) -> Vec<navree_http::RouteDef> {
+        use http::Method;
+        use navree_http::RouteDef;
+        use navree_http::response::{Html, IntoResponse};
+        vec![
+            RouteDef::on(Method::GET, "!/open", || async {
+                Html("<p>Open to all.</p>").into_response()
+            })
+            .public(),
+            RouteDef::on(Method::GET, "!/closed", || async {
+                Html("<p>Signed in only.</p>").into_response()
+            })
+            .authenticated(),
+        ]
+    }
+}
+
+struct OpenPagesModule;
+
+impl Module for OpenPagesModule {
+    fn register(&self, m: &mut ModuleBuilder) {
+        use navree_http::ModuleBuilderHttpExt as _;
+        m.controller::<OpenPages>();
+    }
+}
+
+// A browser that must still set up two-factor authentication is served a public route and the
+// toolkit's own files as a guest is, so the page that tells it to set up can load its styles;
+// every route that needs a sign-in still refuses it, and so does the API.
+#[tokio::test]
+async fn a_browser_that_must_set_up_two_factor_is_served_public_routes_and_the_toolkits_files() {
+    let clock = support::clock();
+    let app = with_pages(support::clocked(&clock))
+        .module(EveryoneTwoFactorModule)
+        .module(OpenPagesModule)
+        .build()
+        .await;
+    let (_, browser) = signed_in_browser(&app, "anu@example.com").await;
+
+    // Served as to a guest: a public route and a file of the toolkit.
+    let open = browser.get("/open").send().await.assert_status(200);
+    assert!(open.text().contains("Open to all."), "{}", open.text());
+    browser
+        .get(navree_ui::assets::NAVREE_UI_URL)
+        .send()
+        .await
+        .assert_status(200);
+
+    // Still refused: a route that needs a sign-in, the API, and a page no route serves.
+    browser
+        .get("/closed")
+        .send()
+        .await
+        .assert_error_code(403, "two_factor_required");
+    whoami(&browser)
+        .await
+        .assert_error_code(403, "two_factor_required");
+
+    // The set-up itself still opens, and once it is done everything does.
+    browser
+        .get("/account/two-factor")
+        .send()
+        .await
+        .assert_status(200);
+    let setup = browser
+        .post("/api/auth/2fa/enable")
+        .xsrf()
+        .send()
+        .await
+        .assert_status(200)
+        .json_value();
+    let secret = setup["secret"].as_str().unwrap().to_owned();
+    browser
+        .post("/api/auth/2fa/confirm")
+        .xsrf()
+        .json(&json!({ "code": totp_code(&secret, &clock) }))
+        .send()
+        .await
+        .assert_status(200);
+    browser.get("/closed").send().await.assert_status(200);
+}
+
 /// Records `end_user_subscriptions` calls.
 #[derive(Default)]
 struct RecordingBroadcaster(Mutex<Vec<Uuid>>);
