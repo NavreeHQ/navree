@@ -27,7 +27,7 @@ pub struct AuthWords {
 }
 
 /// How many pages have words of their own.
-const PAGES: usize = 14;
+const PAGES: usize = 15;
 
 /// How many fields have a label of their own.
 const LABELS: usize = 10;
@@ -49,6 +49,7 @@ pub(super) enum Page {
     TwoFactorSecret,
     RecoveryCodes,
     TwoFactorOn,
+    Passkeys,
 }
 
 /// Each page's title and the line under it, by [`Page`]: the words the pages have always said.
@@ -108,6 +109,10 @@ const PAGE_WORDS: [(&str, &str); PAGES] = [
     (
         "Two-factor authentication",
         "It is on: signing in asks for a code from your authenticator app.",
+    ),
+    (
+        "Your passkeys",
+        "A passkey signs you in with this device, a phone or a security key, with no password to type.",
     ),
 ];
 
@@ -201,6 +206,13 @@ impl AuthWords {
     /// from your phone or security key.").
     pub fn passkey(self, title: impl Into<String>, lead: impl Into<String>) -> Self {
         self.page(Page::Passkey, title, lead)
+    }
+
+    /// The page where a signed-in person registers, names and removes their passkeys ("Your
+    /// passkeys"; "A passkey signs you in with this device, a phone or a security key, with no
+    /// password to type.").
+    pub fn passkeys(self, title: impl Into<String>, lead: impl Into<String>) -> Self {
+        self.page(Page::Passkeys, title, lead)
     }
 
     /// The set-up page of two-factor authentication while it is off ("Set up two-factor
@@ -349,6 +361,7 @@ mod tests {
             (|w, t, l| w.two_factor_secret(t, l), Page::TwoFactorSecret),
             (|w, t, l| w.recovery_codes(t, l), Page::RecoveryCodes),
             (|w, t, l| w.two_factor_on(t, l), Page::TwoFactorOn),
+            (|w, t, l| w.passkeys(t, l), Page::Passkeys),
         ];
         for (at, (set, page)) in pages.into_iter().enumerate() {
             assert_eq!(page as usize, at);

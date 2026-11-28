@@ -828,7 +828,8 @@ async fn every_route_of_the_pages_is_documented() {
         assert!(api.summary.is_some(), "{label}");
         assert_eq!(api.tags, ["Auth pages"], "{label}");
     }
-    assert_eq!(pages, 26);
+    // Two more with the passkeys page and its script.
+    assert_eq!(pages, 28);
 }
 
 /// A component of the app's own, with a stylesheet: an app that contributes one has pages that
@@ -944,4 +945,217 @@ async fn signing_out_answers_with_a_redirect_to_the_fresh_sign_in_page() {
     assert!(marked, "the page signing out leads to is marked");
     assert_eq!(header.as_deref(), Some("1"));
     assert_eq!(policy.as_deref(), Some(PAGE_CSP));
+}
+
+// ---------------------------------------------------------------------------
+// The passkeys page: a signed-in person registers a passkey, names it and removes it.
+// ---------------------------------------------------------------------------
+
+/// Registers a passkey named `name` for the user of `access`, through the token API, and its id.
+async fn register_for(app: &TestApp, access: &str, name: &str) -> String {
+    let authenticator = VirtualAuthenticator::new(RP_ID, ORIGIN);
+    let options = app
+        .client()
+        .post("/api/auth/passkeys/register/options")
+        .bearer(access)
+        .json(&json!({}))
+        .send()
+        .await
+        .assert_status(200)
+        .json_value();
+    let credential = authenticator.create(&options["publicKey"]);
+    app.client()
+        .post("/api/auth/passkeys/register")
+        .bearer(access)
+        .json(&json!({ "name": name, "credential": credential }))
+        .send()
+        .await
+        .assert_status(201)
+        .json_value()["id"]
+        .as_str()
+        .expect("an id")
+        .to_owned()
+}
+
+/// Signs `browser` in on the page with `email`.
+async fn sign_in_on_the_page(browser: &TestClient, email: &str) {
+    post_form(
+        browser,
+        "/sign-in",
+        &[("email", email), ("password", PASSWORD), ("next", "/")],
+    )
+    .await
+    .assert_status(303);
+}
+
+#[tokio::test]
+async fn the_passkeys_page_needs_a_session_and_lists_only_the_signed_in_persons_own_passkeys() {
+    let app = passkey_app(Arc::new(RecordingSink::default())).await;
+    let (_, anu, _) = signed_in(&app, "anu@example.com").await;
+    let (_, gauri, _) = signed_in(&app, "gauri@example.com").await;
+    let work = register_for(&app, &anu, "Work laptop").await;
+    let _phone = register_for(&app, &gauri, "Gauri's phone").await;
+
+    let browser = app.client();
+    open(&browser, "/account/passkeys").await.assert_status(401);
+    open(&browser, "/account/passkeys.js")
+        .await
+        .assert_status(200);
+
+    sign_in_on_the_page(&browser, "anu@example.com").await;
+    let page = open(&browser, "/account/passkeys")
+        .await
+        .assert_status(200)
+        .text();
+    assert!(page.contains("Work laptop"), "{page}");
+    assert!(!page.contains("Gauri"), "{page}");
+    assert!(
+        page.contains(&format!(r#"data-passkey-remove data-id="{work}""#)),
+        "{page}"
+    );
+    assert!(page.contains(r#"id="passkey-add""#), "{page}");
+    assert!(
+        page.contains(r#"<script src="/account/passkeys.js" defer></script>"#),
+        "{page}"
+    );
+    // The script finds the routes that already exist, and the page starts the session's token.
+    assert!(page.contains(r#"data-base="/api/auth/passkeys""#), "{page}");
+    assert!(browser.cookie(XSRF).is_some());
+}
+
+#[tokio::test]
+async fn a_name_a_person_gave_is_text_on_the_page() {
+    let app = passkey_app(Arc::new(RecordingSink::default())).await;
+    let (_, anu, _) = signed_in(&app, "anu@example.com").await;
+    register_for(&app, &anu, r#"<img src=x onerror=alert(1)>"#).await;
+    let browser = app.client();
+    sign_in_on_the_page(&browser, "anu@example.com").await;
+    let page = open(&browser, "/account/passkeys")
+        .await
+        .assert_status(200)
+        .text();
+    assert!(
+        page.contains("&lt;img src=x onerror=alert(1)&gt;"),
+        "{page}"
+    );
+    assert!(!page.contains("<img src=x"), "{page}");
+}
+
+#[tokio::test]
+async fn the_page_is_only_there_when_passkeys_are() {
+    let app = with_pages(support::clocked(&support::clock()))
+        .build()
+        .await;
+    let browser = app.client();
+    create_user(&app, "anu@example.com").await;
+    sign_in_on_the_page(&browser, "anu@example.com").await;
+    open(&browser, "/account/passkeys").await.assert_status(404);
+    open(&browser, "/account/passkeys.js")
+        .await
+        .assert_status(404);
+}
+
+#[tokio::test]
+async fn the_script_registers_names_and_removes_through_the_routes_that_exist() {
+    let app = passkey_app(Arc::new(RecordingSink::default())).await;
+    let script = open(&app.client(), "/account/passkeys.js")
+        .await
+        .assert_status(200);
+    assert_eq!(
+        script.header("content-type"),
+        Some("text/javascript; charset=utf-8")
+    );
+    let text = script.text();
+    for needed in [
+        "credentials.create",
+        "/register/options",
+        "/register",
+        "x-xsrf-token",
+        "DELETE",
+    ] {
+        assert!(text.contains(needed), "{needed}");
+    }
+}
+
+// What the script does, as a browser holding only the session: the routes the page offers
+// answer a session as they answered it, with the token, and a person removes a passkey.
+#[tokio::test]
+async fn a_browser_with_a_session_registers_and_removes_a_passkey_through_them() {
+    let app = passkey_app(Arc::new(RecordingSink::default())).await;
+    create_user(&app, "anu@example.com").await;
+    let browser = app.client();
+    sign_in_on_the_page(&browser, "anu@example.com").await;
+    let authenticator = VirtualAuthenticator::new(RP_ID, ORIGIN);
+
+    // Without the token a post is refused, as it is for any page.
+    browser
+        .post("/api/auth/passkeys/register/options")
+        .json(&json!({}))
+        .send()
+        .await
+        .assert_status(403);
+
+    let options = post_json(&browser, "/api/auth/passkeys/register/options", json!({}))
+        .await
+        .assert_status(200)
+        .json_value();
+    let credential = authenticator.create(&options["publicKey"]);
+    let created = post_json(
+        &browser,
+        "/api/auth/passkeys/register",
+        json!({ "name": "Kitchen tablet", "credential": credential }),
+    )
+    .await
+    .assert_status(201)
+    .json_value();
+    let id = created["id"].as_str().expect("an id").to_owned();
+
+    let page = open(&browser, "/account/passkeys")
+        .await
+        .assert_status(200)
+        .text();
+    assert!(page.contains("Kitchen tablet"), "{page}");
+
+    browser
+        .delete(&format!("/api/auth/passkeys/{id}"))
+        .xsrf()
+        .send()
+        .await
+        .assert_status(204);
+    let page = open(&browser, "/account/passkeys")
+        .await
+        .assert_status(200)
+        .text();
+    assert!(!page.contains("Kitchen tablet"), "{page}");
+}
+
+// The page is for the person themselves: an administrator who impersonates them is refused it, as
+// they are refused the routes the page calls.
+#[tokio::test]
+async fn the_passkeys_page_is_not_offered_while_impersonating() {
+    let clock = support::clock();
+    let app = with_pages(
+        support::with_access(&clock)
+            .config("auth.impersonation.enabled", true)
+            .config("auth.passkeys.enabled", true)
+            .config("auth.passkeys.rp_id", RP_ID)
+            .config("auth.passkeys.origins", json!([ORIGIN])),
+    )
+    .build()
+    .await;
+    let admin = create_user(&app, "admin@example.com").await;
+    grant_role(&app, admin.id, "support", &["users.impersonate"]).await;
+    let target = create_user(&app, "anu@example.com").await;
+    let browser = app.client();
+    sign_in_on_the_page(&browser, "admin@example.com").await;
+    open(&browser, "/account/passkeys").await.assert_status(200);
+
+    post_json(
+        &browser,
+        &format!("/api/auth/impersonate/{}", target.id),
+        json!({ "reason": "Ticket 42" }),
+    )
+    .await
+    .assert_status(200);
+    open(&browser, "/account/passkeys").await.assert_status(403);
 }

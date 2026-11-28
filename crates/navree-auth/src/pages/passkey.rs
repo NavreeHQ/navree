@@ -34,7 +34,9 @@ use http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use http::{HeaderValue, Method};
 use navree_contracts::TicketCheck;
 use navree_http::extract::Query;
-use navree_http::{ApiMeta, AppError, Form, IntoResponse, Json, Response, RouteDef};
+use navree_http::{
+    ApiMeta, AppError, CurrentPrincipal, Form, IntoResponse, Json, Response, RouteDef,
+};
 use navree_session::Session;
 use navree_ui::html::{SafeHtml, escape_into};
 use navree_ui::pages::ReturnTo;
@@ -47,10 +49,19 @@ use super::{
     PASSKEY_CALL, Page, PagesController, Paths, api, call_holder, link, page, signed_in_redirect,
     signed_in_target,
 };
-use crate::{AuthError, ClientMeta, PasskeyLoginOptionsInput, SessionSignIn};
+use crate::passkeys::PasskeyResource;
+use crate::{
+    AuthError, ClientMeta, PasskeyLoginOptionsInput, SessionSignIn, not_while_impersonating,
+};
 
 /// The script of the page.
 const SCRIPT: &str = include_str!("passkey.js");
+
+/// The script of the passkeys page.
+const PASSKEYS_SCRIPT: &str = include_str!("passkeys.js");
+
+/// Where the page for a signed-in person's passkeys is.
+pub(super) const PASSKEYS_PATH: &str = "/account/passkeys";
 
 /// How many ceremonies one client may start per minute.
 const CEREMONIES_PER_MINUTE: u32 = 30;
@@ -141,7 +152,165 @@ fn passkey_page(paths: &Paths, next: Option<&str>) -> navree_ui::View {
     )
 }
 
+/// The passkeys page: what the person has registered, each with a button to remove it, and a
+/// form that adds one. The buttons and the form work through `passkeys.js` and the JSON routes
+/// under `paths.passkeys_api`, so they are drawn only where a script runs.
+fn passkeys_page(paths: &Paths, passkeys: &[PasskeyResource]) -> navree_ui::View {
+    let day = |at: &navree_datetime::Timestamp| at.format("%-d %b %Y").to_string();
+    let list: Node = if passkeys.is_empty() {
+        Text::muted("You have no passkeys yet.").into()
+    } else {
+        el("ul")
+            .slot("passkey-list")
+            .children(
+                passkeys
+                    .iter()
+                    .map(|passkey| {
+                        let used = match &passkey.last_used_at {
+                            Some(at) => format!("Last used {}", day(at)),
+                            None => "Not used yet".to_owned(),
+                        };
+                        el("li").slot("passkey").children((
+                            el("div").children((
+                                el("strong").child(passkey.name.clone()),
+                                Text::muted(format!("Added {} · {used}", day(&passkey.created_at))),
+                            )),
+                            el("button")
+                                .slot("button")
+                                .attr("data-variant", "outline")
+                                .attr("data-size", "sm")
+                                .attr("type", "button")
+                                .flag("data-passkey-remove", true)
+                                .attr("data-id", passkey.id.to_string())
+                                .attr("data-script-only", "")
+                                .attr("aria-label", format!("Remove {}", passkey.name))
+                                .child("Remove"),
+                        ))
+                    })
+                    .collect::<Vec<_>>(),
+            )
+            .into()
+    };
+    let mut script = String::from("<script src=\"");
+    escape_into(&mut script, &format!("{}.js", paths.passkeys));
+    script.push_str("\" defer></script>");
+    page(
+        paths,
+        Page::Passkeys,
+        Stack::gap(4)
+            .children((
+                el("div")
+                    .slot("alert")
+                    .attr("data-tone", "danger")
+                    .attr("role", "alert")
+                    .attr("id", "passkeys-error")
+                    .flag("hidden", true),
+                list,
+                el("form")
+                    .attr("id", "passkey-add")
+                    .attr("data-base", paths.passkeys_api.clone())
+                    .attr("data-script-only", "")
+                    .children((
+                        el("label")
+                            .slot("label")
+                            .attr("for", "passkey-name")
+                            .child("Name this passkey"),
+                        el("input")
+                            .slot("input")
+                            .attr("id", "passkey-name")
+                            .attr("name", "name")
+                            .attr("type", "text")
+                            .attr("maxlength", "100")
+                            .attr("autocomplete", "off")
+                            .attr("placeholder", "Work laptop"),
+                        el("button")
+                            .slot("button")
+                            .attr("data-variant", "primary")
+                            .attr("type", "submit")
+                            .child("Add a passkey"),
+                    )),
+                el("noscript").child(Text::muted(
+                    "Adding and removing a passkey needs JavaScript.",
+                )),
+                Node::from(SafeHtml::trusted(script)),
+                link(paths, "Back", &paths.home),
+            ))
+            .into(),
+    )
+}
+
 impl PagesController {
+    /// The page where a signed-in person manages their passkeys and its script, when
+    /// `auth.passkeys.enabled`: the routes the script calls are the passkey routes that were
+    /// already there, with the rules they have.
+    fn account_passkey_routes(&self) -> Vec<RouteDef> {
+        let paths = self.paths.clone();
+        let absolute = |path: &str| format!("!{path}");
+        let mut routes = Vec::new();
+
+        // GET passkeys
+        let (service, at) = (self.service.clone(), paths.clone());
+        routes.push(
+            RouteDef::on(
+                Method::GET,
+                absolute(&paths.passkeys),
+                move |CurrentPrincipal(me): CurrentPrincipal, session: Session| {
+                    let (service, paths) = (service.clone(), at.clone());
+                    async move {
+                        // Starts the session's token, so the page's script finds the
+                        // XSRF-TOKEN cookie.
+                        session.csrf_token();
+                        let passkeys: Vec<PasskeyResource> = service
+                            .passkeys(me.user_id)
+                            .await
+                            .map_err(AuthError::into_app_error)?
+                            .iter()
+                            .map(PasskeyResource::from)
+                            .collect();
+                        Ok::<_, AppError>(passkeys_page(&paths, &passkeys).into_response())
+                    }
+                },
+            )
+            .authenticated()
+            .page()
+            .guard(not_while_impersonating())
+            .name("auth.pages.passkeys")
+            .api(ApiMeta {
+                description: Some(
+                    "The signed-in person's passkeys, with a form to add one and a button to \
+                     remove each. Not while impersonating (403)."
+                        .to_owned(),
+                ),
+                ..api("The passkeys page", &[403])
+            }),
+        );
+
+        // GET passkeys.js
+        routes.push(
+            RouteDef::on(
+                Method::GET,
+                absolute(&format!("{}.js", paths.passkeys)),
+                || async {
+                    let mut response = PASSKEYS_SCRIPT.into_response();
+                    let headers = response.headers_mut();
+                    headers.insert(
+                        CONTENT_TYPE,
+                        HeaderValue::from_static("text/javascript; charset=utf-8"),
+                    );
+                    headers.insert(
+                        CACHE_CONTROL,
+                        HeaderValue::from_static("public, max-age=3600"),
+                    );
+                    response
+                },
+            )
+            .public()
+            .name("auth.pages.passkeys.script")
+            .api(api("The passkeys page's script", &[])),
+        );
+        routes
+    }
+
     /// The routes of the passkey page, when `auth.passkeys.enabled`.
     pub(super) fn passkey_routes(&self) -> Vec<RouteDef> {
         let paths = self.paths.clone();
@@ -275,6 +444,7 @@ impl PagesController {
             }),
         );
         routes.extend(self.passkey_call_routes());
+        routes.extend(self.account_passkey_routes());
         routes
     }
 

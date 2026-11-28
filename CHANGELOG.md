@@ -555,6 +555,18 @@ every `@navree/*` package carries the same version.
   without one, and the buttons are the theme's outline buttons. The behaviour is in the parts
   module (1,313 bytes gzip of 2,048) and the rules in the looks sheet, which only a page that draws
   one links; `stepper` on a field that is not a number is a compile error.
+- `AuthPages` has a page where a signed-in person registers a passkey, names it and removes it:
+  `/account/passkeys`, mounted when `auth.passkeys.enabled` is on, so the sign-in page can offer
+  "Sign in with a passkey" to an app that turns passkeys on without the app writing the page.
+  It lists the person's own passkeys, each with when it was added and last used and a Remove
+  button, and a form that names a new one and adds it. Its script, `/account/passkeys.js`, runs
+  `navigator.credentials.create` and calls only the passkey routes that were already there
+  (`POST /api/auth/passkeys/register/options`, `POST /api/auth/passkeys/register` and `DELETE
+  /api/auth/passkeys/{id}`), with the session's CSRF token, so every check those routes make is
+  the page's; the page adds no route that registers, verifies or removes a passkey. It is refused
+  while an administrator impersonates the person, as those routes are, a name is shown as text,
+  and without a script the page lists the passkeys and says adding and removing need one. Its
+  words are `AuthWords::passkeys`.
 
 ### Fixed
 
