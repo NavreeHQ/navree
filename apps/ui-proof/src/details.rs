@@ -15,6 +15,7 @@ use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
 use navree::ui::form::FormView;
+use navree::ui::marketing::{CtaBand, Feature, FeatureGrid};
 use navree::ui::theme::{
     Appearance, Corner, Corners, Face, Mode, Rgb, Roles, Shape, SidebarSizes, Sizes, TextStyle,
     Theme, ThemeId, TypeScale,
@@ -250,6 +251,53 @@ fn bell() -> Node {
         .into()
 }
 
+/// A form of two fields drawn as one line with its button.
+#[derive(Debug, Deserialize, Validate, Form)]
+pub struct Subscribe {
+    /// Email
+    #[validate(email)]
+    #[form(widget = email)]
+    email: String,
+    /// Name
+    #[validate(skip)]
+    #[serde(default)]
+    name: String,
+}
+
+/// A form on one line, a feature and a call-to-action band on the inverse surface, each beside
+/// the same block drawn as it always was.
+fn lines() -> Grid {
+    Grid::cols(2).gap(4).children((
+        held(
+            "inline-form",
+            FormView::<Subscribe>::new()
+                .post("/details")
+                .submit("Subscribe")
+                .inline(),
+        ),
+        held(
+            "plain-form",
+            FormView::<Subscribe>::new()
+                .post("/details")
+                .submit("Subscribe"),
+        ),
+        held(
+            "inverse-feature",
+            FeatureGrid::new()
+                .cols(2)
+                .feature(Feature::new("Fast", "Pages in a blink.").inverse())
+                .feature(Feature::new("Plain", "Drawn as it always was.")),
+        ),
+        held(
+            "inverse-band",
+            CtaBand::new("proof-cta", "Start today.")
+                .lead("It takes a minute.")
+                .action(Button::primary("Build my dashboard").href("/details"))
+                .inverse(),
+        ),
+    ))
+}
+
 /// An amount that ticks two dollars a second, on its own and as a stat's figure.
 fn tickers() -> Grid {
     let ticking = || {
@@ -410,6 +458,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("stepper", "A number as a stepper", steppers()),
             section("charts", "A waffle and a release's stages", charts()),
             section("tick", "A figure that counts on", tickers()),
+            section("lines", "A form on one line and inverse blocks", lines()),
         )))
 }
 

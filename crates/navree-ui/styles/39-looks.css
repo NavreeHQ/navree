@@ -143,3 +143,10 @@ a[data-slot=notification-link]:hover{text-decoration:underline}
   & > [data-ui-step][aria-disabled=true]{opacity:.4;cursor:default}
 }
 @media (scripting:none){[data-slot=number-stepper] > [data-ui-step]{display:none}}
+
+/* A form drawn as one line: its fields and its buttons in a row, as a search bar is, wrapping on a narrow screen. */
+[data-slot=form][data-inline]{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:.75rem;
+  & > :is([data-slot=form-grid],[data-slot=form-stack]){display:contents}
+  & [data-slot=field]{flex:1 1 9rem;min-width:0}
+  & > [data-slot=form-actions]{display:flex;gap:.5rem;flex:none}
+}

@@ -1376,6 +1376,7 @@ pub struct FormView<T> {
     /// What ends the form: its submit button in a look, a button of the app's own, or none.
     actions: Actions,
     columns: bool,
+    inline: bool,
     csrf: Option<String>,
     date_locale: DateLocale,
     slider_labels: crate::flow::SliderLabels,
@@ -1413,6 +1414,7 @@ impl<T: Form> FormView<T> {
             uploads: BTreeMap::new(),
             actions: Actions::Drawn(ButtonVariant::Primary),
             columns: true,
+            inline: false,
             csrf: None,
             date_locale: DateLocale::english(),
             slider_labels: crate::flow::SliderLabels::default(),
@@ -1646,6 +1648,14 @@ impl<T: Form> FormView<T> {
     /// Puts every field on its own line.
     pub fn one_column(mut self) -> Self {
         self.columns = false;
+        self
+    }
+
+    /// Draws the form as one line: its fields and its buttons in a row, as a search bar or a
+    /// subscribe form is, wrapping onto more lines on a screen too narrow for them. Each field
+    /// keeps its label, and the buttons stand at the end. It links the looks stylesheet.
+    pub fn inline(mut self) -> Self {
+        self.inline = true;
         self
     }
 
@@ -2591,6 +2601,7 @@ impl<T: Form> FormView<T> {
         let fields = self.fields_node();
         let token = self.token_field();
         let id = self.scope();
+        let inline = self.inline;
         // A file goes with the form when no script sent it first.
         let files = self
             .shape
@@ -2614,7 +2625,12 @@ impl<T: Form> FormView<T> {
             .attr_opt("action", self.action.map(AttrHref))
             .attr_opt("enctype", files.then_some("multipart/form-data"))
             .flag("data-ui-form", true)
-            .uses(Uses::CORE)
+            .flag("data-inline", inline)
+            .uses(if inline {
+                Uses::CORE.with(Uses::LOOKS)
+            } else {
+                Uses::CORE
+            })
             .children((
                 token,
                 hidden,

@@ -28,6 +28,18 @@ FeatureGrid::new()
 
 `.plain()` lays the features out on the section's own background, with no card around each.
 
+## A feature on the inverse surface
+
+`Feature::inverse()` draws one tile of the grid on the theme's inverse surface: the other palette, a dark tile on a light page, with its title, its words and its link reading it. The other tiles are as they were, so one can stand out among them.
+
+```rust
+use navree::ui::marketing::{Feature, FeatureGrid};
+
+FeatureGrid::new()
+    .feature(Feature::new("Fast", "Pages in a blink.").inverse())
+    .feature(Feature::new("Plain", "Drawn as it always was."))
+```
+
 ## Anatomy
 
 <UiAnatomy component="feature-grid" />
