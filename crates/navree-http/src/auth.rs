@@ -29,7 +29,9 @@ pub trait Authenticator: Send + Sync + 'static {
 /// What an [`Authenticator`] keeps in the request when it cannot say yet whether a request must
 /// be refused, because it does not know the route: the authenticator answers `Ok(None)`, a
 /// guest, and puts this in the request. A route that is `public` is served to the request as to
-/// a guest; any other route is refused with this error in place of the 401 a guest gets. A
+/// a guest; any other route is refused with this error in place of the 401 a guest gets, and so
+/// is a route with an answer for a guest and one for a signed-in reader
+/// ([`RouteDef::on_guest_or`](crate::RouteDef::on_guest_or)): the request is neither. A
 /// session that must still set up its second factor is the case: the pages it needs and the
 /// toolkit's own files are public, and everything else is refused with `two_factor_required`.
 ///

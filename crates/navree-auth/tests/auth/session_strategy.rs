@@ -1043,6 +1043,12 @@ impl navree_http::Controller for OpenPages {
                 Html("<p>Signed in only.</p>").into_response()
             })
             .authenticated(),
+            RouteDef::on_guest_or(
+                Method::GET,
+                "!/home",
+                || async { Html("<p>Welcome, visitor.</p>").into_response() },
+                || async { Html("<p>Your desk.</p>").into_response() },
+            ),
         ]
     }
 }
@@ -1110,6 +1116,75 @@ async fn a_browser_that_must_set_up_two_factor_is_served_public_routes_and_the_t
         .await
         .assert_status(200);
     browser.get("/closed").send().await.assert_status(200);
+}
+
+// A browser that must still set up two-factor authentication is neither a guest nor signed in:
+// a page with an answer for each (`on_guest_or`) refuses it as a page that needs a sign-in does,
+// and the sign-in and sign-up pages send it on to the set-up, as signing in did, in place of a
+// form that would sign it in again.
+#[tokio::test]
+async fn a_browser_that_must_set_up_two_factor_is_neither_a_guest_nor_signed_in() {
+    let clock = support::clock();
+    let app = support::clocked(&clock)
+        .module(SessionModule::for_root(SessionOptions::default()))
+        .module(UiModule)
+        .module(AuthPages::new().sign_up())
+        .module(EveryoneTwoFactorModule)
+        .module(OpenPagesModule)
+        .build()
+        .await;
+    let visitor = app.client();
+    let home = visitor.get("/home").send().await.assert_status(200);
+    assert!(home.text().contains("Welcome, visitor."), "{}", home.text());
+
+    let (_, browser) = signed_in_browser(&app, "anu@example.com").await;
+    let home = browser.get("/home").send().await;
+    assert!(
+        !home.text().contains("Welcome, visitor."),
+        "{}",
+        home.text()
+    );
+    home.assert_error_code(403, "two_factor_required");
+    for page in ["/sign-in", "/sign-up"] {
+        let answer = browser
+            .get(page)
+            .header("accept", "text/html")
+            .send()
+            .await
+            .assert_status(303);
+        let to = answer.header("location").unwrap_or_default();
+        assert!(
+            to.starts_with("/account/two-factor"),
+            "{page} sends to {to}"
+        );
+    }
+
+    // Once set up: the signed-in answer, and the sign-in page goes on as for anyone signed in.
+    let setup = browser
+        .post("/api/auth/2fa/enable")
+        .xsrf()
+        .send()
+        .await
+        .assert_status(200)
+        .json_value();
+    let secret = setup["secret"].as_str().unwrap().to_owned();
+    browser
+        .post("/api/auth/2fa/confirm")
+        .xsrf()
+        .json(&json!({ "code": totp_code(&secret, &clock) }))
+        .send()
+        .await
+        .assert_status(200);
+    let home = browser.get("/home").send().await.assert_status(200);
+    assert!(home.text().contains("Your desk."), "{}", home.text());
+    let onward = browser
+        .get("/sign-in")
+        .header("accept", "text/html")
+        .send()
+        .await
+        .assert_status(303);
+    let to = onward.header("location").unwrap_or_default();
+    assert!(!to.starts_with("/account/two-factor"), "{to}");
 }
 
 /// Records `end_user_subscriptions` calls.

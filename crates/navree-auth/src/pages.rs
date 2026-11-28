@@ -1565,6 +1565,17 @@ impl Controller for PagesController {
                         if signed_in(&parts) {
                             return onward(paths.after(query.next.as_deref())).into_response();
                         }
+                        // A session that must still set up its second factor has signed in:
+                        // it goes on to the set-up, as signing in sent it, not to a form
+                        // that would sign it in again.
+                        if this.service.two_factor_setup_required(&session) {
+                            return signed_in_redirect(
+                                &this.service,
+                                &session,
+                                &paths,
+                                query.next.as_deref(),
+                            );
+                        }
                         let next = query
                             .next
                             .as_deref()
@@ -2101,17 +2112,27 @@ impl PagesController {
         let absolute = format!("!{path}");
         let mut routes = Vec::new();
 
-        let at = paths.clone();
+        let (at, auth) = (paths.clone(), self.service.clone());
         routes.push(
             RouteDef::on(
                 Method::GET,
                 absolute.clone(),
                 move |parts: Parts, session: Session, Query(query): Query<SignInQuery>| {
-                    let paths = at.clone();
+                    let (paths, service) = (at.clone(), auth.clone());
                     async move {
                         if signed_in(&parts) {
                             return onward(paths.after_sign_up(query.next.as_deref()))
                                 .into_response();
+                        }
+                        // A session that must still set up its second factor has signed in:
+                        // the set-up, not a form for a new account.
+                        if service.two_factor_setup_required(&session) {
+                            return signed_in_redirect(
+                                &service,
+                                &session,
+                                &paths,
+                                query.next.as_deref(),
+                            );
                         }
                         let next = query
                             .next

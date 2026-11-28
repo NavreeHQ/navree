@@ -544,7 +544,10 @@ every `@navree/*` package carries the same version.
   refusal in the request (`navree::http::SignInRefusal`, new), and the router answers a route that
   needs a sign-in with that refusal in place of a 401: an authenticated route and the API still
   answer 403 `two_factor_required`, and the set-up routes still open. An authenticator of your own
-  can keep a refusal the same way.
+  can keep a refusal the same way. Such a session is neither a guest nor signed in, so an address
+  with an answer for each (`RouteDef::on_guest_or`) refuses it with the same error in place of the
+  guest's page, and the sign-in and sign-up pages of `AuthPages` send it on to the set-up page, as
+  signing in does, in place of a form that would sign it in again.
 
 ## [1.7.0] - 2026-11-27
 
