@@ -56,8 +56,8 @@ impl PageNote {
     }
 
     /// The line under the page's title ([`AppPage::subtitle`]), when it has one.
-    pub(crate) fn subtitle(&self) -> Option<&str> {
-        self.page.subtitle.as_deref()
+    pub(crate) fn subtitle(&self) -> Option<String> {
+        self.page.subtitle.as_ref().map(Node::text_content)
     }
 
     /// What stands beside the page's heading, then what stands in its top bar
