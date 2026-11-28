@@ -1062,7 +1062,8 @@
         "typography/thumb",
         "typography/headings",
         "typography/text",
-        "typography/tones"
+        "typography/tones",
+        "typography/mono"
       ]
     },
     {
@@ -1243,6 +1244,7 @@
         "alert/actions",
         "alert/default",
         "alert/tones",
+        "alert/looks",
         "alert/title-only"
       ]
     },
@@ -15563,6 +15565,30 @@
       "slots": []
     },
     {
+      "id": "typography/mono",
+      "component": "typography",
+      "slug": "mono",
+      "title": "Mono and medium text",
+      "kind": "gallery",
+      "code": "[\n    (\n        \"Mono in a sentence\",\n        Text::new((\n            \"Lease \",\n            Text::new(\"lease_01HZ\").inline().mono(),\n            \" ends in 4 days.\",\n        )),\n    ),\n    (\n        \"Mono and medium\",\n        Text::new(\"₹1,416\").inline().mono().strong(),\n    ),\n    (\n        \"The chip\",\n        Text::new((\"Run \", Text::code(\"navree dev\"), \" to start.\")),\n    ),\n]",
+      "src": "/ui-preview/typography/mono.html",
+      "height": 120,
+      "layout": "center",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [
+        "Mono in a sentence",
+        "Mono and medium",
+        "The chip"
+      ],
+      "slots": []
+    },
+    {
       "id": "kbd/default",
       "component": "kbd",
       "slug": "default",
@@ -19394,6 +19420,30 @@
         "Success",
         "Warning",
         "Danger"
+      ],
+      "slots": []
+    },
+    {
+      "id": "alert/looks",
+      "component": "alert",
+      "slug": "looks",
+      "title": "Tinted, with no icon, on one line",
+      "kind": "gallery",
+      "code": "[\n    (\n        \"Info\",\n        Alert::new(AlertTone::Info)\n            .title(\"Cards are charged at the end of the month\")\n            .body(\"Usage until then is on your invoice.\"),\n    ),\n    (\n        \"Tinted, no icon\",\n        Alert::new(AlertTone::Success)\n            .tinted()\n            .without_icon()\n            .title(\"You keep what you earn\")\n            .body(\"Payouts are made on the 5th of each month.\"),\n    ),\n    (\n        \"On one line\",\n        Alert::new(AlertTone::Danger)\n            .tinted()\n            .without_icon()\n            .inline()\n            .title(\"Two nodes are down.\")\n            .body(\"Rentals on them are paused.\")\n            .actions(Button::new(\"Open\").href(\"/nodes\")),\n    ),\n]",
+      "src": "/ui-preview/alert/looks.html",
+      "height": 120,
+      "layout": "center",
+      "cells": "wide",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [
+        "Info",
+        "Tinted, no icon",
+        "On one line"
       ],
       "slots": []
     },
