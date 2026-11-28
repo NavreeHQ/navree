@@ -705,9 +705,127 @@ impl CtaBand {
     }
 }
 
-root_methods!(LogoCloud, FeatureGrid, FeatureRows, StatBand, Testimonials);
+/// How fast a [`Ticker`] goes round.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TickerSpeed {
+    /// A minute for the list to go round once.
+    Slow,
+    /// Forty seconds: the default.
+    #[default]
+    Normal,
+    /// Twenty-five seconds.
+    Fast,
+}
+
+impl TickerSpeed {
+    const fn value(self) -> Option<&'static str> {
+        match self {
+            Self::Slow => Some("slow"),
+            Self::Normal => None,
+            Self::Fast => Some("fast"),
+        }
+    }
+}
+
+/// A band that scrolls a list of short items sideways without end: "recent activity", the cities
+/// a service is running in. It pauses while the pointer is over it or focus is inside it, and
+/// for a reader who asks for less motion it stands still as a row of the items that wraps.
+///
+/// The list is written twice so that the loop has no seam; the second copy is hidden from
+/// assistive technology and cannot take focus, so a screen reader and the keyboard meet each
+/// item once. The motion is the stylesheet's alone: it needs no script.
+///
+/// ```
+/// use navree_ui::marketing::Ticker;
+/// use navree_ui::render;
+///
+/// let ticker = Ticker::new("Recent activity")
+///     .item("Harleen booked 8 seats in Ludhiana")
+///     .item("A depot opened in Jalandhar");
+/// let html = render(&ticker.into());
+/// assert!(html.starts_with(r#"<section data-slot="ticker" aria-label="Recent activity">"#));
+/// assert_eq!(html.matches(r#"data-slot="ticker-item""#).count(), 4);
+/// ```
+#[derive(Clone, Debug)]
+#[must_use]
+pub struct Ticker {
+    el: Element,
+    label: Cow<'static, str>,
+    items: Vec<Node>,
+    speed: TickerSpeed,
+}
+
+impl Ticker {
+    /// A ticker named `label` for assistive technology.
+    pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
+        Self {
+            el: el("section").slot("ticker").uses(Uses::MARKETING),
+            label: label.into(),
+            items: Vec::new(),
+            speed: TickerSpeed::Normal,
+        }
+    }
+
+    /// Adds an item: a short line, or a link.
+    pub fn item(mut self, item: impl Into<Node>) -> Self {
+        self.items.push(item.into());
+        self
+    }
+
+    /// Adds several items.
+    pub fn items(mut self, items: impl IntoNodes) -> Self {
+        items.push_into(&mut self.items);
+        self
+    }
+
+    /// How fast it goes round.
+    pub fn speed(mut self, speed: TickerSpeed) -> Self {
+        self.speed = speed;
+        self
+    }
+
+    fn into_node(self) -> Node {
+        if self.items.is_empty() {
+            return Node::Empty;
+        }
+        let item = |node: Node, hidden: bool| {
+            el("li")
+                .slot("ticker-item")
+                .attr_opt("aria-hidden", hidden.then_some("true"))
+                .flag("inert", hidden)
+                .child(node)
+        };
+        let copy = self.items.clone();
+        self.el
+            .attr("aria-label", self.label)
+            .attr_opt("data-speed", self.speed.value())
+            .child(
+                el("ul").slot("ticker-track").children((
+                    self.items
+                        .into_iter()
+                        .map(|node| item(node, false))
+                        .collect::<Vec<_>>(),
+                    copy.into_iter()
+                        .map(|node| item(node, true))
+                        .collect::<Vec<_>>(),
+                )),
+            )
+            .into()
+    }
+}
+
+root_methods!(
+    LogoCloud,
+    FeatureGrid,
+    FeatureRows,
+    StatBand,
+    Testimonials,
+    Ticker
+);
 into_node!(
     LogoCloud,
+    Ticker,
     Feature,
     FeatureGrid,
     FeatureRow,

@@ -22,6 +22,19 @@ LogoCloud::new()
 
 <UiAnatomy component="logo-cloud" />
 
+## A ticker
+
+`Ticker` is a band that scrolls a list of short items sideways without end: recent activity, the cities a service runs in. It pauses while the pointer is over it or focus is inside it, and for a reader who asks for less motion it stands still as a row of the items that wraps. The list is written twice so the loop has no seam; the second copy is hidden from assistive technology and cannot take focus, so a screen reader and the keyboard meet each item once. The motion is the stylesheet's alone, with no script, and `.speed(TickerSpeed::Slow)` or `Fast` changes how long a lap takes (40 seconds without it).
+
+```rust
+use navree::ui::marketing::{Ticker, TickerSpeed};
+
+Ticker::new("Recent activity")
+    .item("Harleen booked 8 seats in Ludhiana")
+    .item("A depot opened in Jalandhar")
+    .speed(TickerSpeed::Slow)
+```
+
 ## Keyboard and accessibility
 
 <UiA11y>

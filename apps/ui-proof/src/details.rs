@@ -15,7 +15,7 @@ use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
 use navree::ui::form::FormView;
-use navree::ui::marketing::{CtaBand, Feature, FeatureGrid};
+use navree::ui::marketing::{CtaBand, Feature, FeatureGrid, Ticker};
 use navree::ui::theme::{
     Appearance, Corner, Corners, Face, Mode, Rgb, Roles, Shape, SidebarSizes, Sizes, TextStyle,
     Theme, ThemeId, TypeScale,
@@ -251,6 +251,24 @@ fn bell() -> Node {
         .into()
 }
 
+/// A ticker of recent activity, one item of it a link.
+fn ticker() -> Node {
+    held(
+        "ticker",
+        Ticker::new("Recent activity")
+            .item("Harleen booked 8 seats in Ludhiana")
+            .item(
+                el("a")
+                    .attr("href", "/details")
+                    .child("A depot opened in Jalandhar"),
+            )
+            .item("Gurpreet topped up the balance")
+            .item("A shop added 16 items in Agra")
+            .item("Harleen approved a refund"),
+    )
+    .into()
+}
+
 /// A form of two fields drawn as one line with its button.
 #[derive(Debug, Deserialize, Validate, Form)]
 pub struct Subscribe {
@@ -459,6 +477,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("charts", "A waffle and a release's stages", charts()),
             section("tick", "A figure that counts on", tickers()),
             section("lines", "A form on one line and inverse blocks", lines()),
+            section("ticker", "A ticker", ticker()),
         )))
 }
 
