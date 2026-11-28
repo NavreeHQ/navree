@@ -132,6 +132,23 @@ struct Account {
 
 The heading is drawn in the theme's `card_title` step and the line of help in its `small` step ([Type](/docs/ui/themes/#type)).
 
+## A number as a stepper
+
+`#[form(stepper)]` on a number field (an integer, a float or a `Decimal`) draws it as a [stepper](/docs/components/input/#as-a-stepper): a button, the value large in the mono face and a button. The field's `range` rule gives it its bounds. Nothing about what the field posts or how the server reads it changes, and `stepper` on a field that is not a number is a compile error.
+
+```rust
+use navree::ui::{Form, Validate};
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize, Validate, Form)]
+struct Pricing {
+    /// Price per hour
+    #[validate(range(min = 0.0, max = 10.0))]
+    #[form(stepper, help = "In dollars.")]
+    price: f64,
+}
+```
+
 ## Two forms of one type on a page
 
 Every id a form writes is made of its type's id and the field's name (`new-deal-title`), so the same form drawn twice, as in two dialogs, repeats them: a label would find the wrong field, and an `aria-describedby` the wrong help. `FormView::id_prefix` puts a prefix and a hyphen before every id the form writes and every reference to one: the form's own id, each field's, the ids of its help and its error, and those of the pickers, uploads, sliders and controls of your own it draws.

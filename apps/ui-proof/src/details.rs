@@ -43,7 +43,8 @@ pub fn theme() -> Theme {
                 .timeline_detail(TextStyle::px(12).line(1.4))
                 .fact_label(TextStyle::px(12).weight(500).tracking(0.0))
                 .fact_value(TextStyle::px(12).face(Face::Mono))
-                .fact_detail(TextStyle::px(12).weight(500)),
+                .fact_detail(TextStyle::px(12).weight(500))
+                .stepper_value(TextStyle::px(44).weight(500).tracking(-0.04)),
         )
         .corners(Corners::new().sidebar_card(Corner::Px(14)))
         .sizes(
@@ -249,6 +250,33 @@ fn bell() -> Node {
         .into()
 }
 
+/// A price in dollars to the cent, in steps of five cents, between none and ten.
+#[derive(Debug, Deserialize, Validate, Form)]
+pub struct Pricing {
+    /// Price per hour
+    #[validate(range(min = 0.0, max = 10.0))]
+    #[form(stepper, help = "In dollars, in steps of five cents.")]
+    price: f64,
+}
+
+fn steppers() -> Grid {
+    Grid::cols(2).gap(4).children((
+        held(
+            "stepper",
+            NumberStepper::new(
+                Input::number("proof-price")
+                    .attr("aria-label", "Price per hour")
+                    .value("1.07")
+                    .attr("min", "0")
+                    .attr("max", "1.2")
+                    .attr("step", "0.05"),
+            )
+            .words("Lower the price by 5 cents", "Raise the price by 5 cents"),
+        ),
+        held("stepper-form", FormView::<Pricing>::new().post("/details")),
+    ))
+}
+
 fn bells() -> Grid {
     Grid::cols(2).gap(4).children((
         held("bell", bell()),
@@ -328,6 +356,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("events", "Timelines and fact cards", events()),
             section("sections", "A form in sections", sections()),
             section("bell", "The notification bell's panel", bells()),
+            section("stepper", "A number as a stepper", steppers()),
         )))
 }
 

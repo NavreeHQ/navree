@@ -1,8 +1,10 @@
 //! Input, Textarea, NativeSelect, Checkbox, Switch, RadioGroup, Label, Field,
-//! FieldSet, InputGroup.
+//! FieldSet, InputGroup, NumberStepper.
 
-use super::{Size, root_methods};
-use crate::icons;
+use std::borrow::Cow;
+
+use super::{Button, ButtonVariant, Size, root_methods};
+use crate::icons::{self, Icon};
 use crate::node::{Attr, AttrValue, Element, IntoNodes, Node, Uses, el, into_node};
 
 /// The kind of an [`Input`].
@@ -957,6 +959,74 @@ impl InputGroup {
     }
 }
 
+/// A number as a stepper: a button that takes one step off, the value large in the mono face,
+/// and a button that adds one, for a figure a person nudges more than types, such as a price
+/// or a count of seats. The value is a number input like any other, with the `min`, `max` and
+/// `step` it was given: the buttons press `stepDown` and `stepUp` on it, so they stop at the
+/// bounds, and what is posted is what is in the field, checked by the server as any number is.
+/// Without a script the buttons are not drawn and the field is typed into.
+///
+/// ```
+/// use navree_ui::{Input, NumberStepper, render};
+///
+/// let price = NumberStepper::new(Input::number("price").value("1.07").attr("min", "0").attr("step", "0.05"))
+///     .words("Lower the price by 5 cents", "Raise the price by 5 cents");
+/// let html = render(&price.into());
+/// assert!(html.starts_with(r#"<div data-slot="number-stepper">"#));
+/// assert!(html.contains(r#"name="price""#) && html.contains(r#"data-ui-step="-1""#));
+/// ```
+///
+/// The value is drawn in the theme's [`stepper_value`](crate::theme::TypeScale::stepper_value)
+/// step, 32 px without one. It links the parts module and the looks stylesheet.
+#[derive(Clone, Debug)]
+#[must_use]
+pub struct NumberStepper {
+    el: Element,
+    input: Input,
+    words: [Cow<'static, str>; 2],
+}
+
+impl NumberStepper {
+    /// A stepper over `input`, which should be a [number](Input::number) input with its bounds and
+    /// step set.
+    pub fn new(input: Input) -> Self {
+        Self {
+            el: el("div")
+                .slot("number-stepper")
+                .uses(Uses::PARTS.with(Uses::LOOKS)),
+            input,
+            words: [Cow::Borrowed("Decrease"), Cow::Borrowed("Increase")],
+        }
+    }
+
+    /// The names of the two buttons for a screen reader, "Decrease" and "Increase" without
+    /// them: say what each does, such as "Lower the price by 5 cents".
+    pub fn words(
+        mut self,
+        decrease: impl Into<Cow<'static, str>>,
+        increase: impl Into<Cow<'static, str>>,
+    ) -> Self {
+        self.words = [decrease.into(), increase.into()];
+        self
+    }
+
+    fn into_node(self) -> Node {
+        let [decrease, increase] = self.words;
+        let button = |glyph: Icon, word: Cow<'static, str>, step: &'static str| {
+            Button::icon_only(glyph, word.into_owned())
+                .variant(ButtonVariant::Outline)
+                .attr("data-ui-step", step)
+        };
+        self.el
+            .children((
+                button(icons::MINUS, decrease, "-1"),
+                self.input,
+                button(icons::PLUS, increase, "1"),
+            ))
+            .into()
+    }
+}
+
 root_methods!(
     Input,
     Textarea,
@@ -967,7 +1037,8 @@ root_methods!(
     Label,
     Field,
     FieldSet,
-    InputGroup
+    InputGroup,
+    NumberStepper
 );
 into_node!(
     Input,
@@ -979,5 +1050,6 @@ into_node!(
     Label,
     Field,
     FieldSet,
-    InputGroup
+    InputGroup,
+    NumberStepper
 );

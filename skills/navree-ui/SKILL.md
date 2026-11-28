@@ -515,6 +515,7 @@ picks the control:
 `#[form(...)]` takes `label`, `placeholder`, `help`, `prompt`, `error`
 (replaces any failed rule's message), `addon = "field"`, `rows`, `max`,
 `autofocus`, `wide`, `mono` (a field typed into, in the theme's mono face),
+`stepper` (a number as a button, a large mono value and a button),
 `size = xs | sm | md | lg` (the theme's field height of that step; on the
 struct, for every field), `section = "Heading"` with `section_help = "A
 line"` (starts a headed group of fields here, up to the next such field) and

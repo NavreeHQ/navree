@@ -611,6 +611,8 @@ pub struct FormField {
     pub section: Option<&'static str>,
     /// The line of help under the heading of the section it starts (`section_help = ".."`).
     pub section_help: Option<&'static str>,
+    /// A number drawn as a [`NumberStepper`](crate::NumberStepper): `#[form(stepper)]`.
+    pub stepper: bool,
 }
 
 impl FormField {
@@ -642,6 +644,7 @@ impl FormField {
             size: Size::Md,
             section: None,
             section_help: None,
+            stepper: false,
         }
     }
 
@@ -764,6 +767,13 @@ impl FormField {
     /// Sets its height's step.
     pub const fn size(mut self, size: Size) -> Self {
         self.size = size;
+        self
+    }
+
+    /// Draws a number as a [`NumberStepper`](crate::NumberStepper): `#[form(stepper)]` on a field
+    /// that is a number writes it. It changes how the field looks and what it posts not at all.
+    pub const fn stepper(mut self, stepper: bool) -> Self {
+        self.stepper = stepper;
         self
     }
 
@@ -1884,7 +1894,12 @@ impl<T: Form> FormView<T> {
                 if kind == InputKind::DateTime && value.is_some_and(|text| text.len() > 16) {
                     input = input.attr("step", "1");
                 }
-                self.finish_input(input, field, &rules, value).into()
+                let input = self.finish_input(input, field, &rules, value);
+                if field.stepper && kind == InputKind::Number {
+                    crate::NumberStepper::new(input).into()
+                } else {
+                    input.into()
+                }
             }
             Widget::DatePicker => {
                 let mut picker = DatePicker::new(field.name)

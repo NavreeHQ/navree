@@ -33,6 +33,8 @@ struct FieldHints {
     autofocus: bool,
     wide: bool,
     mono: bool,
+    /// A number drawn as a stepper.
+    stepper: bool,
     size: Option<Ident>,
     skip: bool,
     /// The heading of the section this field starts, and its line of help.
@@ -65,13 +67,14 @@ fn hints(attrs: &[syn::Attribute]) -> syn::Result<FieldHints> {
                 "autofocus" => out.autofocus = true,
                 "wide" => out.wide = true,
                 "mono" => out.mono = true,
+                "stepper" => out.stepper = true,
                 "size" => out.size = Some(meta.value()?.parse()?),
                 "skip" => out.skip = true,
                 "section" => out.section = Some(meta.value()?.parse()?),
                 "section_help" => out.section_help = Some(meta.value()?.parse()?),
                 _ => {
                     return Err(meta.error(format!(
-                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, size, section, section_help or skip"
+                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, stepper, size, section, section_help or skip"
                     )));
                 }
             }
@@ -193,6 +196,33 @@ fn section_call(hint: &FieldHints) -> syn::Result<Option<TokenStream>> {
             "`section_help` is the line under a section's heading: give the field `section = \"..\"` too",
         )),
         (None, None) => Ok(None),
+    }
+}
+
+/// Whether a field is a number: the widget it names, or the one its type implies.
+fn is_number(widget: Option<&Ident>, element: Option<&str>, many: bool) -> bool {
+    match widget.map(|widget| widget.unraw().to_string()) {
+        Some(widget) => widget == "number",
+        None => {
+            !many
+                && matches!(
+                    element,
+                    Some(
+                        "i8" | "i16"
+                            | "i32"
+                            | "i64"
+                            | "isize"
+                            | "u8"
+                            | "u16"
+                            | "u32"
+                            | "u64"
+                            | "usize"
+                            | "f32"
+                            | "f64"
+                            | "Decimal"
+                    )
+                )
+        }
     }
 }
 
@@ -421,6 +451,19 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
         // Only what a field says beyond the defaults is written, so a form that says none of it
         // builds its fields as before.
         let mono = hint.mono.then(|| quote!(.mono(true)));
+        if hint.stepper
+            && !is_number(
+                hint.widget.as_ref(),
+                element_name.as_deref(),
+                many.is_some(),
+            )
+        {
+            return Err(syn::Error::new_spanned(
+                ident,
+                "`stepper` is for a number: an integer, a float or a `Decimal`",
+            ));
+        }
+        let stepper = hint.stepper.then(|| quote!(.stepper(true)));
         let size = match &hint.size {
             Some(size) => Some(named_size(&ui, size)?),
             None => form_size.clone(),
@@ -464,6 +507,7 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
                 .secret(#secret_control)
                 #mono
                 #size
+                #stepper
                 #section,
         });
         values.push(quote! {
@@ -717,6 +761,28 @@ mod tests {
             refused.contains("`section_help`") && refused.contains("section = "),
             "{refused}"
         );
+    }
+
+    #[test]
+    fn a_stepper_is_for_a_number() {
+        for (widget, element, many, number) in [
+            (None, Some("f64"), false, true),
+            (None, Some("i32"), false, true),
+            (None, Some("Decimal"), false, true),
+            (Some("number"), Some("String"), false, true),
+            (None, Some("String"), false, false),
+            (None, Some("bool"), false, false),
+            (Some("text"), Some("i32"), false, false),
+            (None, Some("i32"), true, false),
+            (Some("money"), Some("Money"), false, false),
+        ] {
+            let widget = widget.map(ident);
+            assert_eq!(
+                super::is_number(widget.as_ref(), element, many),
+                number,
+                "{widget:?} {element:?} {many}"
+            );
+        }
     }
 
     #[test]

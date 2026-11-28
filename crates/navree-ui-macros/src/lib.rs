@@ -38,7 +38,8 @@ mod table;
 /// (its own height), `section = "..."` (starts a section here: this field and the
 /// ones after it, up to the next that starts one, are drawn under that heading) with
 /// `section_help = "..."` (the line under it), and the flags `autofocus`, `wide`,
-/// `mono` (its text in the mono face, for a field typed into) and `skip`.
+/// `mono` (its text in the mono face, for a field typed into), `stepper` (a number
+/// drawn as a button, a large value and a button) and `skip`.
 #[proc_macro_derive(Form, attributes(form))]
 pub fn derive_form(input: TokenStream) -> TokenStream {
     let input = syn::parse_macro_input!(input as syn::DeriveInput);

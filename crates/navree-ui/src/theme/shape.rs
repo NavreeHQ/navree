@@ -293,7 +293,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 35;
+const STEPS: usize = 36;
 
 /// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
 /// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
@@ -527,6 +527,12 @@ impl TypeScale {
         self.with(34, style)
     }
 
+    /// The value of a [`NumberStepper`](crate::NumberStepper), between its two buttons.
+    /// Without it: 32 px, 500, in the mono face.
+    pub const fn stepper_value(self, style: TextStyle) -> Self {
+        self.with(35, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -573,6 +579,7 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-auth-lead", 'i', "auth_lead"),
     ("text-auth-input", 'j', "auth_input"),
     ("text-auth-link", 'k', "auth_link"),
+    ("text-stepper-value", 'l', "stepper_value"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
