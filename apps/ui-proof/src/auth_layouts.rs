@@ -9,6 +9,8 @@
 //! | `/auth-layouts?case=flush-end` | the panel after the form, flush, its line facing the form |
 //! | `/auth-layouts?case=start` | the panel first, inset and inverse, with a brand and a footer |
 //! | `/auth-layouts?case=end` | the panel after the form, inset and inverse, a brand, a footer, a form column 400 px wide with no card and links as ghost buttons |
+//! | `/auth-layouts?case=bar` | a bar across the top, a form column 560 px wide, the panel's content at its top with a foot, and the page's text in the theme's own steps |
+//! | `/auth-layouts?case=bar-off` | the same layout in the same theme without the steps asked for |
 //!
 //! `?mode=dark` or `?mode=light` draws the page in that mode. The inset cases are in a theme with a
 //! shape (a 12 px panel corner) and an inverse surface of its own.
@@ -21,7 +23,9 @@ use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
 use navree::ui::form::FormView;
 use navree::ui::marketing::Brand;
-use navree::ui::theme::{Appearance, Mode, Theme};
+use navree::ui::theme::{
+    Appearance, FieldSizes, Mode, Shape, Sizes, TextStyle, Theme, ThemeId, TypeScale,
+};
 use navree::ui::*;
 use serde::Deserialize;
 
@@ -116,6 +120,43 @@ fn plain() -> Node {
         .into()
 }
 
+/// A theme with a step for each of the sign-in page's own texts: a 20 px brand, a 32 px heading, a
+/// 15 px lead and input, links at weight 500, and fields 44 px high.
+fn steps_theme() -> Theme {
+    let shape = Shape::new()
+        .type_scale(
+            TypeScale::new()
+                .auth_brand(TextStyle::px(20).weight(600).tracking(-0.03))
+                .auth_heading(TextStyle::px(32).line(1.1).weight(600).tracking(-0.03))
+                .auth_lead(TextStyle::px(15).line(1.6))
+                .auth_input(TextStyle::px(15))
+                .auth_link(TextStyle::px(13).weight(500)),
+        )
+        .sizes(Sizes::new().fields(FieldSizes::new().md(44).padding_x(14)));
+    Theme::custom(
+        ThemeId::parse("proof-auth-steps").expect("a theme id"),
+        "Auth steps",
+        *Theme::NEUTRAL.spec(),
+    )
+    .and_then(|theme| theme.with_shape(shape))
+    .expect("the steps theme reads and its values are in range")
+}
+
+/// The bar layout: a header across the top, a wide column, a panel lined up at its top with a foot.
+fn bar(steps: bool) -> AuthLayout {
+    let layout = AuthLayout::new(plain())
+        .header(Row::gap(3).children((Text::new("Kesar").strong(), Text::muted("Step 2 of 4"))))
+        .brand(brand())
+        .footer(footer())
+        .aside(panel())
+        .aside_label("About Kesar")
+        .aside_end()
+        .aside_top()
+        .aside_foot(Text::muted("Trusted by two thousand teams."))
+        .wide_body(560);
+    if steps { layout.type_steps() } else { layout }
+}
+
 fn brand() -> Brand {
     Brand::new("Kesar", "/auth-layouts?case=end").mark(Picture::decorative(
         &crate::app_blocks::MARK,
@@ -154,6 +195,8 @@ fn layout(name: &str) -> (AuthLayout, Theme) {
                 .aside_inverse(),
             shaped_theme(),
         ),
+        "bar" => (bar(true), steps_theme()),
+        "bar-off" => (bar(false), steps_theme()),
         _ => (
             AuthLayout::new(plain())
                 .brand(brand())
