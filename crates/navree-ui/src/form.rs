@@ -43,6 +43,22 @@ use crate::op::{Envelope, Op};
 use crate::shell::AppShell;
 use crate::view::View;
 
+impl Widget {
+    /// Whether the field holds a list of values: a multi select or chips that are on and off.
+    pub(crate) const fn is_list(self) -> bool {
+        matches!(self, Self::Multi | Self::MultiChips)
+    }
+
+    /// Whether the field is one choice of a few the toolkit lists, drawn as cards, segments
+    /// or chips: a post is held to its choices.
+    pub(crate) const fn is_listed_choice(self) -> bool {
+        matches!(
+            self,
+            Self::OptionCards | Self::OptionRows | Self::Segmented | Self::Chips | Self::MultiChips
+        )
+    }
+}
+
 /// How a field is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -66,6 +82,23 @@ pub enum Widget {
     Multi,
     /// Radio buttons.
     Radio,
+    /// One choice of a few as cards, one real radio per card
+    /// ([`OptionCards`](crate::OptionCards)): the title, description, icon, badge and
+    /// amount of each card come from the field's type (`#[option(description = ..)]`), or
+    /// from [`FormView::cards`].
+    OptionCards,
+    /// The same as [`Widget::OptionCards`], drawn as rows one under another, each led by a
+    /// radio ring and ended by a badge or an amount.
+    OptionRows,
+    /// One choice of a few as joined segments on a track, real radios underneath
+    /// (a [`ToggleGroup`](crate::ToggleGroup) in its `Segmented` look).
+    Segmented,
+    /// One choice of a few as chips, real radios underneath (a
+    /// [`ToggleGroup`](crate::ToggleGroup) in its `Chips` look).
+    Chips,
+    /// Many choices as chips that are on and off, real checkboxes underneath, for a field
+    /// of the type [`Many`]. `#[form(widget = chips)]` on a `Many<T>` is this.
+    MultiChips,
     /// A checkbox.
     Checkbox,
     /// A switch.
@@ -539,6 +572,8 @@ pub struct FormField {
     pub wide: bool,
     /// A select's or radio group's choices: `(value, label)`.
     pub options: &'static [(&'static str, &'static str)],
+    /// What each of an option cards field's cards says beyond its title.
+    pub cards: &'static [OptionCardSpec],
     /// The most values a [`Many`] field takes: the browser stops at it, and
     /// [`decode`] refuses a post that goes past it.
     pub max: Option<u32>,
@@ -590,6 +625,7 @@ impl FormField {
             autofocus: false,
             wide: false,
             options: &[],
+            cards: &[],
             max: None,
             instant: false,
             decimal: false,
@@ -653,6 +689,12 @@ impl FormField {
     /// Sets a select's or radio group's choices.
     pub const fn options(mut self, options: &'static [(&'static str, &'static str)]) -> Self {
         self.options = options;
+        self
+    }
+
+    /// Sets what each card of an option cards field says beyond its title.
+    pub const fn cards(mut self, cards: &'static [OptionCardSpec]) -> Self {
+        self.cards = cards;
         self
     }
 
@@ -783,8 +825,76 @@ pub trait Options {
     /// `(value, label)` for each variant.
     const OPTIONS: &'static [(&'static str, &'static str)];
 
+    /// What each variant's card says beyond its title, from `#[option(description = ..,
+    /// badge = .., amount = .., unit = .., icon = ..)]`, for a field drawn as
+    /// [`Widget::OptionCards`]. Empty for a type whose variants say none of it.
+    const CARDS: &'static [OptionCardSpec] = &[];
+
     /// This variant's value.
     fn option_value(&self) -> &'static str;
+}
+
+/// What an option card says beyond its title, written on a variant of an enum with
+/// `#[derive(Options)]`: `#[option(description = "..", badge = "..", amount = "..",
+/// unit = "..", icon = icons::HANDSHAKE)]`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct OptionCardSpec {
+    /// The value the card posts.
+    pub value: &'static str,
+    /// A muted line under the title.
+    pub description: Option<&'static str>,
+    /// A badge at the end of the card.
+    pub badge: Option<&'static str>,
+    /// An amount at the end of the card.
+    pub amount: Option<&'static str>,
+    /// The unit under the amount.
+    pub unit: Option<&'static str>,
+    /// An icon before the title.
+    pub icon: Option<crate::icons::Icon>,
+}
+
+impl OptionCardSpec {
+    /// A card that posts `value` and says nothing more.
+    pub const fn new(value: &'static str) -> Self {
+        Self {
+            value,
+            description: None,
+            badge: None,
+            amount: None,
+            unit: None,
+            icon: None,
+        }
+    }
+
+    /// Sets the description.
+    pub const fn description(mut self, description: Option<&'static str>) -> Self {
+        self.description = description;
+        self
+    }
+
+    /// Sets the badge.
+    pub const fn badge(mut self, badge: Option<&'static str>) -> Self {
+        self.badge = badge;
+        self
+    }
+
+    /// Sets the amount and its unit.
+    pub const fn amount(
+        mut self,
+        amount: Option<&'static str>,
+        unit: Option<&'static str>,
+    ) -> Self {
+        self.amount = amount;
+        self.unit = unit;
+        self
+    }
+
+    /// Sets the icon.
+    pub const fn icon(mut self, icon: Option<crate::icons::Icon>) -> Self {
+        self.icon = icon;
+        self
+    }
 }
 
 /// A value as a form shows it. `None` leaves the field empty.
@@ -1143,6 +1253,7 @@ fn native_in(rules: &[FieldRules], field: &FormField) -> Native {
             Widget::Checkbox
                 | Widget::Switch
                 | Widget::Multi
+                | Widget::MultiChips
                 | Widget::Phone
                 | Widget::PhoneText
                 | Widget::Textarea { .. }
@@ -1232,6 +1343,7 @@ pub struct FormView<T> {
     errors: BTreeMap<String, Vec<String>>,
     options: BTreeMap<&'static str, Vec<(String, String)>>,
     rich: BTreeMap<&'static str, Vec<crate::select::Choice>>,
+    cards: BTreeMap<&'static str, Vec<crate::OptionCard>>,
     searches: BTreeMap<&'static str, Href>,
     uploads: BTreeMap<&'static str, crate::Upload>,
     /// What ends the form: its submit button in a look, a button of the app's own, or none.
@@ -1269,6 +1381,7 @@ impl<T: Form> FormView<T> {
             errors: BTreeMap::new(),
             options: BTreeMap::new(),
             rich: BTreeMap::new(),
+            cards: BTreeMap::new(),
             searches: BTreeMap::new(),
             uploads: BTreeMap::new(),
             actions: Actions::Drawn(ButtonVariant::Primary),
@@ -1431,6 +1544,19 @@ impl<T: Form> FormView<T> {
         options: impl IntoIterator<Item = (String, String)>,
     ) -> Self {
         self.options.insert(field, options.into_iter().collect());
+        self
+    }
+
+    /// Sets the cards of an option cards field (`#[form(widget = option_cards)]`) when they are
+    /// known only at run time: a price from the database, a plan that is not offered to
+    /// everyone. They replace what the field's type says in `#[option(..)]`; a value a card
+    /// posts must be one the field's type reads, or the post is refused.
+    pub fn cards(
+        mut self,
+        field: &'static str,
+        cards: impl IntoIterator<Item = crate::OptionCard>,
+    ) -> Self {
+        self.cards.insert(field, cards.into_iter().collect());
         self
     }
 
@@ -1664,6 +1790,48 @@ impl<T: Form> FormView<T> {
         }
     }
 
+    /// The cards of an option cards field: the form's own, or the field's type's, each with the
+    /// title the field's choices give it.
+    fn cards_of(&self, field: &FormField) -> Vec<crate::OptionCard> {
+        if let Some(cards) = self.cards.get(field.name) {
+            return cards.clone();
+        }
+        self.choices_of(field)
+            .into_iter()
+            .map(|choice| {
+                let mut card =
+                    crate::OptionCard::new(choice.value().to_owned(), choice.label().to_owned());
+                if let Some(spec) = field.cards.iter().find(|spec| spec.value == choice.value()) {
+                    if let Some(text) = spec.description {
+                        card = card.description(text);
+                    }
+                    if let Some(glyph) = spec.icon {
+                        card = card.icon(glyph);
+                    }
+                    if let Some(text) = spec.badge {
+                        card = card.badge(crate::Badge::new(text));
+                    }
+                    if let Some(text) = spec.amount {
+                        card = card.amount(text, spec.unit.map(Node::from));
+                    }
+                }
+                card
+            })
+            .collect()
+    }
+
+    /// The ids of the help and the error a field draws, for the control to name as what
+    /// describes it.
+    fn described_ids(&self, field: &FormField, invalid: bool) -> Option<String> {
+        let id = self.field_id(field);
+        match (field.help.is_some(), invalid) {
+            (true, true) => Some(format!("{id}-help {id}-error")),
+            (true, false) => Some(format!("{id}-help")),
+            (false, true) => Some(format!("{id}-error")),
+            (false, false) => None,
+        }
+    }
+
     fn picker_id(&self, field: &FormField) -> String {
         format!("{}-{}-picker", self.scope(), field.name)
     }
@@ -1844,6 +2012,57 @@ impl<T: Form> FormView<T> {
                 }
                 if rules.required {
                     group = group.required();
+                }
+                group.into()
+            }
+            Widget::OptionCards | Widget::OptionRows => {
+                let mut cards = crate::OptionCards::new(field.name, field.label)
+                    .layout(if field.widget == Widget::OptionRows {
+                        crate::OptionCardsLayout::Rows
+                    } else {
+                        crate::OptionCardsLayout::Tiles
+                    })
+                    .invalid(invalid)
+                    .cards(self.cards_of(field));
+                if let Some(ids) = self.described_ids(field, invalid) {
+                    cards = cards.described_by(ids);
+                }
+                if let Some(value) = value {
+                    cards = cards.selected(value.to_owned());
+                }
+                if rules.required {
+                    cards = cards.required();
+                }
+                cards.into()
+            }
+            Widget::Segmented | Widget::Chips | Widget::MultiChips => {
+                let many = field.widget == Widget::MultiChips;
+                let mut group = if many {
+                    crate::ToggleGroup::multiple(field.name, field.label)
+                } else {
+                    crate::ToggleGroup::single(field.name, field.label)
+                }
+                .variant(if field.widget == Widget::Segmented {
+                    crate::ToggleVariant::Segmented
+                } else {
+                    crate::ToggleVariant::Chips
+                })
+                .size(field.size);
+                for choice in self.choices_of(field) {
+                    group = group.item(crate::ToggleItem::new(
+                        choice.value().to_owned(),
+                        choice.label().to_owned(),
+                    ));
+                }
+                group = if many {
+                    group.values(self.values_of(field.name))
+                } else if let Some(value) = value {
+                    group.value(value.to_owned())
+                } else {
+                    group
+                };
+                if let Some(ids) = self.described_ids(field, invalid) {
+                    group = group.described_by(ids);
                 }
                 group.into()
             }
@@ -2069,6 +2288,34 @@ impl<T: Form> FormView<T> {
                         .child(text)
                 }))
             }
+            Widget::OptionCards
+            | Widget::OptionRows
+            | Widget::Segmented
+            | Widget::Chips
+            | Widget::MultiChips => {
+                let mut box_el = el("div")
+                    .slot("field")
+                    .flag("data-invalid", error.is_some());
+                // Option cards draw their label as the legend of their fieldset.
+                if !matches!(field.widget, Widget::OptionCards | Widget::OptionRows) {
+                    box_el = box_el.child(el("span").slot("label").child(field.label));
+                }
+                box_el = box_el.child(self.control(field));
+                if let Some(help) = field.help {
+                    box_el = box_el.child(
+                        el("p")
+                            .slot("field-description")
+                            .attr("id", format!("{id}-help"))
+                            .child(help),
+                    );
+                }
+                box_el.child(error.map(|text| {
+                    el("p")
+                        .slot("field-error")
+                        .attr("id", format!("{id}-error"))
+                        .child(text)
+                }))
+            }
             Widget::Radio => {
                 let box_el = el("div")
                     .slot("field")
@@ -2180,6 +2427,11 @@ impl<T: Form> FormView<T> {
                     | Widget::Listbox
                     | Widget::Combobox
                     | Widget::Radio
+                    | Widget::OptionCards
+                    | Widget::OptionRows
+                    | Widget::Segmented
+                    | Widget::Chips
+                    | Widget::MultiChips
                     | Widget::Multi => {
                         let choices = self.choices_of(field);
                         values
@@ -3339,13 +3591,37 @@ fn list_values<'a>(pairs: &'a [(String, String)], name: &'a str) -> impl Iterato
         .filter(|value| !value.is_empty() && !value.contains(SEPARATOR))
 }
 
+/// The non-empty values posted under `name`.
+fn list_values_all<'a>(
+    pairs: &'a [(String, String)],
+    name: &'a str,
+) -> impl Iterator<Item = &'a str> {
+    pairs
+        .iter()
+        .filter(move |(field, _)| field == name)
+        .map(|(_, value)| value.as_str())
+        .filter(|value| !value.is_empty())
+}
+
 /// The list fields that took more values than their limit. A limit the browser keeps
 /// is only a convenience, so the post is held to it too: with JavaScript off, this is
 /// the only check.
 fn over_limit<T: Form>(pairs: &[(String, String)], words: &AppMessages) -> FieldErrors {
     let mut errors = FieldErrors::new();
     for field in T::FIELDS {
-        let (Widget::Multi, Some(max)) = (field.widget, field.max) else {
+        // A post is held to the choices a field lists, as the browser would offer them.
+        if field.widget.is_listed_choice() && !field.options.is_empty() {
+            let unknown = list_values_all(pairs, field.name)
+                .any(|value| !field.options.iter().any(|(own, _)| *own == value));
+            if unknown {
+                errors.insert(
+                    field.name.to_owned(),
+                    vec![words.render(field.name, "form.choice", &[])],
+                );
+                continue;
+            }
+        }
+        let (true, Some(max)) = (field.widget.is_list(), field.max) else {
             continue;
         };
         if list_values(pairs, field.name).count() > max as usize {
@@ -3438,7 +3714,7 @@ where
     // A list field's values are read together: the deserializer takes a name once.
     let lists: Vec<(&'static str, String)> = T::FIELDS
         .iter()
-        .filter(|field| field.widget == Widget::Multi)
+        .filter(|field| field.widget.is_list())
         .map(|field| {
             let mut joined = String::new();
             let mut count = 0;
@@ -3463,7 +3739,7 @@ where
         let Some(field) = T::FIELDS.iter().find(|field| field.name == name) else {
             continue;
         };
-        if field.widget == Widget::Multi {
+        if field.widget.is_list() {
             continue;
         }
         if value.is_empty() && field.optional {
@@ -3489,6 +3765,10 @@ where
             | Widget::Listbox
             | Widget::Combobox
             | Widget::Radio
+            | Widget::OptionCards
+            | Widget::OptionRows
+            | Widget::Segmented
+            | Widget::Chips
             | Widget::DatePicker
             | Widget::TimePicker
             | Widget::Money
@@ -3497,7 +3777,7 @@ where
             | Widget::Slider
             | Widget::File => kept.push((field.name, "")),
             // Read above, with the values it has.
-            Widget::Multi => {}
+            Widget::Multi | Widget::MultiChips => {}
         }
     }
     // Serde stops at the first value of the wrong type. To name every such field,
@@ -3608,9 +3888,16 @@ fn type_error_key(field: &FormField) -> &'static str {
         Widget::Input(InputKind::Time) | Widget::TimePicker => "form.time",
         Widget::Input(InputKind::DateTime) => "form.moment",
         _ if field.instant => "form.moment",
-        Widget::Select | Widget::Listbox | Widget::Combobox | Widget::Multi | Widget::Radio => {
-            "form.choice"
-        }
+        Widget::Select
+        | Widget::Listbox
+        | Widget::Combobox
+        | Widget::Multi
+        | Widget::Radio
+        | Widget::OptionCards
+        | Widget::OptionRows
+        | Widget::Segmented
+        | Widget::Chips
+        | Widget::MultiChips => "form.choice",
         Widget::Phone | Widget::PhoneText => "form.phone",
         _ => "form.invalid",
     }

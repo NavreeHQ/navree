@@ -44,6 +44,7 @@ pub const GROUPS: &[Group] = &[
             "checkbox",
             "switch",
             "radio-group",
+            "option-cards",
             "phone-input",
             "input-otp",
             "color-picker",
@@ -451,6 +452,13 @@ pub const COMPONENTS: &[Component] = &[
         "choice-cards",
         "ChoiceCards",
         &["ChoiceCards", "ChoiceCard", "ChoiceCardsVariant"],
+        "thumb",
+    )
+    .parts("default"),
+    component(
+        "option-cards",
+        "OptionCards",
+        &["OptionCards", "OptionCard", "OptionCardsLayout"],
         "thumb",
     )
     .parts("default"),

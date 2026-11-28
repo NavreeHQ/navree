@@ -966,10 +966,54 @@ fn the_choice_cards_sheet_is_at_most_2_kb_gzip_and_comes_only_with_a_group() {
 
     assert!(size("choice-cards") <= 2048, "{}", size("choice-cards"));
     let page = |body: Node| linked(&View::new("x").body(body).to_html());
-    let cards = ChoiceCards::new("Mode").card(ChoiceCard::link("Rent", "/rent"));
-    assert_eq!(page(cards.into()), (vec![], vec!["navree-ui", "choice-cards"]));
+    let cards = ChoiceCards::new("Mode").card(ChoiceCard::link("Sales", "/sales"));
+    assert_eq!(
+        page(cards.into()),
+        (vec![], vec!["navree-ui", "choice-cards"])
+    );
     assert_eq!(assets::scripts(Uses::CHOICE_CARDS).count(), 0);
     assert_eq!(assets::stylesheets(Uses::CHOICE_CARDS).count(), 1);
+}
+
+/// The option cards' and the segments' styles are sheets of their own, each linked by a page that
+/// draws the part and by no other, with no script of their own.
+#[test]
+fn the_option_cards_and_segments_sheets_are_small_and_come_only_with_their_part() {
+    use navree_ui::{OptionCard, OptionCards, ToggleGroup, ToggleItem, ToggleVariant};
+
+    assert!(size("option-cards") <= 1536, "{}", size("option-cards"));
+    assert!(size("segments") <= 1024, "{}", size("segments"));
+    let page = |body: Node| linked(&View::new("x").body(body).to_html());
+    let field = OptionCards::new("plan", "Plan").card(OptionCard::new("a", "A"));
+    assert_eq!(
+        page(field.into()),
+        (vec![], vec!["navree-ui", "option-cards"])
+    );
+    // A toggle group in the segments or chips look brings the menus module's keys and its sheet
+    // and the segments' own; one with no look asked for brings what it always did.
+    let group = |variant: Option<ToggleVariant>| {
+        let group = ToggleGroup::single("view", "View").item(ToggleItem::new("a", "A"));
+        match variant {
+            Some(variant) => group.variant(variant),
+            None => group,
+        }
+    };
+    assert_eq!(
+        page(group(Some(ToggleVariant::Segmented)).into()),
+        (vec!["menus"], vec!["navree-ui", "segments", "menus-styles"])
+    );
+    assert_eq!(
+        page(group(Some(ToggleVariant::Chips)).into()),
+        (vec!["menus"], vec!["navree-ui", "segments", "menus-styles"])
+    );
+    assert_eq!(
+        page(group(None).into()),
+        (vec!["menus"], vec!["navree-ui", "menus-styles"])
+    );
+    for uses in [Uses::OPTION_CARDS, Uses::SEGMENTS] {
+        assert_eq!(assets::scripts(uses).count(), 0);
+        assert_eq!(assets::stylesheets(uses).count(), 1);
+    }
 }
 
 /// The looks sheet's bit is its own.
@@ -1076,6 +1120,8 @@ fn no_two_modules_share_a_bit() {
         Uses::KEY_VALUES,
         Uses::CHECKLIST,
         Uses::CHOICE_CARDS,
+        Uses::OPTION_CARDS,
+        Uses::SEGMENTS,
     ];
     for (at, one) in all.iter().enumerate() {
         for other in &all[at + 1..] {

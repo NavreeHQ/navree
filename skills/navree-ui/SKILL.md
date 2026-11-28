@@ -528,8 +528,14 @@ two forms of one type on a page (two dialogs) from repeating their ids; call
 The submit button takes another look with `.submit_variant(ButtonVariant)`,
 or is a `Button` of your own with `.submit_button(button)` (the form makes it
 submit); `.without_actions()` draws no buttons, for a dialog's footer that
-names `form_id()`. A field drawn by something of your own (a `ToggleGroup`
-of plans, chips, option cards) is a `FieldControl` given with
+names `form_id()`. One choice of a few as cards, segments or chips is a
+widget of the derive, with real radios or checkboxes underneath and the
+field's label, help and error around it: `#[form(widget = option_cards)]`
+(tiles) or `option_rows` (rows), with what each card says as
+`#[option(description = .., badge = .., amount = .., unit = .., icon = ..)]`
+on the variants or `FormView::cards(field, cards)`; `segmented` (joined
+segments on a track) and `chips` (a `Many<T>` field is checkboxes). A field
+none of these draws is a `FieldControl` given with
 `#[form(control = PATH)]`: never write markup for a control the form can't
 draw.
 
@@ -1068,7 +1074,7 @@ come from the component catalog of the docs
 | Group | Components |
 |---|---|
 | Actions | `Button`, `ButtonGroup`, `Toggle`, `ToggleGroup`, `DropdownMenu`, `ContextMenu`, `Menubar` |
-| Inputs | `Field`, `Input`, `InputGroup`, `Textarea`, `NativeSelect`, `Select`, `Combobox`, `MultiSelect`, `Checkbox`, `Switch`, `RadioGroup`, `PhoneInput`, `InputOtp`, `ColorPicker`, `Upload`, `Questionnaire`, and Forms (`FormView`, `Submit`) |
+| Inputs | `Field`, `Input`, `InputGroup`, `Textarea`, `NativeSelect`, `Select`, `Combobox`, `MultiSelect`, `Checkbox`, `Switch`, `RadioGroup`, `OptionCards`, `PhoneInput`, `InputOtp`, `ColorPicker`, `Upload`, `Questionnaire`, and Forms (`FormView`, `Submit`) |
 | Date and time | `Calendar`, `DatePicker`, `DateRangePicker`, `TimePicker`, `DateTimePicker` |
 | Display | `Card`, `Badge`, `StatusDot`, `Avatar`, `AvatarGroup`, `Item`, `KeyValues`, `Checklist`, `ChoiceCards`, Heading and Text, `Kbd`, `Attachment`, Message and Bubble, `Timeline`, `ActivityFeed`, `Trace`, FactCard and FactGrid, `Markdown`, `CodeBlock` |
 | Feedback | `Alert`, `Toast`, `Empty`, `EmptyState`, `ErrorPage`, `Forbidden`, `NotFound`, `SignInRequired`, `Progress`, `Skeleton`, `Spinner` |
@@ -1096,7 +1102,7 @@ colours; `KeyValues::new().rows([KeyValue::new(key, value)])` is the facts of on
 `Plain`, `Divided` or `Summary` look, with `Spacing` steps for the rhythm: use it, not `Row`s of two
 `Text`s; `ChoiceCards::new(label).cards([ChoiceCard::link(title, href).chosen(..)])`
 is cards for one choice, links (`aria-current`) or buttons (`aria-pressed`)
-in a `Tile`, `Large`, `Row` or `List` look;
+in a `Tile`, `Large`, `Row` or `List` look; in a form use `OptionCards`;
 `Checklist::new().item(ChecklistItem::new(text))` is a short list of lines each led by a tick
 (`ChecklistItem::status(badge, text)` by a badge, `plain(text)` by nothing), in a `Compact`, `Body` or
 `Large` look: use it, not a `Stack` of `Row`s with an icon; `StatusDot::new(word).tone(..)` is a dot and a word with no chip;

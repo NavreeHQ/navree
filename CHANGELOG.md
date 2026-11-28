@@ -353,6 +353,26 @@ every `@navree/*` package carries the same version.
   hairlines, a hover and a bar at the start edge of the chosen one). Corners are the theme's panel
   and card corners. The styles are a sheet of their own (`Uses::CHOICE_CARDS`), linked only by a
   page that draws a group.
+- `OptionCards` is one choice of a few as cards in a form, one real radio per card with the card as
+  its label, so it posts with its form, keeps what was chosen when a form is drawn again and works
+  with JavaScript off. In a derived form it is a widget, `#[form(widget = option_cards)]` (tiles)
+  or `option_rows` (rows with a radio ring), and `FormView` draws it under the field's label with
+  its help and error. What each card says is `#[option(description = .., badge = .., amount = ..,
+  unit = .., icon = ..)]` on the variants of the `Options` enum, or `FormView::cards(field, cards)`
+  for what is known at run time. A post with a value outside a field's choices is refused with the
+  field's error, for these widgets and for `segmented` and `chips`. `Widget` gains `OptionCards`,
+  `OptionRows`, `Segmented`, `Chips` and `MultiChips`, `FormField` a `cards` field, `Options` a
+  `CARDS` constant with a default and `OptionCardSpec` is new; a form field of your own is still a
+  `FieldControl`. The styles are a sheet of their own (`Uses::OPTION_CARDS`).
+- A `ToggleGroup` can be drawn as segments or as chips: `ToggleVariant::Segmented` joins the items
+  on a track in the theme's `segment_track` colour with the chosen one raised in `segment_on`, and
+  `ToggleVariant::Chips` draws each item as a pill, each that is on filled with the accent. They are
+  still real radios or checkboxes, and in a derived form they are widgets: `#[form(widget =
+  segmented)]` and `#[form(widget = chips)]` (checkboxes on a `Many<T>` field), drawn under the
+  field's label with its help and error. `ToggleGroup::item_padding` takes 12, 13, 14 or 16 px of
+  `Spacing`, which gains a 13 px step, and `ToggleGroup::described_by` names the help and error
+  that describe the group. The styles are a sheet of their own (`Uses::SEGMENTS`), linked only by a
+  group in one of these looks.
 
 ### Fixed
 

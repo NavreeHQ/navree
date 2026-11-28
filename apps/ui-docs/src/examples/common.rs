@@ -28,6 +28,15 @@ pub fn all() -> Vec<Example> {
             .start()
             .width(620),
         gallery!("choice-cards", "looks", "Looks", choice_cards_looks).medium(),
+        single!("toggle-group", "segmented", "Segments", toggle_group_segmented).start(),
+        single!("toggle-group", "chips", "Chips", toggle_group_chips).start(),
+        single!("option-cards", "thumb", "Option cards", option_cards_thumb).start(),
+        single!("option-cards", "default", "Option cards", option_cards_default)
+            .start()
+            .width(560),
+        single!("option-cards", "rows", "Rows", option_cards_rows)
+            .start()
+            .width(480),
     ]
 }
 
@@ -204,4 +213,63 @@ fn choice_cards_looks() -> impl IntoIterator<Item = (&'static str, ChoiceCards)>
             ]),
         ),
     ]
+}
+
+fn option_cards_thumb() -> OptionCards {
+    OptionCards::new("plan", "Plan")
+        .cards([
+            OptionCard::new("starter", "Starter").icon(icons::SERVER),
+            OptionCard::new("team", "Team").icon(icons::USERS),
+        ])
+        .selected("team")
+}
+
+fn option_cards_default() -> OptionCards {
+    OptionCards::new("method", "Pay with")
+        .cards([
+            OptionCard::new("card", "Card").icon(icons::CREDIT_CARD),
+            OptionCard::new("upi", "UPI").icon(icons::SMARTPHONE),
+            OptionCard::new("bank", "Bank transfer").icon(icons::LANDMARK),
+        ])
+        .selected("upi")
+}
+
+fn option_cards_rows() -> OptionCards {
+    OptionCards::new("plan", "Plan")
+        .layout(OptionCardsLayout::Rows)
+        .cards([
+            OptionCard::new("starter", "Starter")
+                .description("One server, no support")
+                .badge(Badge::new("Free")),
+            OptionCard::new("team", "Team")
+                .description("Ten servers and a person to call")
+                .amount("₹999", Some("a month".into())),
+        ])
+        .selected("team")
+}
+
+fn toggle_group_segmented() -> ToggleGroup {
+    ToggleGroup::single("period", "Billed")
+        .variant(ToggleVariant::Segmented)
+        .item(ToggleItem::new("month", "Monthly"))
+        .item(ToggleItem::new("quarter", "Quarterly"))
+        .item(ToggleItem::new("year", "Yearly"))
+        .value("quarter")
+}
+
+fn toggle_group_chips() -> Stack {
+    Stack::gap(3).children((
+        ToggleGroup::single("home", "Home region")
+            .variant(ToggleVariant::Chips)
+            .item(ToggleItem::new("mumbai", "Mumbai"))
+            .item(ToggleItem::new("pune", "Pune"))
+            .item(ToggleItem::new("chennai", "Chennai"))
+            .value("pune"),
+        ToggleGroup::multiple("also", "Also in")
+            .variant(ToggleVariant::Chips)
+            .item(ToggleItem::new("mumbai", "Mumbai"))
+            .item(ToggleItem::new("pune", "Pune"))
+            .item(ToggleItem::new("chennai", "Chennai"))
+            .values(["mumbai", "chennai"]),
+    ))
 }

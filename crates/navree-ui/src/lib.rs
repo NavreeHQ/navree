@@ -149,7 +149,9 @@ pub use flow::{
     StepState, Stepper, StepperLabels, StepperVariant, Toolbar, ToolbarItem, Tree, TreeChildren,
     TreeNode, TreeSelect, TreeSelection, TreeState, Wizard, WizardOutcome, WizardPage, WizardStep,
 };
-pub use form::{Control, ControlCx, ControlField, FieldControl, FormView, Money, Submit};
+pub use form::{
+    Control, ControlCx, ControlField, FieldControl, FormView, Money, OptionCardSpec, Submit,
+};
 pub use hint::{Presented, Role, Standard};
 pub use html::{Href, HrefError, LocalHref, SafeHtml};
 pub use island::{Island, IslandScript};

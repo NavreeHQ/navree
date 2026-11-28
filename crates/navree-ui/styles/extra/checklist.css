@@ -23,5 +23,5 @@
 
 /* The steps of Spacing: the gap between lines. */
 [data-slot=checklist]{
-  &[data-rows="7"]{--cl-rows:.4375rem}&[data-rows="8"]{--cl-rows:.5rem}&[data-rows="9"]{--cl-rows:.5625rem}&[data-rows="10"]{--cl-rows:.625rem}&[data-rows="12"]{--cl-rows:.75rem}&[data-rows="14"]{--cl-rows:.875rem}&[data-rows="16"]{--cl-rows:1rem}
+  &[data-rows="7"]{--cl-rows:.4375rem}&[data-rows="8"]{--cl-rows:.5rem}&[data-rows="9"]{--cl-rows:.5625rem}&[data-rows="10"]{--cl-rows:.625rem}&[data-rows="12"]{--cl-rows:.75rem}&[data-rows="13"]{--cl-rows:.8125rem}&[data-rows="14"]{--cl-rows:.875rem}&[data-rows="16"]{--cl-rows:1rem}
 }

@@ -181,6 +181,10 @@ const FILES = [
   ["checklist", "css", "text/css; charset=utf-8", await extraCss(["checklist.css"])],
   // Choice cards: tiles, large cards, rows or a flush list, links or buttons, one chosen. No script.
   ["choice-cards", "css", "text/css; charset=utf-8", await extraCss(["choice-cards.css"])],
+  // Option cards: one real radio per card, in a form. No script.
+  ["option-cards", "css", "text/css; charset=utf-8", await extraCss(["option-cards.css"])],
+  // A toggle group drawn as segments on a track or as chips. No script of its own: the menus module's keys.
+  ["segments", "css", "text/css; charset=utf-8", await extraCss(["segments.css"])],
   // The blocks of a public site: header, hero, sections, pricing, questions, frames, footer. No script.
   ["marketing", "css", "text/css; charset=utf-8", await extraCss(["marketing.css"])],
 ];

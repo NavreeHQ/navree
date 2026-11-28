@@ -365,6 +365,13 @@ impl Uses {
     /// The choice cards' stylesheet: no script, only the styles of a
     /// [`ChoiceCards`](crate::ChoiceCards) group, linked on a page that draws one.
     pub const CHOICE_CARDS: Self = Self(1 << 50);
+    /// The option cards' stylesheet: no script, only the styles of an
+    /// [`OptionCards`](crate::OptionCards) field, linked on a page that draws one.
+    pub const OPTION_CARDS: Self = Self(1 << 51);
+    /// The segments' stylesheet: no script, only the styles of a
+    /// [`ToggleGroup`](crate::ToggleGroup) drawn as segments on a track or as chips,
+    /// linked on a page that draws one.
+    pub const SEGMENTS: Self = Self(1 << 52);
 
     /// Both sets together.
     #[must_use]

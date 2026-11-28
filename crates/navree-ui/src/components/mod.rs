@@ -27,6 +27,7 @@ mod lazy;
 mod live;
 mod menubar;
 mod navigation_menu;
+mod option_cards;
 mod overlays;
 mod picture;
 mod questionnaire;
@@ -78,6 +79,7 @@ pub use lazy::{
 pub use live::{LIVE_STREAM_PATH, Live, LiveStream};
 pub use menubar::{Menubar, MenubarMenu};
 pub use navigation_menu::{NavMenuItem, NavMenuLink, NavigationMenu};
+pub use option_cards::{OptionCard, OptionCards, OptionCardsLayout};
 pub use overlays::{
     Accordion, AlertDialog, Collapsible, Dialog, Drawer, HoverCard, Popover, PopupAlign,
     ScrollArea, ScrollHeight, Sheet, SheetBackdrop, SheetSide, SheetWidth, Side, Tooltip,
