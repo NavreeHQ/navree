@@ -408,6 +408,13 @@ every `@navree/*` package carries the same version.
   are shown once and a reload or Back goes to a page that answers a `GET`. An answer of its own
   build is shown as before, at the address of the post. Every page drawn after a post that loads
   no runtime benefits.
+- `navree upgrade` no longer rewrites `date_naive()` to the UTC day when it cannot tell what the
+  value is. chrono's `date_naive()` is the local date of a zoned value, so a value the classifier
+  missed (a function's return, a field) got the wrong day near midnight, silently. It is rewritten
+  to `.date_time_utc().date()` only on a value known to be an instant and to `.date()` on one known
+  to be zoned; otherwise the call stays with a `// navree upgrade:` note that says which to choose.
+  `duration_trunc(span)` on an instant is rewritten to `trunc(span)` in place of a note, and
+  `duration_round` keeps its note.
 
 ### Security
 
