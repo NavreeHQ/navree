@@ -75,6 +75,7 @@ pub struct Brand {
     name: Cow<'static, str>,
     href: Href,
     mark: Option<Node>,
+    mark_dark: Option<Node>,
 }
 
 impl Brand {
@@ -84,6 +85,7 @@ impl Brand {
             name: name.into(),
             href: href.into(),
             mark: None,
+            mark_dark: None,
         }
     }
 
@@ -99,12 +101,52 @@ impl Brand {
         self.mark(icon(glyph))
     }
 
+    /// Its mark for a dark surface: a dark page, or a part of a light page on the inverse
+    /// surface. Both marks are drawn and the stylesheet shows the one that suits the surface
+    /// the brand stands on, whether the page is light, dark or follows the device, and a part
+    /// on the inverse surface shows the other of the two. A sign-in page's brand
+    /// ([`AuthLayout::brand`](crate::AuthLayout::brand)) and the one in its panel take it. It
+    /// links the looks stylesheet.
+    ///
+    /// ```
+    /// use navree_ui::marketing::Brand;
+    /// use navree_ui::{el, render};
+    ///
+    /// let brand = Brand::new("Kesar", "/")
+    ///     .mark(el("img").attr("src", "/mark.svg"))
+    ///     .mark_dark(el("img").attr("src", "/mark-dark.svg"));
+    /// let html = render(&brand.into());
+    /// assert!(html.contains(r#"<span data-slot="brand-mark-scheme" data-scheme="light"><img src="/mark.svg"></span>"#));
+    /// assert!(html.contains(r#"<span data-slot="brand-mark-scheme" data-scheme="dark"><img src="/mark-dark.svg"></span>"#));
+    /// ```
+    pub fn mark_dark(mut self, mark: impl Into<Node>) -> Self {
+        self.mark_dark = Some(mark.into());
+        self
+    }
+
     fn into_node(self) -> Node {
-        el("a")
-            .slot("site-brand")
-            .href(self.href)
+        let dual = self.mark_dark.is_some();
+        // A mark for each scheme, each in a wrapper that takes no box, so the mark that shows
+        // lays out as it would on its own.
+        let scheme = |scheme: &'static str, mark: Node| {
+            el("span")
+                .slot("brand-mark-scheme")
+                .attr("data-scheme", scheme)
+                .child(mark)
+        };
+        let marks: Option<Node> = if dual {
+            Some(Node::list((
+                self.mark.map(|mark| scheme("light", mark)),
+                self.mark_dark.map(|mark| scheme("dark", mark)),
+            )))
+        } else {
+            self.mark
+        };
+        let brand = el("a").slot("site-brand").href(self.href);
+        let brand = if dual { brand.uses(Uses::LOOKS) } else { brand };
+        brand
             .children((
-                self.mark.map(|mark| {
+                marks.map(|mark| {
                     el("span")
                         .slot("site-brand-mark")
                         .attr("aria-hidden", "true")

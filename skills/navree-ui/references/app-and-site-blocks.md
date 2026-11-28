@@ -578,6 +578,7 @@ board maps onto its options, each a typed method, never CSS:
 - `body_width(px)`: the form's column at 360, 400, 448 (default) or 480 px.
 - `wide_body(px)`: a form's column wider than 480 px, at 520, 560 or 640 px; the last of the two calls counts.
 - `header(node)`: a bar across the full width above the form and the panel.
+- A `Brand` with `.mark_dark(node)` in `brand(..)` or in the panel: both marks are drawn and the one for the surface it stands on shows.
 - `aside_top()` and `aside_foot(node)`: the panel's content at its top and a foot pinned to its bottom.
 - `type_steps()`: the page's brand, heading, lead, inputs and links in the theme's `auth_brand`, `auth_heading`, `auth_lead`, `auth_input` and `auth_link` steps.
 

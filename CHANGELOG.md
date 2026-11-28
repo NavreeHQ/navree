@@ -525,6 +525,14 @@ every `@navree/*` package carries the same version.
   links, so a layout that asks for none is the markup it was, and the sheets every page loads
   are not touched. `TypeScale` now implements `Default` by hand: the array that holds its steps
   is longer than the 32 Rust derives it for.
+- A `Brand` can have a mark for a dark surface: `Brand::mark_dark`. Both marks are drawn, each in a
+  box that takes no room of its own, and the looks sheet shows the one that suits the surface the
+  brand stands on: the dark mark on a dark page and on the inverse surface of a light one, the
+  light mark on a light page and on the inverse surface of a dark one, whether the page's mode is
+  light, dark (the default look, which writes no mode, is dark), or system, which follows the
+  device. A sign-in page's brand (`AuthLayout::brand`, which `AuthPages::layout` reaches) and the
+  same brand in its inverse panel take it, so a sign-in page no longer draws the light mark on
+  dark. A brand with one mark is the markup it was and links no sheet.
 
 ### Fixed
 
