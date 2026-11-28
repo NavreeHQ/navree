@@ -33,7 +33,8 @@ pub fn theme() -> Theme {
                 .page_title(TextStyle::px(28).weight(600))
                 .page_title_mono(TextStyle::px(26).weight(500))
                 .item_title(TextStyle::px(15).weight(600))
-                .item_description(TextStyle::px(12).line(1.42)),
+                .item_description(TextStyle::px(12).line(1.42))
+                .stat_hero(TextStyle::px(36).weight(500).face(Face::Mono)),
         )
         .corners(Corners::new().card(Corner::Px(16)).panel(Corner::Px(12)))
         .sizes(
@@ -301,6 +302,29 @@ fn items() -> Stack {
     )
 }
 
+/// Stats: tinted in each tone, and one with its figure drawn large.
+fn stats() -> Grid {
+    let tinted = |proof: &'static str, tone: Tone| {
+        el("div").attr("data-proof", proof).child(
+            Stat::new("You keep", "₹9,00,000")
+                .tone(tone)
+                .variant(StatVariant::Tinted)
+                .caption("after fees"),
+        )
+    };
+    Grid::cols(2).gap(4).children((
+        el("div")
+            .attr("data-proof", "stat-plain")
+            .child(Stat::new("You keep", "₹9,00,000").caption("after fees")),
+        tinted("stat-tinted-neutral", Tone::Neutral),
+        tinted("stat-tinted-success", Tone::Success),
+        tinted("stat-tinted-danger", Tone::Danger),
+        el("div")
+            .attr("data-proof", "stat-hero")
+            .child(Stat::new("Balance", "₹1,24,000").hero()),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell
         .page("More looks")
@@ -318,6 +342,7 @@ fn page(shell: AppShell) -> AppPage {
             section("copy", "Copy fields", copy_fields()),
             section("meters", "Meters", meters()),
             section("items", "Items", items()),
+            section("stats", "Stats", stats()),
         )))
 }
 

@@ -80,3 +80,10 @@
   & > [data-slot=icon],& [data-slot=alert-title],& [data-slot=alert-description]{color:inherit}
 }
 [data-slot=alert][data-inline]{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .625rem;& > [data-slot=icon]{align-self:center}& > [data-slot=alert-description]{flex:1 1 14rem;min-width:0}& > [data-slot=alert-actions]{margin:0;margin-inline-start:auto}}
+
+/* A stat as a tint of its tone, as an alert is; and a stat whose figure is the one a page leads with. */
+[data-slot=stat][data-variant=tinted]{--tone:var(--fg-3);border-color:color-mix(in oklab,var(--tone) 28%,transparent);background:color-mix(in srgb,var(--tone) 13%,var(--ink-1));color:color-mix(in oklab,var(--tone) 78%,var(--fg));
+  &[data-tone=success]{--tone:var(--success)}&[data-tone=warning]{--tone:var(--amber)}&[data-tone=danger]{--tone:var(--danger)}&[data-tone=info]{--tone:var(--info)}
+  & :is([data-slot=stat-label],[data-slot=stat-value],[data-slot=stat-trend],[data-slot=stat-caption],[data-slot=stat-unit]){color:inherit}
+}
+[data-slot=stat][data-hero] [data-slot=stat-value]{font-size:var(--text-stat-hero-size,2rem);font-weight:var(--text-stat-hero-weight,var(--text-stat-value-weight,600));line-height:var(--text-stat-hero-line,1.1);letter-spacing:var(--text-stat-hero-tracking,var(--text-stat-value-tracking));font-family:var(--text-stat-hero-face,var(--text-stat-value-face))}

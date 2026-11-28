@@ -287,7 +287,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 19;
+const STEPS: usize = 20;
 
 /// The type scale: a [`TextStyle`] for each kind of text the toolkit draws that a design sets
 /// apart. A kind you don't set keeps the toolkit's. Sizes are pixels, so text keeps its size
@@ -421,6 +421,13 @@ impl TypeScale {
         self.with(18, style)
     }
 
+    /// The figure of a [`Stat`](crate::Stat) drawn with [`hero`](crate::Stat::hero): the one figure
+    /// a page leads with. Without it: 32 px, with the stat figure's own weight, line, tracking
+    /// and face.
+    pub const fn stat_hero(self, style: TextStyle) -> Self {
+        self.with(19, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -450,6 +457,7 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-page-title-mono", 'r', "page_title_mono"),
     ("text-item-title", 's', "item_title"),
     ("text-item-description", 't', "item_description"),
+    ("text-stat-hero", 'u', "stat_hero"),
 ];
 
 /// Each value of a text style: its custom property's suffix, its kind and its method.

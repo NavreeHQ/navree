@@ -459,6 +459,13 @@ every `@navree/*` package carries the same version.
   rows and choices with a title of 15 px at weight 600 and a description of 12 px with a line of 1.42.
   The stylesheet reads each with today's value behind it (the title's weight 500 and the
   description's 13 px) and the others inherit, so a theme that sets none draws what it drew.
+- `StatVariant::Tinted` draws a stat as a tint of its tone: the surface and the line a thin tint of
+  it and every word in the tone toward the text colour, the pair a tone's badge and a tinted alert
+  draw, so every built-in theme passes it and the theme builder refuses a theme of your own that
+  does not. `Stat::hero()` draws the figure large in a theme's new `TypeScale::stat_hero` style
+  (32 px without one, with the figure's own weight, line, tracking and face behind it). Each
+  links the looks sheet only a page that asks for one loads; a stat that asks for neither is drawn
+  exactly as before.
 
 ### Fixed
 
