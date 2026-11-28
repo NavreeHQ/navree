@@ -634,8 +634,8 @@
       {
         "name": "subtitle",
         "generics": "",
-        "args": "text: impl Into<Cow<'static, str>>",
-        "doc": "Puts a line of quieter text under the title: what the page is about, in a few words."
+        "args": "content: impl IntoNodes",
+        "doc": "Puts a line of quieter text under the title: what the page is about, in a few words. It takes text, or a node that holds more than text: a link, or inline mono text (a `Text` that is `mono`) for an id or a code."
       },
       {
         "name": "title_face",
@@ -4278,6 +4278,30 @@
         "doc": "Draws the block on the inverse surface: a dark code panel on a light page, a light one on a dark page, its text, its colours and its copy button reading the theme's other palette, or the inverse colours of its `Roles`."
       },
       {
+        "name": "without_bar",
+        "generics": "",
+        "args": "",
+        "doc": "Draws no header bar: no language caption, no bar of its own, and the copy button, if there is one, over the block's top corner at the end of its line. The code is the block."
+      },
+      {
+        "name": "wrap",
+        "generics": "",
+        "args": "",
+        "doc": "Wraps a long line at the block's edge, in place of scrolling it sideways."
+      },
+      {
+        "name": "plain",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the code as plain text: the language is still named in the bar, and no token has a colour of its own, so every word reads the block's text colour (on the inverse surface, the theme's inverse text)."
+      },
+      {
+        "name": "copy_text",
+        "generics": "",
+        "args": "text: impl Into<String>",
+        "doc": "Adds a button that copies the code and shows `text` (\"Copy\") in place of an icon. The button is named by the block's `labels` `copy_code`, which should start with the same word. Like `copy_button`, for short blocks only."
+      },
+      {
         "name": "labels",
         "generics": "",
         "args": "labels: MarkdownLabels",
@@ -5249,6 +5273,12 @@
       }
     ],
     "methods": [
+      {
+        "name": "inverse",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the value and its button on the inverse surface: a dark box on a light page, a light one on a dark page, as `CodeBlock::inverse` draws code. The label and the line under the field stay on the page. The field, its text and its button read the theme's other palette, or the inverse colours of its `Roles`."
+      },
       {
         "name": "help",
         "generics": "",
@@ -16917,6 +16947,12 @@
     ],
     "methods": [
       {
+        "name": "in_row",
+        "generics": "",
+        "args": "",
+        "doc": "Draws it as a small button in the row, beside the row's menu, in place of an item in it: \"Open\" or \"Revoke\" as one visible action. A link is a link and a post a small form, with the table's CSRF token, as in the menu; a destructive one is drawn as a destructive outline button (which links the looks sheet), and one that is `disabled` is shown so, as in the menu. Each button is named for its row (`Open deal-01`) to assistive technology. A row whose actions are all in it has no menu; the others are in the menu as they were."
+      },
+      {
         "name": "destructive",
         "generics": "",
         "args": "",
@@ -24138,6 +24174,24 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "The signed-in person's name in the sidebar. Without it: 14 px, 500."
+      },
+      {
+        "name": "page_title_mono",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A page's title drawn in the mono face (`AppPage::title_face` with `Face::Mono`): an id or a name that is a code. Without it: the page title's own size, weight, line height and tracking, set in mono."
+      },
+      {
+        "name": "item_title",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The title of an `Item`: a row of a list, a card to choose. Without it: the text around it, in weight 500."
+      },
+      {
+        "name": "item_description",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The description of an `Item`, under its title. Without it: 13 px."
       },
       {
         "name": "is_empty",

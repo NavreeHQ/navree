@@ -1138,6 +1138,7 @@
         "code-block/default",
         "code-block/copy",
         "code-block/languages",
+        "code-block/bare",
         "code-block/inverse"
       ]
     },
@@ -17357,6 +17358,49 @@
         "HTTP"
       ],
       "slots": []
+    },
+    {
+      "id": "code-block/bare",
+      "component": "code-block",
+      "slug": "bare",
+      "title": "No bar, wrapped, plain text",
+      "kind": "single",
+      "code": "CodeBlock::new(\n    \"sh\",\n    \"curl -fsSL https://get.example.com/crm | sh && crm import --file \\\"$FILE\\\" --dry-run --verbose --on-conflict skip\",\n)\n.without_bar()\n.copy_text(\"Copy\")\n.wrap()\n.plain()\n.inverse()",
+      "src": "/ui-preview/code-block/bare.html",
+      "height": 190,
+      "layout": "start",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": true,
+      "width": 620,
+      "fit": true,
+      "scripts": [
+        "core-a6240825b94f.js"
+      ],
+      "captions": [],
+      "slots": [
+        {
+          "slot": "code-block",
+          "tag": "div",
+          "count": 1,
+          "children": [
+            {
+              "slot": "code-block-copy",
+              "tag": "div",
+              "count": 1,
+              "children": [
+                {
+                  "slot": "button",
+                  "tag": "button",
+                  "count": 1,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "code-block/inverse",
