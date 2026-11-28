@@ -15,8 +15,8 @@ use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
 use navree::ui::theme::{
-    Appearance, Corner, Corners, Mode, Rgb, Roles, Shape, SidebarSizes, Sizes, TextStyle, Theme,
-    ThemeId, TypeScale,
+    Appearance, Corner, Corners, Face, Mode, Rgb, Roles, Shape, SidebarSizes, Sizes, TextStyle,
+    Theme, ThemeId, TypeScale,
 };
 use navree::ui::*;
 
@@ -35,7 +35,13 @@ pub fn theme() -> Theme {
                 .small(TextStyle::px(14).weight(500))
                 .caption(TextStyle::px(11).weight(600))
                 .sidebar_label(TextStyle::px(12).weight(500))
-                .segment(TextStyle::px(13).weight(500)),
+                .segment(TextStyle::px(13).weight(500))
+                .timeline_time(TextStyle::px(13).weight(500).face(Face::Mono))
+                .timeline_title(TextStyle::px(13).weight(500))
+                .timeline_detail(TextStyle::px(12).line(1.4))
+                .fact_label(TextStyle::px(12).weight(500).tracking(0.0))
+                .fact_value(TextStyle::px(12).face(Face::Mono))
+                .fact_detail(TextStyle::px(12).weight(500)),
         )
         .corners(Corners::new().sidebar_card(Corner::Px(14)))
         .sizes(
@@ -48,6 +54,7 @@ pub fn theme() -> Theme {
                 .icon_stroke(1.8)
                 .avatar(30)
                 .segment_height(40)
+                .timeline_time_width(44)
                 .sidebar(
                     SidebarSizes::new()
                         .label_height(20)
@@ -150,6 +157,37 @@ fn segments() -> Grid {
     ))
 }
 
+fn events() -> Grid {
+    let timeline = |id: &'static str, plain: bool| {
+        let timeline = Timeline::new(id, "Site events")
+            .event(
+                TimelineEvent::new("Node 7 drained")
+                    .time_text("09:41")
+                    .detail("Scheduled maintenance"),
+            )
+            .event(
+                TimelineEvent::new("Node 7 back")
+                    .time_text("10:02")
+                    .detail("Ready for work"),
+            );
+        if plain {
+            timeline.variant(TimelineVariant::Plain)
+        } else {
+            timeline
+        }
+    };
+    Grid::cols(2).gap(4).children((
+        held("timeline-plain", timeline("events-plain", true)),
+        held("timeline-rail", timeline("events-rail", false)),
+        held(
+            "facts",
+            FactGrid::new()
+                .card(FactCard::new("Disk 5", "61 °C").detail("Healthy"))
+                .card(FactCard::new("Disk 6", "64 °C").detail("Healthy")),
+        ),
+    ))
+}
+
 fn page(shell: AppShell, title: &'static str) -> AppPage {
     shell
         .badge(
@@ -174,6 +212,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("small", "Small and caption text", small_text()),
             section("rings", "Focus rings and icons", rings()),
             section("segments", "Segmented groups", segments()),
+            section("events", "Timelines and fact cards", events()),
         )))
 }
 

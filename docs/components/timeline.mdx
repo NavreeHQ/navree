@@ -121,6 +121,8 @@ Timeline::new("deal-events", "Deal events")
 
 <UiPreview example="timeline/plain" />
 
+A theme sets the plain look's column of times with `Sizes::timeline_time_width` (72 px without it), and the three texts with the type scale's `timeline_time` (12 px, mono), `timeline_title` (weight 600) and `timeline_detail` (13 px), a design with a 44 px column of 13 px times and titles at weight 500 among them. The rail look is not drawn by these.
+
 ## Words
 
 The words the timeline prints (the zone note, the empty message, the gap units, "Upcoming", the notice) are in `DisplayLabels`. English is the default; pass your own with `.labels(...)`. `{zone}` and `{n}` are filled in.

@@ -293,7 +293,11 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 24;
+const STEPS: usize = 30;
+
+/// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
+/// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
+const FIRST_STEPS: usize = 24;
 
 /// The type scale: a [`TextStyle`] for each kind of text the toolkit draws that a design sets
 /// apart. A kind you don't set keeps the toolkit's. Sizes are pixels, so text keeps its size
@@ -458,6 +462,38 @@ impl TypeScale {
         self.with(23, style)
     }
 
+    /// The time of an event of a [plain timeline](crate::TimelineVariant::Plain), in its column.
+    /// Without it: 12 px, 400, in the mono face.
+    pub const fn timeline_time(self, style: TextStyle) -> Self {
+        self.with(24, style)
+    }
+
+    /// The title of an event of a plain timeline. Without it: the text around it, in weight 600.
+    pub const fn timeline_title(self, style: TextStyle) -> Self {
+        self.with(25, style)
+    }
+
+    /// The detail under an event's title in a plain timeline. Without it: 13 px.
+    pub const fn timeline_detail(self, style: TextStyle) -> Self {
+        self.with(26, style)
+    }
+
+    /// The label of a [`FactCard`](crate::FactCard). Without it: 11 px, 600, with 0.06 em of
+    /// tracking, in capitals.
+    pub const fn fact_label(self, style: TextStyle) -> Self {
+        self.with(27, style)
+    }
+
+    /// The value of a fact card. Without it: 18 px, 600, line 1.35.
+    pub const fn fact_value(self, style: TextStyle) -> Self {
+        self.with(28, style)
+    }
+
+    /// The detail under a fact card's value. Without it: 13 px.
+    pub const fn fact_detail(self, style: TextStyle) -> Self {
+        self.with(29, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -492,6 +528,13 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-caption", 'w', "caption"),
     ("text-sidebar-label", 'x', "sidebar_label"),
     ("text-segment", 'y', "segment"),
+    // The steps from here on are in the second group, whose keys start again at `a`.
+    ("text-timeline-time", 'a', "timeline_time"),
+    ("text-timeline-title", 'b', "timeline_title"),
+    ("text-timeline-detail", 'c', "timeline_detail"),
+    ("text-fact-label", 'd', "fact_label"),
+    ("text-fact-value", 'e', "fact_value"),
+    ("text-fact-detail", 'f', "fact_detail"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
@@ -865,7 +908,7 @@ const SIZES: usize = 25;
 
 /// How many sizes it can set in the group after it, which the sizes' own, with every key taken,
 /// has no room beside.
-const MORE: usize = 19;
+const MORE: usize = 20;
 
 /// The sizes of controls, fields, badges, the shell, the page and cards, in px. A size you
 /// don't set keeps the toolkit's, which follows the theme's density; one you set is the
@@ -983,6 +1026,13 @@ impl Sizes {
     /// to 64 px. Without it: the default control's height.
     pub const fn segment_height(mut self, px: u16) -> Self {
         self.1[18] = Some(px as i32);
+        self
+    }
+
+    /// The width of the column of times in a [plain timeline](crate::TimelineVariant::Plain),
+    /// from 32 to 160 px. Without it: 72 px.
+    pub const fn timeline_time_width(mut self, px: u16) -> Self {
+        self.1[19] = Some(px as i32);
         self
     }
 
@@ -1125,6 +1175,7 @@ const MORE_TABLE: [(&str, u16, u16, &str, &str, bool); MORE] = [
         false,
     ),
     ("segment-h", 24, 64, "", "segment_height", false),
+    ("timeline-time-w", 32, 160, "", "timeline_time_width", false),
 ];
 
 /// The method on [`Sizes`] that takes each builder.
@@ -1505,13 +1556,13 @@ fn slots() -> &'static [Slot] {
                 layered: false,
             });
         }
-        for (stem, key, _) in STEP_TABLE {
+        for (at, (stem, key, _)) in STEP_TABLE.into_iter().enumerate() {
             for (suffix, kind, method) in FIELD_TABLE {
                 slots.push(Slot {
                     stem,
                     suffix,
                     kind,
-                    group: 't',
+                    group: if at < FIRST_STEPS { 't' } else { 'u' },
                     key,
                     method,
                     layered: false,
@@ -1559,7 +1610,7 @@ fn slots() -> &'static [Slot] {
 }
 
 /// The short form's groups, in the order they are written.
-const GROUPS: [char; 5] = ['c', 't', 's', 'e', 'a'];
+const GROUPS: [char; 6] = ['c', 't', 'u', 's', 'e', 'a'];
 
 /// The stem of the focus ring's offset, which also sets the border a field keeps under it.
 const FOCUS_OFFSET: &str = "focus-offset";

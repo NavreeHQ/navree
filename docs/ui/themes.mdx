@@ -186,6 +186,12 @@ pub fn agra_theme() -> Theme {
 | `caption` | Caption text: a badge, unless `badge` is set | 12 px, 500 for a badge |
 | `sidebar_label` | The label over a group of the sidebar's links | 12 px |
 | `segment` | The labels of a [segmented button group](/docs/components/button-group/) of the default or a large size (a small group keeps its 13 and 12 px) | the button's own text |
+| `timeline_time` | The time of an event of a [plain timeline](/docs/components/timeline/#plain), in its column | 12 px, 400, mono |
+| `timeline_title` | The title of an event of a plain timeline | the text around it, weight 600 |
+| `timeline_detail` | The detail under an event's title in a plain timeline | 13 px |
+| `fact_label` | The label of a [`FactCard`](/docs/components/fact-card/) | 11 px, 600, 0.06 em, in capitals |
+| `fact_value` | The value of a fact card | 18 px, 600, line 1.35 |
+| `fact_detail` | The detail under a fact card's value | 13 px |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
 
@@ -230,6 +236,7 @@ pub fn agra_theme() -> Theme {
 | `SidebarSizes` | The sidebar's width, the space above its first block and below its last, at its sides and between its blocks, and its links' height | `--sidebar-w`, `--sidebar-pad-y`, `--sidebar-pad-x`, `--sidebar-gap`, `--sidebar-item-h` | 256 px; 8 px; 8 px; 8 px; 32 px |
 | `SidebarSizes` (more) | The label over a group of links (`label_height`, and `label_padding_bottom` inside it, which keeps the text at the top of a short label), the space at the sides of a link and of that label (`item_padding_x`) and between a link's icon and words (`item_gap`), the person's row (`user_height`, `user_padding_x`, `user_gap`) and the padding of a card in the foot slot (`card_padding`) | `--sidebar-label-h`, `--sidebar-label-pb`, `--sidebar-item-px`, `--sidebar-item-gap`, `--sidebar-user-h`, `--sidebar-user-px`, `--sidebar-user-gap`, `--sidebar-card-pad` | 32 px; none; 8 px; 8 px; the row's content (40 px); 4 px; 8 px; the cards' |
 | `segment_height` | The track of a [segmented button group](/docs/components/button-group/) of the default size, 24 to 64 px | `--segment-h` | the default control's height |
+| `timeline_time_width` | The column of times in a [plain timeline](/docs/components/timeline/#plain), 32 to 160 px | `--timeline-time-w` | 72 px |
 | `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |
 | `CardSizes` | A card's padding, and a stat's above and below and at its sides | `--card-pad`, `--stat-pad-y`, `--stat-pad-x` | 16 px |
