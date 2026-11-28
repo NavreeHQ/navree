@@ -217,6 +217,8 @@ navree upgrade           # rewrite Cargo.toml and .rs files in place
 
 `navree upgrade` removes `chrono` from `Cargo.toml` (and `"chrono"` from `async-graphql` features), rewrites imports, type names, constructors, `Weekday` variants and `navree_orm::Timestamp` bounds (`HasTimestamps`), and adds `navree::datetime` imports where needed. Where an expression needs your decision — such as `date + Duration::days(n)` (`date.add_days(n)`) or converting an instant into a local zone (`at.in_zone(zone)`) — it leaves a `// navree upgrade:` comment on that line so `rg "navree upgrade:"` lists every spot to finish.
 
+Two calls keep a note unless the codemod knows the value. chrono's `date_naive()` was the local date of a zoned value and the UTC day of an instant, so it is rewritten to `.date_time_utc().date()` only on a value known to be an instant, and to `.date()` on one known to be zoned; on a function's return or a field it stays with a `// navree upgrade:` note, for you to pick the day you meant. `duration_trunc(span)` on an instant becomes `trunc(span)`; `duration_round` keeps its note.
+
 <LinkCards>
   <LinkCard href="/docs/digging-deeper/time-zones/" title="Time zones">
     `CurrentZone`, local days, send windows, holidays and local-time SQL.

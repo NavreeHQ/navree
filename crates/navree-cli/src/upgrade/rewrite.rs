@@ -1993,6 +1993,18 @@ impl<'a> Engine<'a> {
                 }
                 return;
             }
+            // An instant cut to a span has its own method, aligned to the epoch in UTC as chrono's
+            // was. A value that may be zoned cuts on its local clock, which no method here does.
+            ("duration_trunc", 1)
+                if classify_expr(&mc.receiver, scope) == Some(KnownKind::Timestamp) =>
+            {
+                let recv = self.render_expr(&mc.receiver);
+                let span = self.render_expr(&mc.args[0]);
+                self.edits
+                    .replace(mc_range, format!("{recv}.trunc({span})"));
+                self.rewrite_count += 1;
+                return;
+            }
             ("duration_trunc" | "duration_round", 1) => {
                 self.emit_note_at(stmt_pos, notes::SUBSEC_TRUNCATION);
                 return;
@@ -2030,12 +2042,22 @@ impl<'a> Engine<'a> {
                 self.rewrite_count += 1;
                 return;
             }
+            // chrono's `date_naive` is the LOCAL date of a zoned value and the UTC day of an
+            // instant. The day is rewritten when the value is known to be one or the other; for a
+            // value the codemod cannot classify (a function's return, a field) the choice is the
+            // author's, so the call stays with a note.
             ("date_naive", 0) => {
-                let recv = self.render_expr(&mc.receiver);
-                let replacement = if classify_expr(&mc.receiver, scope) == Some(KnownKind::Zoned) {
-                    format!("{recv}.date()")
-                } else {
-                    format!("{recv}.date_time_utc().date()")
+                let replacement = match classify_expr(&mc.receiver, scope) {
+                    Some(KnownKind::Zoned) => {
+                        format!("{}.date()", self.render_expr(&mc.receiver))
+                    }
+                    Some(KnownKind::Timestamp) => {
+                        format!("{}.date_time_utc().date()", self.render_expr(&mc.receiver))
+                    }
+                    _ => {
+                        self.emit_note_at(stmt_pos, notes::DATE_NAIVE);
+                        return;
+                    }
                 };
                 self.edits.replace(mc_range, replacement);
                 self.rewrite_count += 1;

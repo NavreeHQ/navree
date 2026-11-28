@@ -751,9 +751,12 @@ pub mod notes {
     /// Generic `Tz: TimeZone` bound.
     pub const TIMEZONE_BOUND: &str = "TimeZone trait removed; take Zone or Zoned directly";
 
-    /// `DurationRound::duration_trunc` or non-microsecond `trunc_subsecs`.
-    pub const SUBSEC_TRUNCATION: &str =
-        "truncate with Timestamp::trunc_micros() or Timestamp::as_secs()";
+    /// `DurationRound::duration_trunc` on a value that is not known to be an instant,
+    /// `duration_round`, or non-microsecond `trunc_subsecs`.
+    pub const SUBSEC_TRUNCATION: &str = "cut an instant with Timestamp::trunc(span) or Timestamp::ceil(span), a wall clock with DateTime::trunc_hour() or trunc_minute(), or use Timestamp::trunc_micros()";
+
+    /// `date_naive()` on a value the codemod cannot classify.
+    pub const DATE_NAIVE: &str = "date_naive() was the local date of a zoned value and the UTC day of an instant: use Zoned::date() for the local day or Timestamp::date_time_utc().date() for the UTC day";
 }
 
 /// Looks up a direct type rule by `chrono` name.

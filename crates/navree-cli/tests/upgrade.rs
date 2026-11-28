@@ -273,3 +273,8 @@ fn binary_upgrade_command_honors_check_flag() {
         .expect("navree runs");
     assert!(check_second.status.success());
 }
+
+#[test]
+fn date_naive_and_duration_trunc_rewrite_only_where_the_value_is_known() {
+    assert_fixture_pair("date_days_and_cuts.rs");
+}
