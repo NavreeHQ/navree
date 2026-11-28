@@ -11,6 +11,7 @@ mod activity;
 mod app_blocks;
 mod carousel;
 mod checklist;
+mod choice_cards;
 mod clock;
 mod color_picker;
 mod context_menu;
@@ -47,6 +48,7 @@ pub use app_blocks::{
 };
 pub use carousel::{Carousel, CarouselHeight, CarouselLabels, CarouselSlide};
 pub use checklist::{Checklist, ChecklistItem, ChecklistVariant};
+pub use choice_cards::{ChoiceCard, ChoiceCards, ChoiceCardsVariant};
 pub use color_picker::ColorPicker;
 pub use context_menu::ContextMenu;
 pub use display::{

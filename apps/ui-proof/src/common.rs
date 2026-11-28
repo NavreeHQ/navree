@@ -13,13 +13,50 @@ use http::{HeaderMap, Method};
 use navree::http::extract::RawQuery;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
-use navree::ui::theme::{Appearance, Mode, Theme};
+use navree::ui::theme::{
+    Appearance, ControlSizes, Corner, Corners, Elevation, Inverse, Mode, Rgb, Roles, Shape, Sizes,
+    Theme, ThemeId, Token,
+};
 use navree::ui::*;
 
 /// The shaped theme the looks page draws in: pill toggles, 16 px cards, a soft shadow and the
 /// segment's colours.
 pub fn theme() -> Theme {
-    crate::looks::looks_theme()
+    let rgb = Rgb::hex;
+    let mut spec = *Theme::NEUTRAL.spec();
+    spec.light.set(Token::Ink1, rgb(0xfafaf9));
+    let shape = Shape::new()
+        .corners(
+            Corners::new()
+                .button(Corner::Pill)
+                .badge(Corner::Pill)
+                .toggle(Corner::Pill)
+                .avatar(Corner::Px(8))
+                .card(Corner::Px(16))
+                .panel(Corner::Px(12)),
+        )
+        .sizes(Sizes::new().controls(ControlSizes::new().sm(32).md(36).lg(48)))
+        .elevation(Elevation::Soft);
+    let roles = Roles::new()
+        .card(rgb(0xffffff), rgb(0x121212))
+        .segment_track(rgb(0xf2f2f0), rgb(0x151515))
+        .segment_on(rgb(0xffffff), rgb(0x1d1d1d))
+        .inverse(
+            Inverse::new()
+                .surface(rgb(0x0a0a0a), rgb(0xffffff))
+                .raised(rgb(0x161615), rgb(0xf2f2f0))
+                .line(rgb(0x2a2a28), rgb(0xc4c4bf))
+                .text(rgb(0xffffff), rgb(0x0a0a0a))
+                .muted(rgb(0xb5b5b0), rgb(0x3d3d3a)),
+        );
+    Theme::custom(
+        ThemeId::parse("proof-common").expect("a theme id"),
+        "Common",
+        spec,
+    )
+    .and_then(|theme| theme.with_shape(shape))
+    .and_then(|theme| theme.with_roles(roles))
+    .expect("the common theme reads and its values are in range")
 }
 
 fn section(id: &'static str, title: &'static str, content: impl IntoNodes) -> Element {
@@ -141,12 +178,125 @@ fn checklists() -> Grid {
     ))
 }
 
-fn page(shell: AppShell) -> AppPage {
+/// What the query chose: the card the choice cards mark.
+struct Asked {
+    choice: String,
+}
+
+fn asked(query: Option<&str>) -> Asked {
+    let mut out = Asked {
+        choice: "rent".to_owned(),
+    };
+    for pair in query.unwrap_or_default().split('&') {
+        if let Some(("choice", value)) = pair.split_once('=')
+            && matches!(value, "rent" | "list" | "x")
+        {
+            value.clone_into(&mut out.choice);
+        }
+    }
+    out
+}
+
+fn choices(path: &str, asked: &Asked) -> Stack {
+    let at = |choice: &str| format!("{path}?choice={choice}#choices");
+    let is = |choice: &str| asked.choice == choice;
+    Stack::gap(5).children((
+        el("div").attr("data-proof", "cc-tile").child(
+            ChoiceCards::new("Mode").cards([
+                ChoiceCard::link("Rent", at("rent"))
+                    .index("01")
+                    .badge(Badge::new("Recommended").variant(BadgeVariant::Success))
+                    .description("Run jobs by the second")
+                    .chosen(is("rent")),
+                ChoiceCard::link("List", at("list"))
+                    .index("02")
+                    .description("Earn from idle capacity")
+                    .chosen(is("list")),
+                ChoiceCard::link("A100", at("x"))
+                    .badge(Badge::new("Free"))
+                    .line("80 GB")
+                    .chosen(is("x")),
+            ]),
+        ),
+        el("div").attr("data-proof", "cc-large").child(
+            ChoiceCards::new("Role")
+                .variant(ChoiceCardsVariant::Large)
+                .cards([
+                    ChoiceCard::link("Rent GPUs", at("rent"))
+                        .icon(icons::CPU, Tone::Info)
+                        .description("Run jobs by the second")
+                        .chosen(is("rent")),
+                    ChoiceCard::link("List GPUs", at("list"))
+                        .icon(icons::SERVER, Tone::Named("cyan"))
+                        .description("Earn from idle capacity")
+                        .chosen(is("list")),
+                ]),
+        ),
+        el("div").attr("data-proof", "cc-row").child(
+            Card::new().body(
+                ChoiceCards::new("Billing")
+                    .variant(ChoiceCardsVariant::Row)
+                    .cards([
+                        ChoiceCard::link("Hourly", at("rent"))
+                            .description("Pay as you go")
+                            .amount("₹150", Some("an hour".into()))
+                            .chosen(is("rent")),
+                        ChoiceCard::link("Monthly", at("list"))
+                            .description("A fixed price")
+                            .amount("₹90,000", Some("a month".into()))
+                            .chosen(is("list")),
+                    ]),
+            ),
+        ),
+        el("div").attr("data-proof", "cc-list").child(
+            Card::new().body(
+                ChoiceCards::new("Queue")
+                    .variant(ChoiceCardsVariant::List)
+                    .cards([
+                        ChoiceCard::link("Suspected abuse", at("rent"))
+                            .index("C-1042")
+                            .badge(Badge::new("High").variant(BadgeVariant::Danger))
+                            .description("Reported by two buyers")
+                            .chosen(is("rent")),
+                        ChoiceCard::link("Slow disk", at("list"))
+                            .index("C-1043")
+                            .description("Reported by a seller")
+                            .chosen(is("list")),
+                        ChoiceCard::link("Billing question", at("x"))
+                            .index("C-1044")
+                            .description("Reported by a buyer")
+                            .chosen(is("x")),
+                    ]),
+            ),
+        ),
+        el("form")
+            .attr("data-proof", "cc-buttons")
+            .attr("method", "get")
+            .attr("action", path.to_owned())
+            .child(
+                ChoiceCards::new("Pick by button")
+                    .variant(ChoiceCardsVariant::Large)
+                    .cards([
+                        ChoiceCard::button("Rent")
+                            .submit("choice", "rent")
+                            .icon(icons::CPU, Tone::Info)
+                            .chosen(is("rent")),
+                        ChoiceCard::button("List")
+                            .submit("choice", "list")
+                            .icon(icons::SERVER, Tone::Named("cyan"))
+                            .chosen(is("list")),
+                    ]),
+            ),
+    ))
+}
+
+fn page(shell: AppShell, path: &str, asked: &Asked) -> AppPage {
     shell
         .page("Common parts")
         .body(Stack::gap(10).children((
             section("key-values", "Key and value lists", key_values()),
             section("checklist", "Checklists", checklists()),
+            section("choices", "Choice cards", choices(path, asked)),
         )))
 }
 
@@ -188,10 +338,11 @@ impl Controller for CommonPages {
                 Method::GET,
                 "!/common",
                 |headers: HeaderMap, RawQuery(query): RawQuery| async move {
+                    let asked = asked(query.as_deref());
                     let shell = shell()
                         .appearance(Appearance::new(theme(), Mode::Light))
                         .for_request(at("/common", query.as_deref()), &headers);
-                    page(shell)
+                    page(shell, "/common", &asked)
                 },
             )
             .public(),
@@ -199,8 +350,9 @@ impl Controller for CommonPages {
                 Method::GET,
                 "!/common/plain",
                 |headers: HeaderMap, RawQuery(query): RawQuery| async move {
+                    let asked = asked(query.as_deref());
                     let shell = shell().for_request(at("/common/plain", query.as_deref()), &headers);
-                    page(shell)
+                    page(shell, "/common/plain", &asked)
                 },
             )
             .public(),

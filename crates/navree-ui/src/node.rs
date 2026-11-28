@@ -362,6 +362,9 @@ impl Uses {
     /// The checklist's stylesheet: no script, only the styles of a
     /// [`Checklist`](crate::Checklist), linked on a page that draws one.
     pub const CHECKLIST: Self = Self(1 << 49);
+    /// The choice cards' stylesheet: no script, only the styles of a
+    /// [`ChoiceCards`](crate::ChoiceCards) group, linked on a page that draws one.
+    pub const CHOICE_CARDS: Self = Self(1 << 50);
 
     /// Both sets together.
     #[must_use]
