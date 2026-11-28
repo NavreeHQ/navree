@@ -263,6 +263,8 @@ pub struct Avatar {
     size: Size,
     tone: Option<&'static str>,
     solid: bool,
+    /// Filled with a tone ([`Avatar::solid_in`]), not the accent.
+    filled: bool,
     shape: AvatarShape,
 }
 
@@ -291,6 +293,7 @@ impl Avatar {
             size: Size::Md,
             tone: None,
             solid: false,
+            filled: false,
             shape: AvatarShape::Rounded,
         }
     }
@@ -363,9 +366,29 @@ impl Avatar {
 
     /// Fills it with the accent and draws its initials or icon in the accent's ink, as a
     /// primary button is drawn: an organisation's tile beside its name. A filled avatar
-    /// takes no tone.
+    /// takes no [`tone`](Self::tone); [`solid_in`](Self::solid_in) fills it with one.
     pub fn solid(mut self) -> Self {
         self.solid = true;
+        self
+    }
+
+    /// Fills it with a tone's colour and draws its initials or icon in the page's own ground,
+    /// which is white on a light page and dark on a dark one: an organisation's tile in blue
+    /// or teal. Every tone the stylesheet names (info, success, warning, danger, violet, cyan,
+    /// rose, orange and slate) passes the contrast check with it in light and in dark, and the
+    /// theme builder refuses a theme in which one does not. [`Tone::Neutral`], and a tone of
+    /// your own, fills it with the accent, as [`solid`](Self::solid) does.
+    ///
+    /// ```
+    /// use navree_ui::{Avatar, Tone, render};
+    ///
+    /// let tile = render(&Avatar::initials("Narmada Roadways").solid_in(Tone::Info).into());
+    /// assert!(tile.contains(r#"data-tone="info" data-solid"#));
+    /// ```
+    pub fn solid_in(mut self, tone: Tone) -> Self {
+        self.solid = true;
+        self.filled = tone.value().is_some();
+        self.tone = tone.value();
         self
     }
 
@@ -391,7 +414,10 @@ impl Avatar {
         let mut el = self
             .el
             .attr_opt("data-size", self.size.as_str())
-            .attr_opt("data-tone", self.tone.filter(|_| !self.solid))
+            .attr_opt(
+                "data-tone",
+                self.tone.filter(|_| !self.solid || self.filled),
+            )
             .flag("data-solid", self.solid)
             .attr_opt("data-shape", circle.then_some("circle"));
         // Only an option that draws something brings its styles.

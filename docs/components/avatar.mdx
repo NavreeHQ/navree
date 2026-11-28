@@ -27,7 +27,7 @@ Use an avatar next to a person's name: in a list of members, a message, the user
 
 `Avatar::initials(name)` draws the first letter of the name's first word and of its last, in capitals: `DO` for "Dalbir Oberoi", `N` for "Narmada", `ਗਸ` for "ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ". A screen reader says the whole name. A name with no letter or digit in it draws the person icon, as `placeholder` does.
 
-`.tone(tone)` lays a thin tint of a [tone](/docs/components/badge/) behind the letters and draws them in the tone, as a badge in a tone is drawn. `.solid()` fills the avatar with the accent and draws the letters in the accent's ink, as a primary button is drawn: an organisation's tile. Both pairs are among the ones every theme is checked for, in light and in dark. A filled avatar takes no tone.
+`.tone(tone)` lays a thin tint of a [tone](/docs/components/badge/) behind the letters and draws them in the tone, as a badge in a tone is drawn. `.solid()` fills the avatar with the accent and draws the letters in the accent's ink, as a primary button is drawn: an organisation's tile. Both pairs are among the ones every theme is checked for, in light and in dark. A filled avatar takes no tone: `.solid_in(tone)` fills it with one.
 
 ```rust
 use navree::ui::*;
@@ -40,13 +40,26 @@ Avatar::initials("Dalbir Oberoi").tone(Tone::Info).shape(AvatarShape::Circle);
 
 The initials, a tone, a fill and a circle are drawn by the parts stylesheet, which a page links only when it draws one of them.
 
+## Filled with a tone
+
+`.solid_in(tone)` fills the avatar with a tone's colour and draws its letters in the page's own ground, which is white on a light page and dark on a dark one: an organisation's tile in blue or teal. Every tone the stylesheet names (info, success, warning, danger, violet, cyan, rose, orange and slate) passes 4.5:1 with that ink in light and in dark, and the theme builder refuses a theme in which one does not. `Tone::Neutral`, and a tone of your own, is filled with the accent, as `.solid()` draws it; an app that wants its own tone as a fill adds `[data-slot=avatar][data-solid][data-tone=brand]{background:var(--brand);color:var(--ink-0)}` and checks the pair.
+
+```rust
+use navree::ui::*;
+
+Avatar::initials("Narmada Roadways").solid_in(Tone::Info);
+Avatar::initials("Kaveri Cargo").solid_in(Tone::named("cyan"));
+```
+
+<UiPreview example="avatar/tiles" />
+
 ## Shape
 
 An avatar takes the theme's corner for avatars: 4 px, or what the theme's shape says with `Corners::avatar` (see [themes](/docs/ui/themes/)). `.shape(AvatarShape::Circle)` makes it round whatever the theme says, so a theme can give organisation tiles an 8 px corner and people round avatars.
 
 ## Sizes
 
-Avatars take the controls' sizes. The initials are 12 px at the default size, 9 and 10 px at the two smaller and 15 px at the larger.
+Avatars take the controls' sizes. The initials are 12 px at the default size, 9 and 10 px at the two smaller and 15 px at the larger. The default size is 32 px, and a theme sets its own with `Sizes::avatar(px)` from 16 to 64 px (`--avatar`); the smaller and larger sizes keep their own.
 
 <UiPreview example="avatar/sizes" />
 

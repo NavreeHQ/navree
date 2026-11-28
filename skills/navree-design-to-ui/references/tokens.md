@@ -55,7 +55,7 @@ theme sets the same tokens to other values.
 | `sidebar-w-icon` | `3rem` | `3rem` | the sidebar as icons |
 | `topbar-h` | `3rem` | `3rem` | the top bar; a theme's `TopbarSizes::height` |
 | `page-pad` | `1.5rem` | `1.5rem` | the page's padding |
-| `control-xs` to `control-lg`, `field-xs` to `field-lg`, `field-px`, `badge-h`, `sidebar-pad-y`, `sidebar-pad-x`, `sidebar-gap`, `sidebar-item-h`, `topbar-px`, `page-pad-top`, `page-pad-x`, `page-pad-bottom`, `page-gap`, `page-max`, `card-pad`, `stat-pad-y`, `stat-pad-x` | unset | unset | sizes in px from a theme's `Sizes` (below) |
+| `control-xs` to `control-lg`, `field-xs` to `field-lg`, `field-px`, `badge-h`, `avatar`, `sidebar-pad-y`, `sidebar-pad-x`, `sidebar-gap`, `sidebar-item-h`, `topbar-px`, `page-pad-top`, `page-pad-x`, `page-pad-bottom`, `page-gap`, `page-max`, `card-pad`, `stat-pad-y`, `stat-pad-x` | unset | unset | sizes in px from a theme's `Sizes` (below) |
 | `font-sans` | Geist, then the system stack | | all text |
 | `font-display` | unset: the text face | | headings to `h3`, the page title, the brand: an `AppFont` with `as_face(Face::Display)` |
 | `font-mono` | the system monospace stack | | code |

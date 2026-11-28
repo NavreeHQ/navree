@@ -706,12 +706,12 @@ const SIZES: usize = 25;
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct Sizes([Option<i32>; SIZES]);
+pub struct Sizes([Option<i32>; SIZES], Option<i32>);
 
 impl Sizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; SIZES])
+        Self([None; SIZES], None)
     }
 
     const fn put<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
@@ -739,6 +739,13 @@ impl Sizes {
         self
     }
 
+    /// The side of an avatar of the default size, from 16 to 64 px. Without it: 32 px. The
+    /// smaller and larger avatars keep their own sizes.
+    pub const fn avatar(mut self, px: u16) -> Self {
+        self.1 = Some(px as i32);
+        self
+    }
+
     /// The sidebar's sizes, in place of any set before.
     pub const fn sidebar(self, sidebar: SidebarSizes) -> Self {
         self.put(10, sidebar.0)
@@ -761,7 +768,7 @@ impl Sizes {
 
     /// Whether no size is set.
     pub fn is_empty(&self) -> bool {
-        self.0.iter().all(Option::is_none)
+        self.0.iter().all(Option::is_none) && self.1.is_none()
     }
 }
 
@@ -1155,8 +1162,12 @@ const SIZES_AT: usize = TYPE_AT + STEPS * FIELDS;
 /// Where the elevation's slot is.
 const ELEVATION_AT: usize = SIZES_AT + SIZES;
 
+/// Where the avatar's size is: the one size with a group of its own, since every key of the
+/// sizes' group is taken.
+const AVATAR_AT: usize = ELEVATION_AT + 1;
+
 /// How many slots there are.
-const SLOT_COUNT: usize = ELEVATION_AT + 1;
+const SLOT_COUNT: usize = AVATAR_AT + 1;
 
 /// Every value a shape can set, in the order a sheet writes them: the corners, one slot a
 /// part, then the type scale, five slots a kind of text, then the sizes and the elevation.
@@ -1207,13 +1218,22 @@ fn slots() -> &'static [Slot] {
             method: "elevation",
             layered: false,
         });
+        slots.push(Slot {
+            stem: "avatar",
+            suffix: "",
+            kind: Kind::Length(16, 64),
+            group: 'a',
+            key: 'a',
+            method: "avatar",
+            layered: false,
+        });
         slots
     });
     &SLOTS
 }
 
 /// The short form's groups, in the order they are written.
-const GROUPS: [char; 4] = ['c', 't', 's', 'e'];
+const GROUPS: [char; 5] = ['c', 't', 's', 'e', 'a'];
 
 /// The marker of a value left unset inside a short form's entry: a letter no value uses.
 const UNSET: char = 'z';
@@ -1307,6 +1327,7 @@ impl Shape {
             }
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT],
             ELEVATION_AT => self.elevation.value(),
+            AVATAR_AT => self.sizes.1,
             _ => None,
         }
     }
@@ -1321,6 +1342,7 @@ impl Shape {
             }
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT] = Some(value),
             ELEVATION_AT if value == 1 => self.elevation = Elevation::Soft,
+            AVATAR_AT => self.sizes.1 = Some(value),
             _ => {}
         }
     }
@@ -1537,6 +1559,9 @@ impl Shape {
             }
             if open.is_some_and(|open| !open.is_empty()) {
                 out.push(')');
+            }
+            if let Some(value) = self.sizes.1 {
+                let _ = write!(out, "\n                .avatar({value})");
             }
             out.push_str(",\n        )");
         }

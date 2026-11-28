@@ -11,9 +11,9 @@ use std::sync::Arc;
 
 use http::{HeaderMap, Method};
 use navree::http::extract::RawQuery;
+use navree::http::response::IntoResponse;
 use navree::http::{Controller, RouteDef};
 use navree::kernel::{BoxFuture, Injectable, KernelError, ProviderKey, Resolver};
-use navree::http::response::IntoResponse;
 use navree::ui::form::{FormView, Many, Rejected};
 use navree::ui::theme::{
     Appearance, ControlSizes, Corner, Corners, Elevation, Inverse, Mode, Rgb, Roles, Shape, Sizes,
@@ -38,7 +38,11 @@ pub fn theme() -> Theme {
                 .card(Corner::Px(16))
                 .panel(Corner::Px(12)),
         )
-        .sizes(Sizes::new().controls(ControlSizes::new().sm(32).md(36).lg(48)))
+        .sizes(
+            Sizes::new()
+                .controls(ControlSizes::new().sm(32).md(36).lg(48))
+                .avatar(30),
+        )
         .elevation(Elevation::Soft);
     let roles = Roles::new()
         .card(rgb(0xffffff), rgb(0x121212))
@@ -83,7 +87,7 @@ fn key_values() -> Grid {
             .gap(gap)
             .rows([
                 KeyValue::new("Region", "Mumbai").mono(),
-                KeyValue::new("Nodes", "4").mono(),
+                KeyValue::new("Seats", "4").mono(),
                 KeyValue::new("Status", Badge::new("Active")),
             ])
     };
@@ -97,10 +101,13 @@ fn key_values() -> Grid {
             ]),
         ),
         held("kv-plain-10", {
-            KeyValues::new().spacing(Spacing::Px10).gap(Spacing::Px16).rows([
-                KeyValue::new("Plan", "Team"),
-                KeyValue::new("Seats", "12").mono(),
-            ])
+            KeyValues::new()
+                .spacing(Spacing::Px10)
+                .gap(Spacing::Px16)
+                .rows([
+                    KeyValue::new("Plan", "Team"),
+                    KeyValue::new("Seats", "12").mono(),
+                ])
         }),
         held("kv-divided-7", divided(Spacing::Px7, Spacing::Px12)),
         held("kv-divided-8", divided(Spacing::Px8, Spacing::Px12)),
@@ -116,25 +123,26 @@ fn key_values() -> Grid {
                 .large_total()
                 .strong_total_line()
                 .rows([
-                    KeyValue::new("Hire", "₹1,200").note("8 h at ₹150").mono(),
+                    KeyValue::new("Seats", "₹1,200")
+                        .note("8 seats at ₹150")
+                        .mono(),
                     KeyValue::new("Tax", "₹216").mono(),
                     KeyValue::new("Total", "₹1,416").total().mono(),
                 ]),
         ),
         held(
             "kv-summary-plain",
-            KeyValues::new()
-                .variant(KeyValuesVariant::Summary)
-                .rows([
-                    KeyValue::new("Hire", "₹1,200").mono(),
-                    KeyValue::new("Total", "₹1,416").total().mono(),
-                ]),
+            KeyValues::new().variant(KeyValuesVariant::Summary).rows([
+                KeyValue::new("Seats", "₹1,200").mono(),
+                KeyValue::new("Total", "₹1,416").total().mono(),
+            ]),
         ),
         held(
             "kv-beside",
-            KeyValues::new()
-                .values_beside()
-                .rows([KeyValue::new("Owner", "Harleen Kaur"), KeyValue::new("Region", "Pune")]),
+            KeyValues::new().values_beside().rows([
+                KeyValue::new("Owner", "Harleen Kaur"),
+                KeyValue::new("Region", "Pune"),
+            ]),
         ),
     ))
 }
@@ -143,12 +151,16 @@ fn checklists() -> Grid {
     let ticks = |variant: ChecklistVariant| {
         Checklist::new().variant(variant).items([
             ChecklistItem::new("Your account is verified"),
-            ChecklistItem::new("Payouts start on the 1st of next month and a long line runs on to a second line"),
-            ChecklistItem::new("Rentals are billed by the second"),
+            ChecklistItem::new(
+                "Invoices go out on the 1st of next month and a long line runs on to a second line",
+            ),
+            ChecklistItem::new("Seats are billed by the day"),
         ])
     };
     let inverse = |variant: ChecklistVariant| {
-        Card::new().variant(CardVariant::Inverse).body(ticks(variant))
+        Card::new()
+            .variant(CardVariant::Inverse)
+            .body(ticks(variant))
     };
     Grid::cols(2).gap(4).children((
         held("cl-compact", ticks(ChecklistVariant::Compact)),
@@ -161,14 +173,17 @@ fn checklists() -> Grid {
                     Badge::new("Done").variant(BadgeVariant::Success),
                     "Verify your business",
                 ),
-                ChecklistItem::status(Badge::new("Next"), "Add a payout account"),
-                ChecklistItem::status(Badge::new("Later").variant(BadgeVariant::Outline), "List your first server"),
+                ChecklistItem::status(Badge::new("Next"), "Add a billing contact"),
+                ChecklistItem::status(
+                    Badge::new("Later").variant(BadgeVariant::Outline),
+                    "Import your first contacts",
+                ),
             ]),
         ),
         held(
             "cl-plain",
             Checklist::new().spacing(Spacing::Px12).items([
-                ChecklistItem::plain("Payouts start on the 1st"),
+                ChecklistItem::plain("Invoices go out on the 1st"),
                 ChecklistItem::plain("Invoices are issued monthly"),
             ]),
         ),
@@ -188,11 +203,11 @@ struct Asked {
 
 fn asked(query: Option<&str>) -> Asked {
     let mut out = Asked {
-        choice: "rent".to_owned(),
+        choice: "a".to_owned(),
     };
     for pair in query.unwrap_or_default().split('&') {
         if let Some(("choice", value)) = pair.split_once('=')
-            && matches!(value, "rent" | "list" | "x")
+            && matches!(value, "a" | "b" | "c")
         {
             value.clone_into(&mut out.choice);
         }
@@ -206,33 +221,33 @@ fn choices(path: &str, asked: &Asked) -> Stack {
     Stack::gap(5).children((
         el("div").attr("data-proof", "cc-tile").child(
             ChoiceCards::new("Mode").cards([
-                ChoiceCard::link("Rent", at("rent"))
+                ChoiceCard::link("Sales", at("a"))
                     .index("01")
                     .badge(Badge::new("Recommended").variant(BadgeVariant::Success))
-                    .description("Run jobs by the second")
-                    .chosen(is("rent")),
-                ChoiceCard::link("List", at("list"))
+                    .description("Work deals and contacts")
+                    .chosen(is("a")),
+                ChoiceCard::link("Support", at("b"))
                     .index("02")
-                    .description("Earn from idle capacity")
-                    .chosen(is("list")),
-                ChoiceCard::link("A100", at("x"))
+                    .description("Answer tickets and calls")
+                    .chosen(is("b")),
+                ChoiceCard::link("Enterprise", at("c"))
                     .badge(Badge::new("Free"))
-                    .line("80 GB")
-                    .chosen(is("x")),
+                    .line("Unlimited seats")
+                    .chosen(is("c")),
             ]),
         ),
         el("div").attr("data-proof", "cc-large").child(
             ChoiceCards::new("Role")
                 .variant(ChoiceCardsVariant::Large)
                 .cards([
-                    ChoiceCard::link("Rent GPUs", at("rent"))
-                        .icon(icons::CPU, Tone::Info)
-                        .description("Run jobs by the second")
-                        .chosen(is("rent")),
-                    ChoiceCard::link("List GPUs", at("list"))
-                        .icon(icons::SERVER, Tone::Named("cyan"))
-                        .description("Earn from idle capacity")
-                        .chosen(is("list")),
+                    ChoiceCard::link("Sales team", at("a"))
+                        .icon(icons::HANDSHAKE, Tone::Info)
+                        .description("Work deals and contacts")
+                        .chosen(is("a")),
+                    ChoiceCard::link("Support team", at("b"))
+                        .icon(icons::USERS, Tone::Named("cyan"))
+                        .description("Answer tickets and calls")
+                        .chosen(is("b")),
                 ]),
         ),
         el("div").attr("data-proof", "cc-row").child(
@@ -240,14 +255,14 @@ fn choices(path: &str, asked: &Asked) -> Stack {
                 ChoiceCards::new("Billing")
                     .variant(ChoiceCardsVariant::Row)
                     .cards([
-                        ChoiceCard::link("Hourly", at("rent"))
-                            .description("Pay as you go")
-                            .amount("₹150", Some("an hour".into()))
-                            .chosen(is("rent")),
-                        ChoiceCard::link("Monthly", at("list"))
-                            .description("A fixed price")
-                            .amount("₹90,000", Some("a month".into()))
-                            .chosen(is("list")),
+                        ChoiceCard::link("Monthly seat", at("a"))
+                            .description("Pay month by month")
+                            .amount("₹150", Some("a seat a month".into()))
+                            .chosen(is("a")),
+                        ChoiceCard::link("Yearly", at("b"))
+                            .description("Two months free")
+                            .amount("₹1,500", Some("a seat a year".into()))
+                            .chosen(is("b")),
                     ]),
             ),
         ),
@@ -256,19 +271,19 @@ fn choices(path: &str, asked: &Asked) -> Stack {
                 ChoiceCards::new("Queue")
                     .variant(ChoiceCardsVariant::List)
                     .cards([
-                        ChoiceCard::link("Suspected abuse", at("rent"))
-                            .index("C-1042")
+                        ChoiceCard::link("Renewal overdue", at("a"))
+                            .index("#1042")
                             .badge(Badge::new("High").variant(BadgeVariant::Danger))
-                            .description("Reported by two buyers")
-                            .chosen(is("rent")),
-                        ChoiceCard::link("Slow disk", at("list"))
-                            .index("C-1043")
-                            .description("Reported by a seller")
-                            .chosen(is("list")),
-                        ChoiceCard::link("Billing question", at("x"))
-                            .index("C-1044")
-                            .description("Reported by a buyer")
-                            .chosen(is("x")),
+                            .description("Owner: Harleen Kaur")
+                            .chosen(is("a")),
+                        ChoiceCard::link("Quote requested", at("b"))
+                            .index("#1043")
+                            .description("Owner: Dalbir Oberoi")
+                            .chosen(is("b")),
+                        ChoiceCard::link("Contract signed", at("c"))
+                            .index("#1044")
+                            .description("Owner: Simran Arora")
+                            .chosen(is("c")),
                     ]),
             ),
         ),
@@ -280,16 +295,56 @@ fn choices(path: &str, asked: &Asked) -> Stack {
                 ChoiceCards::new("Pick by button")
                     .variant(ChoiceCardsVariant::Large)
                     .cards([
-                        ChoiceCard::button("Rent")
-                            .submit("choice", "rent")
-                            .icon(icons::CPU, Tone::Info)
-                            .chosen(is("rent")),
-                        ChoiceCard::button("List")
-                            .submit("choice", "list")
-                            .icon(icons::SERVER, Tone::Named("cyan"))
-                            .chosen(is("list")),
+                        ChoiceCard::button("Sales")
+                            .submit("choice", "a")
+                            .icon(icons::HANDSHAKE, Tone::Info)
+                            .chosen(is("a")),
+                        ChoiceCard::button("Support")
+                            .submit("choice", "b")
+                            .icon(icons::USERS, Tone::Named("cyan"))
+                            .chosen(is("b")),
                     ]),
             ),
+    ))
+}
+
+/// Organisations' tiles: filled with a tone or the accent, tinted, round, and the sizes.
+fn avatars() -> Stack {
+    let tile = |name: &'static str| Avatar::initials(name);
+    Stack::gap(4).children((
+        el("div")
+            .attr("data-proof", "av-solid")
+            .child(Row::gap(3).wrap().children((
+                tile("Narmada Roadways").solid_in(Tone::Info),
+                tile("Kaveri Cargo").solid_in(Tone::Named("cyan")),
+                tile("Beas Logistics").solid(),
+                tile("Sutlej Freight").solid_in(Tone::Success),
+                tile("Ravi Movers").solid_in(Tone::Warning),
+                tile("Chenab Haulage").solid_in(Tone::Danger),
+                tile("Jhelum Express").solid_in(Tone::Named("violet")),
+                tile("Tapti Lines").solid_in(Tone::Named("rose")),
+                tile("Godavari Trans").solid_in(Tone::Named("orange")),
+                tile("Krishna Carriers").solid_in(Tone::Named("slate")),
+            ))),
+        el("div")
+            .attr("data-proof", "av-tint")
+            .child(Row::gap(3).wrap().children((
+                tile("Narmada Roadways").tone(Tone::Info),
+                tile("Beas Logistics"),
+            ))),
+        el("div")
+            .attr("data-proof", "av-sizes")
+            .child(Row::gap(3).wrap().children((
+                tile("Narmada Roadways").solid_in(Tone::Info).size(Size::Xs),
+                tile("Narmada Roadways").solid_in(Tone::Info).size(Size::Sm),
+                tile("Narmada Roadways").solid_in(Tone::Info),
+                tile("Narmada Roadways").solid_in(Tone::Info).size(Size::Lg),
+            ))),
+        el("div").attr("data-proof", "av-inverse").child(
+            Card::new()
+                .variant(CardVariant::Inverse)
+                .body(tile("Narmada Roadways").solid_in(Tone::Info)),
+        ),
     ))
 }
 
@@ -298,11 +353,11 @@ fn choices(path: &str, asked: &Asked) -> Stack {
 #[serde(rename_all = "snake_case")]
 pub enum Plan {
     /// Starter
-    #[option(description = "One server, no support", badge = "Free", icon = icons::SERVER)]
+    #[option(description = "One seat, no support", badge = "Free", icon = icons::USER_ROUND)]
     Starter,
     /// Team
     #[option(
-        description = "Ten servers and a person to call",
+        description = "Ten seats and a person to call",
         amount = "₹999",
         unit = "a month",
         icon = icons::USERS
@@ -359,12 +414,14 @@ pub struct Order {
 }
 
 fn order_page(shell: AppShell, form: FormView<Order>, saved: Option<String>) -> AppPage {
-    shell.page("Order").body(Stack::gap(6).children((
-        el("div").attr("data-proof", "order").child(
-            Card::titled("Choose a plan").body(form.post("/common/form")),
-        ),
-        saved.map(|text| el("p").attr("data-proof", "saved").child(text)),
-    )))
+    shell.page("Order").body(
+        Stack::gap(6).children((
+            el("div")
+                .attr("data-proof", "order")
+                .child(Card::titled("Choose a plan").body(form.post("/common/form"))),
+            saved.map(|text| el("p").attr("data-proof", "saved").child(text)),
+        )),
+    )
 }
 
 /// A form of option rows.
@@ -377,22 +434,23 @@ pub struct RowsOrder {
 }
 
 fn rows_page(shell: AppShell, form: FormView<RowsOrder>, saved: Option<String>) -> AppPage {
-    shell.page("Order rows").body(Stack::gap(6).children((
-        el("div").attr("data-proof", "order-rows").child(
-            Card::titled("Choose a plan").body(form.post("/common/form/rows")),
-        ),
-        saved.map(|text| el("p").attr("data-proof", "saved").child(text)),
-    )))
+    shell.page("Order rows").body(
+        Stack::gap(6).children((
+            el("div")
+                .attr("data-proof", "order-rows")
+                .child(Card::titled("Choose a plan").body(form.post("/common/form/rows"))),
+            saved.map(|text| el("p").attr("data-proof", "saved").child(text)),
+        )),
+    )
 }
 
 fn page(shell: AppShell, path: &str, asked: &Asked) -> AppPage {
-    shell
-        .page("Common parts")
-        .body(Stack::gap(10).children((
-            section("key-values", "Key and value lists", key_values()),
-            section("checklist", "Checklists", checklists()),
-            section("choices", "Choice cards", choices(path, asked)),
-        )))
+    shell.page("Common parts").body(Stack::gap(10).children((
+        section("key-values", "Key and value lists", key_values()),
+        section("checklist", "Checklists", checklists()),
+        section("choices", "Choice cards", choices(path, asked)),
+        section("avatars", "Organisations' tiles", avatars()),
+    )))
 }
 
 fn at(path: &str, query: Option<&str>) -> String {
@@ -406,7 +464,9 @@ fn shell() -> Shell {
     crate::shell().group(
         NavGroup::new("Common")
             .item(NavItem::new("Common parts", "/common").icon(icons::PALETTE))
-            .item(NavItem::new("Common parts, built-in theme", "/common/plain").icon(icons::PALETTE)),
+            .item(
+                NavItem::new("Common parts, built-in theme", "/common/plain").icon(icons::PALETTE),
+            ),
     )
 }
 

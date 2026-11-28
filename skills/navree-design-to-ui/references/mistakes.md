@@ -213,7 +213,7 @@ refused either: they are `Avatar::initials`.
 look at every chip, avatar and card.
 
 **Navree form:** `Badge` for chips; `Avatar::image`, `Avatar::initials`
-(a tone's tint, or `.solid()` for the accent's fill) or the neutral
+(a tone's tint, `.solid()` for the accent's fill, or `.solid_in(tone)` for a tone's) or the neutral
 `Avatar::placeholder`; no shadow or glow: each a deviation the owner
 approves. A design's corners, pills and round avatars included, and its soft
 shadows are a theme of the app's own: `Theme::with_shape` with `Corners`

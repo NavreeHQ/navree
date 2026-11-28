@@ -62,7 +62,11 @@ fn the_summary_look_is_held() {
                 .key_color(KeyColor::Text)
                 .large_total()
                 .strong_total_line()
-                .row(KeyValue::new("Seats", "₹1,200").note("8 seats at ₹150").mono())
+                .row(
+                    KeyValue::new("Seats", "₹1,200")
+                        .note("8 seats at ₹150")
+                        .mono()
+                )
                 .row(KeyValue::new("Total", "₹1,416").total().mono())
         ),
         concat!(

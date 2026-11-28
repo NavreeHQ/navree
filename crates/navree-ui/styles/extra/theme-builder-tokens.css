@@ -29,6 +29,7 @@
 :where([data-token=chart-6]){--token-bg:var(--chart-6)}
 :where([data-token=chart-7]){--token-bg:var(--chart-7)}
 :where([data-token=chart-8]){--token-bg:var(--chart-8)}
+:where([data-fg=ink-0]){color:var(--ink-0)}
 :where([data-fg=fg]){color:var(--fg)}
 :where([data-fg=fg-1]){color:var(--fg-1)}
 :where([data-fg=fg-2]){color:var(--fg-2)}
@@ -82,6 +83,7 @@
 :where([data-pct="16"]){--pct:16%}
 :where([data-pct="18"]){--pct:18%}
 :where([data-pct="30"]){--pct:30%}
+:where([data-pct="60"]){--pct:60%}
 :where([data-pct="85"]){--pct:85%}
 :where([data-neutral=navree]){--swatch:light-dark(#aeb6b2,#3a4741)}
 :where([data-neutral=neutral]){--swatch:light-dark(#b4b4b4,#434343)}

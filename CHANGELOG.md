@@ -373,6 +373,14 @@ every `@navree/*` package carries the same version.
   `Spacing`, which gains a 13 px step, and `ToggleGroup::described_by` names the help and error
   that describe the group. The styles are a sheet of their own (`Uses::SEGMENTS`), linked only by a
   group in one of these looks.
+- `Avatar::solid_in(tone)` fills an avatar with a tone's colour and draws its letters in the page's
+  own ground, white on a light page and dark on a dark one: an organisation's tile in blue or teal.
+  Every tone the stylesheet names (info, success, warning, danger, violet, cyan, rose, orange and
+  slate) passes 4.5:1 with that ink in light and dark, the contrast list gains those pairs and the
+  theme builder refuses a theme in which one fails. Neutral, and a tone of your own, is filled with
+  the accent. `Sizes::avatar(px)` sets the side of the default avatar in a theme of your own, from
+  16 to 64 px (`--avatar`, 32 px without it): the smaller and larger sizes keep theirs, and a theme
+  that sets none writes nothing new.
 
 ### Fixed
 
