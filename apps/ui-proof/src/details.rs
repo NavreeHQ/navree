@@ -198,6 +198,78 @@ fn sections() -> Grid {
     ))
 }
 
+/// The panel `navree_notify::ui::NotificationBell` draws, written out with the same slots (this
+/// app does not depend on the crate, which needs a database): an unread notification with a
+/// link and words, a read one with no link, and the time of each, as the bell writes it in UTC
+/// and, once given the reader's zone, with its offset.
+fn bell() -> Node {
+    let time = |instant: &'static str, text: &'static str| {
+        el("time").attr("datetime", instant).child(text)
+    };
+    let mark = |action: &'static str, label: &'static str| {
+        el("form")
+            .attr("method", "post")
+            .attr("action", action)
+            .child(Button::ghost(label).size(Size::Sm).submit())
+    };
+    el("div")
+        .slot("notification-bell")
+        .attr("data-unread", "1")
+        .attr("aria-label", "Notifications")
+        .children((
+            el("div").slot("notification-head").children((
+                el("h2").slot("notification-title").child("Notifications"),
+                el("span")
+                    .slot("notification-count")
+                    .attr("aria-label", "1 unread")
+                    .child(Badge::new("1")),
+                mark("/details", "Mark all read"),
+            )),
+            el("ul").slot("notification-list").children((
+                el("li")
+                    .slot("notification")
+                    .flag("data-unread", true)
+                    .children((
+                        el("a")
+                            .slot("notification-link")
+                            .attr("href", "/details")
+                            .child("Contact moved"),
+                        el("p")
+                            .slot("notification-message")
+                            .child("Gurpreet now works at Agra"),
+                        time("2026-11-06T10:30:00Z", "6 Nov 2026, 16:00 +05:30"),
+                        mark("/details", "Mark read"),
+                    )),
+                el("li").slot("notification").children((
+                    el("span").slot("notification-link").child("Old news"),
+                    time("2026-11-05T08:00:00Z", "5 Nov 2026, 08:00 UTC"),
+                )),
+            )),
+        ))
+        .into()
+}
+
+fn bells() -> Grid {
+    Grid::cols(2).gap(4).children((
+        held("bell", bell()),
+        held(
+            "bell-empty",
+            el("div")
+                .slot("notification-bell")
+                .attr("data-unread", "0")
+                .attr("aria-label", "Notifications")
+                .children((
+                    el("div")
+                        .slot("notification-head")
+                        .child(el("h2").slot("notification-title").child("Notifications")),
+                    el("p")
+                        .slot("notification-empty")
+                        .child("You're all caught up"),
+                )),
+        ),
+    ))
+}
+
 fn events() -> Grid {
     let timeline = |id: &'static str, plain: bool| {
         let timeline = Timeline::new(id, "Site events")
@@ -255,6 +327,7 @@ fn page(shell: AppShell, title: &'static str) -> AppPage {
             section("segments", "Segmented groups", segments()),
             section("events", "Timelines and fact cards", events()),
             section("sections", "A form in sections", sections()),
+            section("bell", "The notification bell's panel", bells()),
         )))
 }
 

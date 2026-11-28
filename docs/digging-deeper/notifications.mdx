@@ -388,6 +388,10 @@ let shell = Shell::new("Agra").search(NotificationBell::new().live());
 
 The bell fetches its list after the page paints, so the shell stays fast. `.live()` hears a new notification on the app's live hub and needs `RealtimeModule`; without it the bell polls once a minute (`.poll(duration)` changes that). `NotifyModule` mounts the routes it uses when `notify.routes` is on and the app has a database and an authenticator: `GET /notifications/bell`, `POST /notifications/{id}/mark-read` and `POST /notifications/read-all`. A notification's `data` is read as `{title, message, url}`, and `url` becomes the link only when it is an address on your own site. The words are in `BellLabels` (`.labels(..)`).
 
+The panel is drawn by rules of the toolkit's looks stylesheet, which a page links only when it draws a panel, and they read your [theme](/docs/ui/themes/): the title is the card title's type step, a notification's link the body's, its words the `small` step and its time the `caption` step, and the padding is the card's (`CardSizes::padding`). A theme that sets none draws the toolkit's own panel. An unread notification has a dot in the accent before its link.
+
+Times are UTC unless the app has `TimeModule`: the routes then show each time on the reader's clock with its offset (`6 Nov 2026, 16:00 +05:30`), in the zone of the signed-in user, else of their workspace, else of the app (`CurrentZone`). `NotificationBell::zone(&zone)` does the same for a bell you draw yourself with `.inbox(..)`.
+
 ### In code
 
 The same read state is available on the `Notifier`, for any notifiable. Each method takes the executor to use (any `navree::orm::Executor`: a `Db`, a `Uow`): in a handler, `uow.db()` to read and `&uow` to write.
