@@ -121,7 +121,7 @@ Group the values by role, then give each role its Navree token:
 | body and heading font | `font-sans` (Geist, or the theme's system stack, or an `AppFont` with `as_face(Face::Text)`) |
 | a second face for headings, the page title and the wordmark | `font-display`: an `AppFont` with `as_face(Face::Display)` |
 | code font, figures | `font-mono`, or an `AppFont` with `as_face(Face::Mono)` |
-| the size, line height, weight and tracking of a kind of text (page title 28 px, card titles 15 px, stat figures in mono) | a theme's `TypeScale`: `page_title`, `h1` to `h4`, `card_title`, `brand`, `body`, `label`, `button`, `badge`, `input`, `breadcrumb`, `stat_value`, `table_head`, `sidebar_user`, `page_title_mono` (a title in the mono face: 26 px, 500) |
+| the size, line height, weight and tracking of a kind of text (page title 28 px, card titles 15 px, stat figures in mono) | a theme's `TypeScale`: `page_title`, `h1` to `h4`, `card_title`, `brand`, `body`, `label`, `button`, `badge`, `input`, `breadcrumb`, `stat_value`, `table_head`, `sidebar_user`, `page_title_mono` (a title in the mono face: 26 px, 500), `item_title` (15 px, 600), `item_description` (12 px, line 1.42) |
 
 For each `DT-` row, write one of:
 

@@ -454,6 +454,11 @@ every `@navree/*` package carries the same version.
   of a title set with `AppPage::title_face(Face::Mono)` reads them with the page title's own
   values behind them, so a theme that sets none draws what it drew, and the short form, the stored
   theme and the Rust export carry the step in the group the others are in.
+- A theme's `TypeScale` takes styles for the title and the description of an `Item`, `item_title`
+  and `item_description`, as `--text-item-title-size` and the other properties of each: a design's
+  rows and choices with a title of 15 px at weight 600 and a description of 12 px with a line of 1.42.
+  The stylesheet reads each with today's value behind it (the title's weight 500 and the
+  description's 13 px) and the others inherit, so a theme that sets none draws what it drew.
 
 ### Fixed
 

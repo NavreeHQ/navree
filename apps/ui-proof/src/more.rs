@@ -31,7 +31,9 @@ pub fn theme() -> Theme {
         .type_scale(
             TypeScale::new()
                 .page_title(TextStyle::px(28).weight(600))
-                .page_title_mono(TextStyle::px(26).weight(500)),
+                .page_title_mono(TextStyle::px(26).weight(500))
+                .item_title(TextStyle::px(15).weight(600))
+                .item_description(TextStyle::px(12).line(1.42)),
         )
         .corners(Corners::new().card(Corner::Px(16)).panel(Corner::Px(12)))
         .sizes(
@@ -288,6 +290,17 @@ fn meters() -> Stack {
     ))
 }
 
+/// Items: a title and a description the theme gives its own sizes.
+fn items() -> Stack {
+    Stack::gap(3).children(
+        el("div").attr("data-proof", "item").child(
+            Item::new("Pay by card")
+                .description("Charged at the end of each month.")
+                .variant(ItemVariant::Outline),
+        ),
+    )
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell
         .page("More looks")
@@ -304,6 +317,7 @@ fn page(shell: AppShell) -> AppPage {
             section("code", "Code blocks", code_blocks()),
             section("copy", "Copy fields", copy_fields()),
             section("meters", "Meters", meters()),
+            section("items", "Items", items()),
         )))
 }
 
