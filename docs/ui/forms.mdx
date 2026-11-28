@@ -105,6 +105,33 @@ FormView::<SocialStart>::new()
 
 The preview is a `#[form(size = lg)]` form whose GSTIN field is `#[form(mono)]` and whose submit button is a block-wide `Button` of its own. A field drawn by something of your own in its place, such as option cards or a toggle group of plans, is a `FieldControl` given with `control = PATH` (see the table above). A group outside the form joins it by the form's id: `ToggleGroup::form(form_id)` writes `form` on the group's inputs, as `.attr("form", ..)` does on a button.
 
+## Sections
+
+`#[form(section = "Billing", section_help = "We charge this card monthly.")]` on a field starts a section there: that field and the ones after it, up to the next field that starts one, are drawn together under the heading and its line of help, in the order the struct declares them. The fields before the first section are drawn as they were. Each section is a `fieldset` whose legend is the heading and whose help describes the group (`aria-describedby`), so a screen reader says both on entering it, and each holds its fields in the form's own grid. A form that starts no section is the markup it was; one that does links the looks stylesheet. `section_help` with no `section` is a compile error.
+
+```rust
+use navree::ui::{Form, Validate};
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize, Validate, Form)]
+struct Account {
+    /// Name
+    #[validate(length(min = 1))]
+    name: String,
+    /// Card number
+    #[validate(length(min = 1))]
+    #[form(section = "Billing", section_help = "We charge this card monthly.")]
+    card: String,
+    /// Seats
+    #[validate(skip)]
+    #[serde(default)]
+    #[form(section = "Team")]
+    seats: String,
+}
+```
+
+The heading is drawn in the theme's `card_title` step and the line of help in its `small` step ([Type](/docs/ui/themes/#type)).
+
 ## Two forms of one type on a page
 
 Every id a form writes is made of its type's id and the field's name (`new-deal-title`), so the same form drawn twice, as in two dialogs, repeats them: a label would find the wrong field, and an `aria-describedby` the wrong help. `FormView::id_prefix` puts a prefix and a hyphen before every id the form writes and every reference to one: the form's own id, each field's, the ids of its help and its error, and those of the pickers, uploads, sliders and controls of your own it draws.

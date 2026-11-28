@@ -504,6 +504,15 @@ every `@navree/*` package carries the same version.
   theme that sets none of them is written as before. The plain look's rules are in the looks
   sheet, read only by a timeline drawn plain, and the fact card's three rules in the core sheet
   read each step with today's value behind it, which grows the sheet by 67 bytes gzip.
+- A derived form can group its fields in headed sections: `#[form(section = "Billing",
+  section_help = "We charge this card monthly.")]` on a field starts a section there, and that
+  field and the ones after it, up to the next that starts one, are drawn together in the order
+  the struct declares them. Each section is a `fieldset` whose legend is the heading and whose
+  line of help describes the group, so a screen reader says both on entering it; the fields
+  before the first section stand as they did. `FormField::section` is the setter the derive
+  writes. A form that starts no section is the markup it was and links no sheet; one that does
+  links the looks sheet, which draws the heading in the card title's type step and the help in the
+  small one. `section_help` with no `section` is a compile error.
 
 ### Fixed
 

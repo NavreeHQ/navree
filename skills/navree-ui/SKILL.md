@@ -516,7 +516,9 @@ picks the control:
 (replaces any failed rule's message), `addon = "field"`, `rows`, `max`,
 `autofocus`, `wide`, `mono` (a field typed into, in the theme's mono face),
 `size = xs | sm | md | lg` (the theme's field height of that step; on the
-struct, for every field) and `skip` (never drawn, never read). `FormView`
+struct, for every field), `section = "Heading"` with `section_help = "A
+line"` (starts a headed group of fields here, up to the next such field) and
+`skip` (never drawn, never read). `FormView`
 draws the form: `.post(url)`, `.submit(label)`, `.cancel(label, href)`,
 `.options(field, choices)`, `.choices(field, choices)`, `.search(field,
 url)`, `.one_column()`, `.label(field, text)` (a label chosen at run time,
