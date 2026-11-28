@@ -287,7 +287,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 16;
+const STEPS: usize = 17;
 
 /// The type scale: a [`TextStyle`] for each kind of text the toolkit draws that a design sets
 /// apart. A kind you don't set keeps the toolkit's. Sizes are pixels, so text keeps its size
@@ -403,6 +403,13 @@ impl TypeScale {
         self.with(15, style)
     }
 
+    /// A page's title drawn in the mono face ([`AppPage::title_face`](crate::AppPage::title_face)
+    /// with [`Face::Mono`]): an id or a name that is a code. Without it: the page title's own
+    /// size, weight, line height and tracking, set in mono.
+    pub const fn page_title_mono(self, style: TextStyle) -> Self {
+        self.with(16, style)
+    }
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -428,6 +435,8 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-stat-value", 'n', "stat_value"),
     ("text-table-head", 'o', "table_head"),
     ("text-sidebar-user", 'p', "sidebar_user"),
+    // `q` stays unused: a test holds it as a key no step has.
+    ("text-page-title-mono", 'r', "page_title_mono"),
 ];
 
 /// Each value of a text style: its custom property's suffix, its kind and its method.

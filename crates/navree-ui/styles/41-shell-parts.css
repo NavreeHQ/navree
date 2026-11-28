@@ -39,3 +39,4 @@
 [data-slot=page-title][data-face=text]{font-family:var(--font-sans)}
 [data-slot=page-title][data-face=display]{font-family:var(--font-display,var(--font-sans))}
 [data-slot=page-title][data-face=mono]{font-family:var(--font-mono)}
+[data-slot=page-title][data-face=mono]{font-size:var(--text-page-title-mono-size,var(--text-page-title-size,1.25rem));font-weight:var(--text-page-title-mono-weight,var(--text-page-title-weight,600));line-height:var(--text-page-title-mono-line,var(--text-page-title-line,1.25));letter-spacing:var(--text-page-title-mono-tracking,var(--text-page-title-tracking,-.01em))}
