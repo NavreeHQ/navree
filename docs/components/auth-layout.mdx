@@ -39,6 +39,7 @@ The panel comes first by default, flush with the window's edges. These options c
 | `aside_inverse()` | Draws the panel on your theme's inverse surface: the other palette, a dark panel on a light page. A theme's `Inverse` sets its colours, and the theme refuses colours whose text fails the contrast check. |
 | `brand(node)` | Puts your brand at the top of the form's column, at every width, so it stays on a phone where the panel is hidden. Give it a `Brand` (`navree::ui::marketing`): its name is drawn in the theme's `brand` text style. |
 | `footer(node)` | Puts a line at the foot of the form's column, in small quiet text. |
+| a brand with `mark_dark(node)` | Draws a mark for a dark surface beside the one for a light one: the page shows the one that suits where the brand stands, in a page that is light, dark or follows the device, and a brand in a panel on the inverse surface shows the other of the two. Give the same `Brand` to the panel, as its foot or inside its content. |
 | `body_width(px)` | Sets the form column's width at most: 360, 400, 448 (the default) or 480 px. Another number takes the nearest. |
 | `wide_body(px)` | Sets a form column wider than 480 px: 520, 560 or 640 px at most. Another number takes the nearest of the three. The last of this and `body_width` is the one that counts. |
 | `header(node)` | Puts a bar across the full width above the form and the panel, as the layout's first element, a `header`: the app's name and a link back, a step counter. The row under it takes the height that is left. |

@@ -102,3 +102,19 @@
 [data-slot=form-section]{min-width:0;margin:0;padding:0;border:0}
 [data-slot=form-section-title]{display:block;padding:0;margin-bottom:.25rem;color:var(--fg);font-size:var(--text-card-title-size,14px);font-weight:var(--text-card-title-weight,600);line-height:var(--text-card-title-line);letter-spacing:var(--text-card-title-tracking);font-family:var(--text-card-title-face)}
 [data-slot=form-section-help]{margin:0 0 .75rem;color:var(--fg-2);font-size:var(--text-small-size,13px);font-weight:var(--text-small-weight);line-height:var(--text-small-line);letter-spacing:var(--text-small-tracking);font-family:var(--text-small-face)}
+
+/* A brand's mark in each scheme: the dark one on a dark surface (a dark page, or a part on the inverse surface of a light one), the light one on a light surface; a part on the inverse surface of a dark page is light again. A page is dark when its mode is dark or is not given (the default look is dark), or is system and the device prefers dark. */
+[data-slot=brand-mark-scheme]{display:contents}
+[data-slot=brand-mark-scheme][data-scheme=dark]{display:none}
+[data-slot=brand-mark-scheme][data-scheme=light]:where([data-inverse] *){display:none}
+[data-slot=brand-mark-scheme][data-scheme=dark]:where([data-inverse] *){display:contents}
+[data-slot=brand-mark-scheme][data-scheme=light]:where(:root:not([data-mode=light]):not([data-mode=system]) *){display:none}
+[data-slot=brand-mark-scheme][data-scheme=dark]:where(:root:not([data-mode=light]):not([data-mode=system]) *){display:contents}
+[data-slot=brand-mark-scheme][data-scheme=light]:where(:root:not([data-mode=light]):not([data-mode=system]) [data-inverse] *){display:contents}
+[data-slot=brand-mark-scheme][data-scheme=dark]:where(:root:not([data-mode=light]):not([data-mode=system]) [data-inverse] *){display:none}
+@media (prefers-color-scheme:dark){
+  [data-slot=brand-mark-scheme][data-scheme=light]:where(:root[data-mode=system] *){display:none}
+  [data-slot=brand-mark-scheme][data-scheme=dark]:where(:root[data-mode=system] *){display:contents}
+  [data-slot=brand-mark-scheme][data-scheme=light]:where(:root[data-mode=system] [data-inverse] *){display:contents}
+  [data-slot=brand-mark-scheme][data-scheme=dark]:where(:root[data-mode=system] [data-inverse] *){display:none}
+}

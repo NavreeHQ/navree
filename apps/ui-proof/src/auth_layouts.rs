@@ -11,6 +11,7 @@
 //! | `/auth-layouts?case=end` | the panel after the form, inset and inverse, a brand, a footer, a form column 400 px wide with no card and links as ghost buttons |
 //! | `/auth-layouts?case=bar` | a bar across the top, a form column 560 px wide, the panel's content at its top with a foot, and the page's text in the theme's own steps |
 //! | `/auth-layouts?case=bar-off` | the same layout in the same theme without the steps asked for |
+//! | `/auth-layouts?case=marks` | the brand over the form and the one in the inverse panel each with a mark for a light and one for a dark surface |
 //!
 //! `?mode=dark` or `?mode=light` draws the page in that mode. The inset cases are in a theme with a
 //! shape (a 12 px panel corner) and an inverse surface of its own.
@@ -157,6 +158,40 @@ fn bar(steps: bool) -> AuthLayout {
     if steps { layout.type_steps() } else { layout }
 }
 
+/// A mark for each scheme, told apart by what they carry: the light one is for a light surface.
+fn scheme_mark(scheme: &'static str) -> Node {
+    el("svg")
+        .attr("data-mark", scheme)
+        .attr("width", "24")
+        .attr("height", "24")
+        .attr("viewBox", "0 0 24 24")
+        .child(Node::Static(if scheme == "light" {
+            r##"<rect width="24" height="24" rx="7" fill="#0a0a0a"/>"##
+        } else {
+            r##"<rect width="24" height="24" rx="7" fill="#ffffff"/>"##
+        }))
+        .into()
+}
+
+/// The brand with a mark for a light surface and one for a dark one.
+fn marked_brand() -> Brand {
+    Brand::new("Kesar", "/auth-layouts?case=marks")
+        .mark(scheme_mark("light"))
+        .mark_dark(scheme_mark("dark"))
+}
+
+/// The marks layout: the brand over the form, and the same brand in the inverse panel.
+fn marks() -> AuthLayout {
+    AuthLayout::new(plain())
+        .brand(marked_brand())
+        .footer(footer())
+        .aside(panel())
+        .aside_label("About Kesar")
+        .aside_end()
+        .aside_inverse()
+        .aside_foot(marked_brand())
+}
+
 fn brand() -> Brand {
     Brand::new("Kesar", "/auth-layouts?case=end").mark(Picture::decorative(
         &crate::app_blocks::MARK,
@@ -197,6 +232,7 @@ fn layout(name: &str) -> (AuthLayout, Theme) {
         ),
         "bar" => (bar(true), steps_theme()),
         "bar-off" => (bar(false), steps_theme()),
+        "marks" => (marks(), Theme::NAVREE),
         _ => (
             AuthLayout::new(plain())
                 .brand(brand())
