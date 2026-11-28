@@ -245,6 +245,75 @@ impl Timestamp {
         }
     }
 
+    /// The instant cut down to a whole number of `span` since the epoch, never later than this
+    /// one: a minute, a quarter of an hour, an hour or a day, aligned to the epoch in UTC. An
+    /// instant before the epoch goes down to the edge before it, not toward the epoch, and one
+    /// on an edge stays. Metrics bucketed by the minute use it in place of dividing the second
+    /// count by hand.
+    ///
+    /// ```
+    /// use navree_datetime::{Span, Timestamp};
+    ///
+    /// # fn main() -> navree_datetime::Result<()> {
+    /// let seen = Timestamp::utc(2026, 11, 28, 17, 37, 42)?;
+    /// assert_eq!(seen.trunc(Span::minutes(15))?, Timestamp::utc(2026, 11, 28, 17, 30, 0)?);
+    /// assert_eq!(Timestamp::from_secs(-1)?.trunc(Span::minutes(1))?, Timestamp::from_secs(-60)?);
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// A span of zero or below is invalid, and an instant cut down to before
+    /// [`Timestamp::MIN`] is out of range.
+    pub fn trunc(self, span: Span) -> Result<Timestamp> {
+        let step = step_nanos(span)?;
+        let total = self.total_nanos();
+        Timestamp::from_total_nanos(total - total.rem_euclid(step))
+    }
+
+    /// The instant cut up to a whole number of `span` since the epoch, never earlier than this
+    /// one: [`trunc`](Timestamp::trunc) from the other side. An instant on an edge stays.
+    ///
+    /// ```
+    /// use navree_datetime::{Span, Timestamp};
+    ///
+    /// # fn main() -> navree_datetime::Result<()> {
+    /// let seen = Timestamp::utc(2026, 11, 28, 17, 37, 42)?;
+    /// assert_eq!(seen.ceil(Span::hours(1))?, Timestamp::utc(2026, 11, 28, 18, 0, 0)?);
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// A span of zero or below is invalid, and an instant cut up to after
+    /// [`Timestamp::MAX`] is out of range.
+    pub fn ceil(self, span: Span) -> Result<Timestamp> {
+        let step = step_nanos(span)?;
+        let total = self.total_nanos();
+        let over = total.rem_euclid(step);
+        Timestamp::from_total_nanos(if over == 0 {
+            total
+        } else {
+            total + (step - over)
+        })
+    }
+
+    /// Nanoseconds since the epoch, counted down before it.
+    const fn total_nanos(self) -> i128 {
+        self.secs as i128 * NANOS_PER_SEC_WIDE + self.nanos as i128
+    }
+
+    /// The instant `total` nanoseconds from the epoch.
+    fn from_total_nanos(total: i128) -> Result<Timestamp> {
+        let secs = total.div_euclid(NANOS_PER_SEC_WIDE);
+        let secs = i64::try_from(secs).map_err(|_| {
+            Error::out_of_range("an instant cut to a whole span is outside the years that are held")
+        })?;
+        Timestamp::from_secs_nanos(secs, total.rem_euclid(NANOS_PER_SEC_WIDE) as u32)
+    }
+
     /// The day and the time of day a clock in UTC shows at the instant.
     pub const fn date_time_utc(self) -> DateTime {
         DateTime::new(
@@ -273,6 +342,19 @@ impl Timestamp {
 }
 
 /// The Unix epoch.
+/// A second in nanoseconds, wide enough to count the whole range.
+const NANOS_PER_SEC_WIDE: i128 = 1_000_000_000;
+
+/// The nanoseconds of a span that cuts an instant: it must be longer than nothing.
+fn step_nanos(span: Span) -> Result<i128> {
+    if span.is_zero() || span.is_negative() {
+        return Err(Error::invalid(
+            "an instant is cut to a span longer than zero",
+        ));
+    }
+    Ok(i128::from(span.as_seconds()) * NANOS_PER_SEC_WIDE + i128::from(span.subsec_nanos()))
+}
+
 impl Default for Timestamp {
     fn default() -> Timestamp {
         Timestamp::UNIX_EPOCH

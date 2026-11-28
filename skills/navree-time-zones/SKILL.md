@@ -34,6 +34,13 @@ days = ["2026-12-24"]         # or "2026-12-24,2026-12-31" from the environment
 
 An unknown zone or country fails the boot naming the key.
 
+## Bucketing
+
+`Timestamp::trunc(span)` and `ceil(span)` cut an instant down or up to a whole number of a
+span since the epoch (`t.trunc(Span::minutes(15))?` for a quarter-hour bucket), and
+`DateTime::trunc_hour()` and `trunc_minute()` cut a wall clock: use them, not
+`from_secs(t.as_secs().div_euclid(n) * n)`. A span of zero or below is an error.
+
 ## Zones
 
 ```rust,ignore

@@ -381,6 +381,13 @@ every `@navree/*` package carries the same version.
   the accent. `Sizes::avatar(px)` sets the side of the default avatar in a theme of your own, from
   16 to 64 px (`--avatar`, 32 px without it): the smaller and larger sizes keep theirs, and a theme
   that sets none writes nothing new.
+- `Timestamp::trunc(span)` and `Timestamp::ceil(span)` cut an instant down or up to a whole number
+  of a fixed-length `Span` since the epoch, in UTC: a minute, a quarter of an hour, an hour or a
+  day. An instant before the epoch goes down to the edge before it, one on an edge stays, and a
+  span of zero or below is an `Invalid` error; an instant cut past either end of the range is
+  `OutOfRange`. Metrics that bucket by time no longer write
+  `Timestamp::from_secs(t.as_secs().div_euclid(n) * n)` by hand. `DateTime::trunc_hour()` and
+  `DateTime::trunc_minute()` cut a wall clock to the start of its hour or minute.
 
 ### Fixed
 

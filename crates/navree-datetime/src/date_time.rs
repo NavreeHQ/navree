@@ -45,6 +45,22 @@ impl DateTime {
         self.time
     }
 
+    /// The same day with the clock cut down to the start of its hour: 17:37:42 is 17:00:00.
+    pub const fn trunc_hour(self) -> DateTime {
+        DateTime {
+            date: self.date,
+            time: Time::from_second_of_day(self.time.second_of_day() / 3_600 * 3_600, 0),
+        }
+    }
+
+    /// The same day with the clock cut down to the start of its minute: 17:37:42 is 17:37:00.
+    pub const fn trunc_minute(self) -> DateTime {
+        DateTime {
+            date: self.date,
+            time: Time::from_second_of_day(self.time.second_of_day() / 60 * 60, 0),
+        }
+    }
+
     /// The instant at which a clock in UTC shows this day and time.
     pub const fn in_utc(self) -> Timestamp {
         Timestamp::from_parts_unchecked(

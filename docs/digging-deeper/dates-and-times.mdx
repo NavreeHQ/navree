@@ -47,6 +47,7 @@ assert_eq!(due - opened, Span::days(2));
 | `Timestamp::UNIX_EPOCH`, `MIN`, `MAX` | `1970-01-01T00:00:00Z`, the range bounds, and `Timestamp::MAX` as a "never expires" sentinel |
 | `as_secs()`, `as_millis()`, `as_micros()`, `subsec_nanos()` | Read back Unix epoch units |
 | `trunc_micros()` | Truncate sub-microsecond nanoseconds so in-memory values match SQL microsecond columns |
+| `trunc(span)`, `ceil(span)` | Cut an instant down or up to a whole number of a span since the epoch (a minute, a quarter hour, an hour), exact before the epoch and on an edge; an error for a span of zero or below |
 | `checked_add(span)`, `checked_sub(span)`, `duration_since(earlier)` | Checked span arithmetic |
 
 `Span` builds exact durations from `Span::weeks`, `days`, `hours`, `minutes`, `seconds`, `millis`, `micros` and `nanos` (plus `try_*` constructors when inputs are untrusted), where one `Span::days(1)` is always 86,400 exact seconds. Convert between `Span` and `std::time::Duration` with `TryFrom` (`Duration::try_from(span)` rejects negative spans).
