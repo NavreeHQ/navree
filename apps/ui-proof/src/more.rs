@@ -3,7 +3,7 @@
 //!
 //! | Page | Shows |
 //! |---|---|
-//! | `/more` | plain mono text and medium text, and tables in cards, in a theme with a shape and colour roles |
+//! | `/more` | plain mono text and medium text, tables in cards and alerts, in a theme with a shape and colour roles |
 //! | `/more/plain` | the same in the built-in theme |
 //!
 //! `?mode=light` or `?mode=dark` picks the mode.
@@ -143,10 +143,54 @@ fn tables() -> Stack {
     ))
 }
 
+/// Alerts in the info tone, tinted, with no icon and on one line, beside the plain ones.
+fn alerts() -> Stack {
+    let tinted = |tone: AlertTone, proof: &'static str, title: &'static str| {
+        el("div").attr("data-proof", proof).child(
+            Alert::new(tone)
+                .tinted()
+                .without_icon()
+                .title(title)
+                .body("Nothing else to do."),
+        )
+    };
+    Stack::gap(3).children((
+        el("div")
+            .attr("data-proof", "alert-info")
+            .child(Alert::new(AlertTone::Info).title("Cards are charged at the end of the month")),
+        el("div").attr("data-proof", "alert-plain").child(
+            Alert::new(AlertTone::Success)
+                .title("Saved")
+                .body("Nothing else to do."),
+        ),
+        tinted(AlertTone::Neutral, "alert-tinted-neutral", "A note"),
+        tinted(AlertTone::Info, "alert-tinted-info", "A tip"),
+        tinted(AlertTone::Success, "alert-tinted-success", "You keep it"),
+        tinted(AlertTone::Warning, "alert-tinted-warning", "Check it"),
+        tinted(AlertTone::Danger, "alert-tinted-danger", "Blocked"),
+        el("div").attr("data-proof", "alert-inline").child(
+            Alert::new(AlertTone::Danger)
+                .tinted()
+                .without_icon()
+                .inline()
+                .title("Two nodes are down.")
+                .body("Rentals on them are paused.")
+                .actions(Button::new("Open").href("/nodes")),
+        ),
+        el("div").attr("data-proof", "alert-icon-tinted").child(
+            Alert::new(AlertTone::Warning)
+                .tinted()
+                .title("With its icon")
+                .body("The icon takes the tint's text colour."),
+        ),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell.page("More looks").body(Stack::gap(10).children((
         section("text", "Plain mono text and medium text", text_looks()),
         section("tables", "Tables in cards", tables()),
+        section("alerts", "Alerts", alerts()),
     )))
 }
 

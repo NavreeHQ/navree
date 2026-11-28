@@ -71,3 +71,12 @@
 
 /* Text in the mono face with nothing behind it, at the size and colour of the text around it, and in the medium weight. */
 [data-slot=text][data-mono]{font-family:var(--font-mono)}[data-slot=text][data-strong]{font-weight:500}
+
+/* An alert in the info colour; one with no icon; one drawn as a tint of its tone (the tone toward the text on a thin tint of itself, as a badge draws it); one with the title and the words on a line. */
+[data-slot=alert][data-tone=info]{border-color:color-mix(in oklab,var(--info) 32%,transparent);& > [data-slot=icon]{color:var(--info)}}
+[data-slot=alert][data-no-icon]{grid-template-columns:minmax(0,1fr);& > [data-slot=alert-description],& > [data-slot=alert-actions]{grid-column:1}}
+[data-slot=alert][data-variant=tinted]{--tone:var(--fg-3);border-color:color-mix(in oklab,var(--tone) 28%,transparent);background:color-mix(in srgb,var(--tone) 13%,var(--ink-1));color:color-mix(in oklab,var(--tone) 78%,var(--fg));
+  &[data-tone=success]{--tone:var(--success)}&[data-tone=warning]{--tone:var(--amber)}&[data-tone=danger]{--tone:var(--danger)}&[data-tone=info]{--tone:var(--info)}
+  & > [data-slot=icon],& [data-slot=alert-title],& [data-slot=alert-description]{color:inherit}
+}
+[data-slot=alert][data-inline]{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .625rem;& > [data-slot=icon]{align-self:center}& > [data-slot=alert-description]{flex:1 1 14rem;min-width:0}& > [data-slot=alert-actions]{margin:0;margin-inline-start:auto}}

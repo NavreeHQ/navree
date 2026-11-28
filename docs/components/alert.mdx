@@ -1,6 +1,6 @@
 ---
 title: "Alert"
-description: "A message inside the page, in four tones, with the role that matches how urgent it is."
+description: "A message inside the page, in five tones, with the role that matches how urgent it is, plain or tinted."
 ---
 
 <UiPreview example="alert/default" />
@@ -34,6 +34,24 @@ Use an alert for something about the page the reader is on: an archived record, 
 <UiPreview example="alert/title-only" />
 
 `.icon(icon)` replaces the tone's icon.
+
+## Info, tinted, no icon and one line
+
+`AlertTone::Info` is information in the info colour, with `role="status"`: a note about how something works, where `Neutral` is the page's own grey. The looks below link the looks sheet, which only a page that draws one loads, and an alert that asks for none is drawn as before.
+
+`.tinted()` draws the surface and the border as a tint of the tone, and the words in the tone toward the text colour: the pair a tone's [Badge](/docs/components/badge/) draws, a thin tint under the tone mixed with the text, which every theme is checked for in light and in dark (a theme that fails it is refused by the builder). A neutral alert is tinted grey. `.without_icon()` draws no icon, and the words start at the alert's edge; the tone still says what it means in its colours and its role. `.inline()` draws the title and the description on one line while they fit, and the actions at the end of it; on a narrow screen they wrap, the words under the title.
+
+<UiPreview example="alert/looks" />
+
+```rust
+Alert::new(AlertTone::Danger)
+    .tinted()
+    .without_icon()
+    .inline()
+    .title("Two nodes are down.")
+    .body("Rentals on them are paused.")
+    .actions(Button::new("Open").href("/nodes"))
+```
 
 ## Actions and closing
 

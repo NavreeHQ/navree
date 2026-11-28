@@ -1113,6 +1113,10 @@ theme's soft shadow under a card; `Popover::icon_only(id, icon, label)` and
 `Popover::trigger_label(..)` name the button that opens a popover;
 `ThreadList::group(label, threads)` lists conversations under "Today" and
 "Earlier";
+`Alert` has `AlertTone::Info` (the info colour), `.tinted()` (the surface and the
+border a tint of the tone, the words in the tone toward the text, checked for contrast),
+`.without_icon()` and `.inline()` (title and words on a line, the actions at the
+end), where a design has a coloured band: use them, not a `Card` in a colour;
 `Toast` has four tones, a title and one action; `Message` and `Bubble` draw
 a chat; `Empty` is the plain version of `EmptyState`; `Table` is the small
 static table and `DataTable` the paged, sorted, filtered one; `Pagination`

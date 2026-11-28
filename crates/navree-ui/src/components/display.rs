@@ -15,6 +15,9 @@ pub enum AlertTone {
     /// Plain information.
     #[default]
     Neutral,
+    /// Information in the info colour: a note about how something works, a tip. It links the
+    /// looks sheet.
+    Info,
     /// It worked.
     Success,
     /// Something needs attention.
@@ -41,6 +44,12 @@ impl Alert {
         let root = el("div").slot("alert");
         let (root, glyph) = match tone {
             AlertTone::Neutral => (root.attr("role", "status"), icons::INFO),
+            AlertTone::Info => (
+                root.attr("role", "status")
+                    .attr("data-tone", "info")
+                    .uses(Uses::LOOKS),
+                icons::INFO,
+            ),
             AlertTone::Success => (
                 root.attr("role", "status").attr("data-tone", "success"),
                 icons::CIRCLE_CHECK,
@@ -67,6 +76,38 @@ impl Alert {
     /// Replaces the icon.
     pub fn icon(mut self, glyph: Icon) -> Self {
         self.start = Some(glyph);
+        self
+    }
+
+    /// Draws no icon: the words start at the alert's edge. Its tone still says what the alert
+    /// means in the colours it takes, and in its role. It links the looks sheet.
+    pub fn without_icon(mut self) -> Self {
+        self.start = None;
+        self.el = self.el.flag("data-no-icon", true).uses(Uses::LOOKS);
+        self
+    }
+
+    /// Draws the surface and the border as a tint of the tone, and the words in the tone toward
+    /// the text colour: the pair a tone's [`Badge`] draws, checked for contrast in light and
+    /// dark by every theme. A neutral alert is tinted grey. It links the looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Alert, AlertTone, render};
+    ///
+    /// let kept = Alert::new(AlertTone::Success).tinted().without_icon().title("You keep it");
+    /// let html = render(&kept.into());
+    /// assert!(html.contains(r#"data-variant="tinted""#) && html.contains("data-no-icon"));
+    /// ```
+    pub fn tinted(mut self) -> Self {
+        self.el = self.el.attr("data-variant", "tinted").uses(Uses::LOOKS);
+        self
+    }
+
+    /// Draws the title and the description on one line, as far as they fit, and the actions at
+    /// the end of it. When the line is too long they wrap, the description under the title.
+    /// It links the looks sheet.
+    pub fn inline(mut self) -> Self {
+        self.el = self.el.flag("data-inline", true).uses(Uses::LOOKS);
         self
     }
 
