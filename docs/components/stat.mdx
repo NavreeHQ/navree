@@ -116,6 +116,17 @@ Stat::new("You keep", "₹9,00,000")
     .hero()
 ```
 
+## A figure that counts on
+
+`CountUp::new(4820, "$4,820.00").per_second(0.0123).places(2)` as a stat's figure counts on at a steady rate from the value the page was written with, instead of counting up to it: an amount that ticks, a count of what has been served. It shows the written value plus the time that has passed at that rate, with its sign and the decimals `places` says, for as long as the page is open and the figure is in view. A reader who asks for less motion sees the value as written and it stands still, and so does a page with no script: the written value is the truth as of the server, never a made-up one. A rate that is zero or not a number is no tick.
+
+```rust
+use navree::ui::charts::CountUp;
+use navree::ui::Stat;
+
+Stat::new("Account balance", CountUp::new(4820, "$4,820.00").per_second(0.0123).places(2))
+```
+
 ## Keyboard and accessibility
 
 <UiA11y>
