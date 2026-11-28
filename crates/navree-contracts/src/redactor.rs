@@ -132,12 +132,42 @@ impl Redactor {
     }
 
     /// Whether a value named `name` (a key, a header, a field) is a secret
-    /// by its name: it contains a fragment, in any case.
+    /// by its name: it contains a fragment, in any case, and its last word
+    /// does not say that it only names or dates a secret. `api_key_id`,
+    /// `token_expires_at`, `password_changed_at`, `secret_rotated_at` and
+    /// `token_count` hold an identifier, a time or a number, never the
+    /// credential, so an audit entry can say which key did something: a
+    /// name that ends in `id`, `ids`, `at`, `count`, `kind`, `type` or
+    /// `name` after the fragment is public. A name that ends in anything
+    /// else (`password_hash`, `api_key_value`, `session_token`) is masked,
+    /// and so is a name whose last word is the fragment itself. A name whose
+    /// last word is `id` or `ids` and whose word before it is `secret`
+    /// (`secret_id`, `client_secret_id`) is masked too: it is ambiguous, the
+    /// credential of an AppRole sign-in in HashiCorp Vault and elsewhere the
+    /// name of a secret's identifier, and an ambiguous name fails closed.
     pub fn is_secret(&self, name: &str) -> bool {
-        let name = name.to_ascii_lowercase();
-        self.fragments
-            .iter()
-            .any(|fragment| name.contains(fragment.as_str()))
+        let lower = name.to_ascii_lowercase();
+        let holds = |text: &str| {
+            self.fragments
+                .iter()
+                .any(|fragment| text.contains(fragment.as_str()))
+        };
+        if !holds(&lower) {
+            return false;
+        }
+        let tail = last_word(name);
+        if !NOT_THE_VALUE.contains(&tail.to_ascii_lowercase().as_str()) {
+            return true;
+        }
+        // An `id` that follows `secret` stays masked: it may be the credential itself.
+        let before = &name[..name.len() - tail.len()];
+        if ["id", "ids"].contains(&tail.to_ascii_lowercase().as_str())
+            && last_word(before).eq_ignore_ascii_case("secret")
+        {
+            return true;
+        }
+        // The last word frees the name only when a fragment stands before it.
+        !holds(&lower[..lower.len() - tail.len()])
     }
 
     /// Whether the value at the dotted `path` is a secret: a path named as a
@@ -176,6 +206,32 @@ impl Default for Redactor {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// The last words that say a name identifies or dates a secret and holds none: `api_key_id`,
+/// `token_expires_at`, `token_count`.
+const NOT_THE_VALUE: [&str; 7] = ["id", "ids", "at", "count", "kind", "type", "name"];
+
+/// The last word of `name`, split at `_`, `-`, `.`, a space or a slash, and inside a word where
+/// a capital follows a small letter or a digit (`apiKeyId` ends in `Id`). A trailing
+/// separator is left out.
+fn last_word(name: &str) -> &str {
+    let name = name.trim_end_matches(['_', '-', '.', ' ', '/']);
+    let word = name
+        .rsplit(['_', '-', '.', ' ', '/'])
+        .next()
+        .unwrap_or(name);
+    let mut start = 0;
+    let mut previous: Option<char> = None;
+    for (at, c) in word.char_indices() {
+        if c.is_ascii_uppercase()
+            && previous.is_some_and(|p| p.is_ascii_lowercase() || p.is_ascii_digit())
+        {
+            start = at;
+        }
+        previous = Some(c);
+    }
+    &word[start..]
 }
 
 /// Lower-cased, trimmed, without blanks and repeats.
@@ -221,6 +277,98 @@ mod tests {
         for name in ["username", "monkey", "keyword", "title", "key"] {
             assert!(!redactor.is_secret(name), "{name}");
         }
+    }
+
+    /// A name that identifies or dates a secret holds none, so an audit entry can say which key
+    /// did something; everything else that names one is masked.
+    #[test]
+    fn a_name_that_identifies_or_dates_a_secret_is_not_one() {
+        let redactor = Redactor::new();
+        for name in [
+            "api_key_id",
+            "apiKeyId",
+            "API_KEY_ID",
+            "x-api-key-id",
+            "token_expires_at",
+            "tokenExpiresAt",
+            "password_changed_at",
+            "secret_rotated_at",
+            "token_count",
+            "api_key_ids",
+            "token_kind",
+            "token_type",
+            "secret_name",
+            "session.token_id",
+            "secret_key_id",
+        ] {
+            assert!(!redactor.is_secret(name), "{name} is not a secret");
+        }
+        for name in [
+            "password_hash",
+            "api_key",
+            "x-api-key",
+            "X-Api-Key",
+            "api_key_value",
+            "client_secret",
+            "secret_key_base",
+            "session_token",
+            "authorization",
+            "token",
+            "password",
+            "access_token",
+            "token_id_hash",
+            "password_at_rest",
+            "apiKey",
+            "tokenid",
+            // In HashiCorp Vault's AppRole sign-in `secret_id` is the credential itself, and
+            // elsewhere the name of a secret's identifier: ambiguous, so a name whose word before
+            // `id` or `ids` is `secret` is masked.
+            "secret_id",
+            "secretId",
+            "SECRET_ID",
+            "x-secret-id",
+            "secret_ids",
+            "client_secret_id",
+            "approle.secret_id",
+        ] {
+            assert!(redactor.is_secret(name), "{name} is a secret");
+        }
+    }
+
+    #[test]
+    fn a_path_marked_secret_stays_secret_whatever_its_name() {
+        let redactor =
+            Redactor::new().with_secret_paths(["billing.signing_key_id", "mail.token_count"]);
+        assert!(redactor.is_secret_path("billing.signing_key_id"));
+        assert!(redactor.is_secret_path("mail.token_count"));
+        assert!(!redactor.is_secret_path("billing.api_key_id"));
+        // A path marked public is public whatever its name, as before.
+        let redactor = Redactor::new().with_public_paths(["realtime.api_key"]);
+        assert!(!redactor.is_secret_path("realtime.api_key"));
+    }
+
+    #[test]
+    fn a_json_member_that_names_a_key_is_kept_and_the_key_itself_is_masked() {
+        let mut value = json!({
+            "api_key_id": "key_01",
+            "api_key": "sk_live_x",
+            "token_expires_at": "2026-12-01T00:00:00Z",
+            "token": "t",
+            "password_changed_at": 1_790_000_000,
+            "password_hash": "$argon2id$..",
+        });
+        Redactor::new().mask_json(&mut value);
+        assert_eq!(
+            value,
+            json!({
+                "api_key_id": "key_01",
+                "api_key": "[redacted]",
+                "token_expires_at": "2026-12-01T00:00:00Z",
+                "token": "[redacted]",
+                "password_changed_at": 1_790_000_000,
+                "password_hash": "[redacted]",
+            })
+        );
     }
 
     #[test]

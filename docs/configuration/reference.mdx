@@ -689,7 +689,7 @@ More: [/docs/basics/logging/](/docs/basics/logging/).
 | `file.path` | string |  | `APP_LOG__FILE__PATH` | The file path; the date is inserted before the extension. |
 | `file.rotation` | daily \| hourly \| never |  | `APP_LOG__FILE__ROTATION` | When a new file is started. |
 | `file.keep_days` | integer |  | `APP_LOG__FILE__KEEP_DAYS` | How many days of rotated files are kept (at least 1); older files are deleted when a new one starts. |
-| `redact` | list of string | `["password","passwd","pwd","passphrase","secret","token","authorization","cookie","credential","dsn","api_key","api-key","apikey","private_key","connection_string"]` | `APP_LOG__REDACT` | Field names containing any of these fragments (ASCII case-insensitively) are written as `[redacted]`. Replaces the defaults, the shared list of secret words ([`Redactor::DEFAULT_FRAGMENTS`]). |
+| `redact` | list of string | `["password","passwd","pwd","passphrase","secret","token","authorization","cookie","credential","dsn","api_key","api-key","apikey","private_key","connection_string"]` | `APP_LOG__REDACT` | Field names containing any of these fragments (ASCII case-insensitively) are written as `[redacted]`, unless the name ends in `id`, `ids`, `at`, `count`, `kind`, `type` or `name` after the fragment (`api_key_id`, `token_expires_at`: they identify or date a secret and hold none). Replaces the defaults, the shared list of secret words ([`Redactor::DEFAULT_FRAGMENTS`]). |
 | `slow_query_ms` | integer | `200` | `APP_LOG__SLOW_QUERY_MS` | Queries slower than this are logged (read by the database module). |
 
 ## `logbook`
