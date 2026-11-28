@@ -67,6 +67,20 @@ Colors come from theme tokens, so a meter is right in light and dark and in ever
 
 A segment that is `15%` or more of the bar writes its share inside it. `.label_from(10.0)` changes the threshold. A bar under 18 px high writes none. The labels are for the eye: the legend and the table say the same in words.
 
+## In a card that has a title
+
+A meter in a card already named for it ("Node phases") needs neither its own title nor its "Show table" switch. `.hide_title()` keeps the chart's title for assistive technology and takes it off the page, `.table(TableMode::ScreenReader)` leaves the table in the page for a screen reader with no switch, and `.pill()` with a `.height(12)` draws a thin bar with round ends. A segment whose ink is `.soft()` is drawn in half its colour mixed into the surface, as is its key in the legend: a "Ready" stage beside a "Leased" one in the same hue. A segment with a gradient of its own keeps it.
+
+```rust
+Meter::new("Node phases")
+    .segment(Segment::new("Leased", 5).ink(Ink::tone(Tone::Success)))
+    .segment(Segment::new("Ready", 1).ink(Ink::tone(Tone::Success).soft()))
+    .pill()
+    .height(12)
+    .hide_title()
+    .table(TableMode::ScreenReader)
+```
+
 ## The compact form
 
 `.compact()` draws the bar 16 px high with no labels and no legend, for a cell of a table or a grid. The title is kept for assistive technology and the table is for screen readers only; `.height(px)`, `.legend(true)` and `.table(TableMode)` after it change that.

@@ -496,6 +496,12 @@ every `@navree/*` package carries the same version.
   does nothing, from about 1.1 MiB to about 0.85 MiB, and leaves a sink about 1.3 MiB of 2 MiB
   where it had about 1.1 MiB. It costs one allocation for each of those, in a request that
   already makes a database round trip.
+- A meter segment whose ink is `.soft()` is drawn in half its colour mixed into the surface, and so is
+  its key in the legend: a "Ready" stage beside a "Leased" one in the same hue. The ink's mix was written
+  to the segment and drawn only on gradient stops and heat map cells, so a solid segment came out in the
+  full colour. Pill ends (`Meter::pill`), no title (`hide_title`) and no "Show table" switch with the table
+  kept for a screen reader (`table(TableMode::ScreenReader)`) were already options of a meter; the docs
+  now name them for a meter in a card that has a title of its own.
 
 ### Security
 
