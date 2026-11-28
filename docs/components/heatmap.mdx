@@ -95,6 +95,22 @@ Heatmap::new("Workouts by day")
 
 <UiPreview example="heatmap/categories" />
 
+## A waffle
+
+`.waffle()` draws the grid as a waffle: square cells close together, 20 px each with 3 px between them, and no names along the rows and columns, for a count of things by their state, such as the capacity of a fleet or the seats of a plan. Give it categories, a few, and a row of them for each row of cells. Each cell keeps its tooltip and its own words for a screen reader, the legend names the categories, and the table has every row and column by name, so what the grid no longer prints is still there.
+
+```rust
+use navree::ui::charts::{Heatmap, Ink};
+
+Heatmap::new("Capacity")
+    .category("Booked", Ink::slot(1))
+    .category("Free", Ink::slot(2))
+    .columns(["1", "2", "3", "4"])
+    .category_row("Row 1", ["Booked", "Booked", "Free", "Free"])
+    .category_row("Row 2", ["Booked", "Free", "Free", "Free"])
+    .waffle()
+```
+
 ## One legend
 
 The grid has one legend for every row, above it: the five steps between the ends, or the scale's named bands, then the categories, then a hollow key for "No data" when a cell has none. It is for the eye: the summary and the table say the same in words.

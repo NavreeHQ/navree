@@ -61,6 +61,25 @@ Waterfall::new("Studio profit, October")
 
 A step with no amount, `None` or a value that is not a finite number, is a row with no bar that leaves the running total as it was. A waterfall draws at most 24 rows, the first ones, and a note under it says so.
 
+## The stages of something in time
+
+A waterfall of durations is a chart of stages on one time axis: each stage a bar that starts where the one before it ended and is as long as the stage, and a total that runs from the start to the end. Give each stage its length in seconds, write them with a suffix, and the rows say `+1.2 s` while the table holds the running time after each.
+
+```rust
+use navree::ui::charts::{NumberFormat, Waterfall};
+
+Waterfall::new("A release, stage by stage")
+    .format(NumberFormat::number().max_decimals(1).suffix(" s"))
+    .start("Request accepted", 0.3)
+    .step("Server chosen", 0.4)
+    .step("Image built", 1.2)
+    .step("Disk attached", 0.9)
+    .step("Ready", 0.4)
+    .total("Total")
+```
+
+Stages that follow one another are what it draws; stages that overlap are not, since a bar starts where the last ended.
+
 ## Amounts and words
 
 `.format(NumberFormat)` writes the amounts: `NumberFormat::currency("₹")` for money. `.locale("en-IN")` groups them in lakh and crore. The legend names the colours the rows use, in the order they meet them: "Total", "Added" and "Deducted". These words, the table's columns and the summary's template are fields of `WaterfallLabels`: change the ones you need and pass it to `.words(...)`.

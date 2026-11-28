@@ -567,6 +567,13 @@ every `@navree/*` package carries the same version.
   while an administrator impersonates the person, as those routes are, a name is shown as text,
   and without a script the page lists the passkeys and says adding and removing need one. Its
   words are `AuthWords::passkeys`.
+- `Heatmap::waffle` draws a heat map's categories as a waffle: square 20 px cells 3 px apart, no
+  names along the rows and the columns, the legend naming the categories and each cell keeping its
+  tooltip and its own words for a screen reader, with every row and column named in the table.
+  The rules are in the chart grids sheet, which grows by 58 bytes gzip, and a heat map that does
+  not ask for it is the markup it was. The stages of something in time, each a bar that starts
+  where the last ended on one axis, are a `Waterfall` of seconds with a suffix, which the docs now
+  show and a test holds; stages that overlap are not drawn.
 
 ### Fixed
 

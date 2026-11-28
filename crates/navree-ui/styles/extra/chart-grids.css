@@ -63,6 +63,10 @@
 [data-slot=heat-grid]{--cell:24px;--gap:2px;--head-w:6.5rem;display:flex;flex-direction:column;gap:var(--gap);min-width:max-content;padding-inline-end:.5rem}
 [data-slot=heat-grid] :is([data-slot=heat-cell],[data-slot=heat-colhead]){flex:1 0 10px;width:auto;min-width:0}
 [data-slot=heat-grid] [data-slot=heat-colhead]{overflow:visible;text-align:start}
+/* A waffle: square cells close together, no names along the rows and the columns (the table has them), as many to a row as the data says. */
+[data-slot=heat-grid][data-waffle]{--cell:20px;--gap:3px;width:max-content;min-width:0;padding-inline-end:0}
+[data-slot=heat-grid][data-waffle] [data-slot=heat-cell]{flex:none;width:var(--cell)}
+[data-slot=heat-grid][data-waffle] :is([data-slot=heat-corner],[data-slot=heat-rowhead],[data-slot=heat-colhead],[data-slot=heat-rowend],[data-slot=heat-row]:first-child){display:none}
 [data-slot=heat-rowend]{flex:none;width:4.5rem;font-size:12px;font-variant-numeric:tabular-nums;color:var(--fg-2);text-align:end}
 
 /* The scatter: translucent points that darken where they pile up; the hit area is wider than the dot. */
