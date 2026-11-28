@@ -121,6 +121,7 @@
 /* The copy field: a read-only value and its Copy button, which reads Copied for a moment */
 [data-slot=copy-field]{display:flex;flex-direction:column;gap:.375rem;min-width:0}
 [data-slot=copy-field-row]{display:flex;gap:.5rem;min-width:0;& [data-slot=input]{flex:1;min-width:0;font-family:var(--font-mono);font-size:13px}}
+[data-slot=copy-field-row][data-inverse]{align-items:center;padding:.5rem;border-radius:var(--radius-panel,var(--radius-lg));background:var(--card,var(--ink-1))}
 [data-slot=copy-field-button]{display:inline-flex;flex:none;align-items:center;gap:.375rem;height:2rem;padding:0 .75rem;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--ink-1);color:var(--fg);font:inherit;font-size:13px;font-weight:500;cursor:pointer;
   &:hover{background:var(--ink-2)}
   &:focus-visible{outline:2px solid var(--ring);outline-offset:1px}

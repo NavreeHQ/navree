@@ -832,6 +832,7 @@ pub struct CopyField {
     help: Option<Cow<'static, str>>,
     copy: Cow<'static, str>,
     copied: Cow<'static, str>,
+    inverse: bool,
 }
 
 impl CopyField {
@@ -848,7 +849,25 @@ impl CopyField {
             help: None,
             copy: Cow::Borrowed("Copy"),
             copied: Cow::Borrowed("Copied"),
+            inverse: false,
         }
+    }
+
+    /// Draws the value and its button on the inverse surface: a dark box on a light page, a
+    /// light one on a dark page, as [`CodeBlock::inverse`](crate::CodeBlock::inverse) draws code.
+    /// The label and the line under the field stay on the page. The field, its text and its
+    /// button read the theme's other palette, or the inverse colours of its
+    /// [`Roles`](crate::theme::Roles::inverse).
+    ///
+    /// ```
+    /// use navree_ui::{CopyField, render};
+    ///
+    /// let html = render(&CopyField::new("key", "Your key", "nk_live_4f9a").inverse().into());
+    /// assert!(html.contains(r#"<div data-slot="copy-field-row" data-inverse>"#));
+    /// ```
+    pub fn inverse(mut self) -> Self {
+        self.inverse = true;
+        self
     }
 
     /// A line under the field: what the value is for.
@@ -890,22 +909,25 @@ impl CopyField {
                     .slot("label")
                     .attr("for", self.id.clone())
                     .child(self.label),
-                el("div").slot("copy-field-row").children((
-                    el("input")
-                        .slot("input")
-                        .attr("id", self.id.clone())
-                        .attr("type", "text")
-                        .attr("value", self.value)
-                        .flag("readonly", true)
-                        .attr("spellcheck", "false")
-                        .attr("autocomplete", "off")
-                        .flag("data-ui-select", true)
-                        .attr_opt(
-                            "aria-describedby",
-                            self.help.is_some().then(|| help_id.clone()),
-                        ),
-                    button,
-                )),
+                el("div")
+                    .slot("copy-field-row")
+                    .flag("data-inverse", self.inverse)
+                    .children((
+                        el("input")
+                            .slot("input")
+                            .attr("id", self.id.clone())
+                            .attr("type", "text")
+                            .attr("value", self.value)
+                            .flag("readonly", true)
+                            .attr("spellcheck", "false")
+                            .attr("autocomplete", "off")
+                            .flag("data-ui-select", true)
+                            .attr_opt(
+                                "aria-describedby",
+                                self.help.is_some().then(|| help_id.clone()),
+                            ),
+                        button,
+                    )),
                 self.help.map(|help| {
                     el("p")
                         .slot("field-description")

@@ -243,6 +243,21 @@ fn code_blocks() -> Stack {
     ))
 }
 
+/// Copy fields: on the page's surface and on the inverse surface.
+fn copy_fields() -> Stack {
+    Stack::gap(4).children((
+        el("div").attr("data-proof", "copy-plain").child(
+            CopyField::new("copy-plain", "Your key", "nk_live_4f9a2c81d7e0")
+                .help("Shown once. Keep it safe."),
+        ),
+        el("div").attr("data-proof", "copy-inverse").child(
+            CopyField::new("copy-inverse", "Your key", "nk_live_4f9a2c81d7e0")
+                .help("Shown once. Keep it safe.")
+                .inverse(),
+        ),
+    ))
+}
+
 fn page(shell: AppShell) -> AppPage {
     shell
         .page("More looks")
@@ -256,6 +271,7 @@ fn page(shell: AppShell) -> AppPage {
             section("tables", "Tables in cards", tables()),
             section("alerts", "Alerts", alerts()),
             section("code", "Code blocks", code_blocks()),
+            section("copy", "Copy fields", copy_fields()),
         )))
 }
 
