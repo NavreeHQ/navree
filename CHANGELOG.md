@@ -395,6 +395,16 @@ every `@navree/*` package carries the same version.
   failed: out of memory"). Only the test harness does this: an app's own configuration keeps the
   production defaults. `ConfigSources::sets(key)` is new: whether `set` has been given a key or a
   key beneath it.
+- `Text::mono()` draws an id, a code or an amount in the theme's mono face with nothing behind it,
+  at the size and in the colour of the text around it, in a sentence, a table cell or a card's
+  line. `Text::code` is a chip with a ground, a corner and padding, and `TextVariant::Code` a mono
+  paragraph at a fixed 13 px; neither is plain figures that follow their sentence.
+  `Text::strong()` is the medium weight, 500, in
+  the colour the text already has. Each is a flag of the text (`data-mono`, `data-strong`)
+  that links the looks sheet, which only a page that asks for one loads, and a text that asks for
+  neither is drawn exactly as before. A table column of plain mono cells takes
+  `#[col(cell = path)]` with a function that returns such a `Text`: the column's own options
+  are unchanged, since `Column` is a struct whose fields an app may write out.
 
 ### Fixed
 

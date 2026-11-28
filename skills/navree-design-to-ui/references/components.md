@@ -55,7 +55,8 @@ is dropped.
 | Design element | navree-ui |
 |---|---|
 | Headings | `Heading::h1..h4(text)`: the level is the document's |
-| Paragraph, secondary text, lead, code | `Text::new`, `Text::muted`, `.variant(TextVariant::Lead)`, `Text::code`; `.inline()` |
+| Paragraph, secondary text, lead, code | `Text::new`, `Text::muted`, `.variant(TextVariant::Lead)`, `Text::code` (a chip); `.inline()` |
+| An id, a code or an amount in running text or a cell, plain mono with no chip; the medium weight | `Text::new(..).inline().mono()`, `.strong()` |
 | Panel, card, tile | `Card::new()` / `Card::titled(..)`, `.description(..)`, `.action(..)`, `.body(..)`, `.footer(..)`; `.raised()` for the theme's soft shadow under it |
 | A status as a dot and a word with no chip ("Awaiting signature") | `StatusDot::new(word).tone(Tone::Success)` |
 | Dark card or band on a light page (a light one on a dark page), with a white button on it | `Card::titled(..).variant(CardVariant::Inverse)`: the inverse surface, everything in it reading the flipped colours; a `Button::primary` on it is the surface's text colour with the surface's colour as its text. Its colours are the theme's `Roles::inverse` |

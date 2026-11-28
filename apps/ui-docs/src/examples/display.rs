@@ -39,6 +39,13 @@ pub fn all() -> Vec<Example> {
         single!("typography", "headings", "Headings", typography_headings).start(),
         gallery!("typography", "text", "Text", typography_text).wide(),
         gallery!("typography", "tones", "Tones", typography_tones).narrow(),
+        gallery!(
+            "typography",
+            "mono",
+            "Mono and medium text",
+            typography_mono
+        )
+        .narrow(),
         single!("kbd", "default", "Keys", kbd_default),
         single!("attachment", "default", "A file", attachment_default).start(),
         single!("attachment", "action", "With an action", attachment_action).start(),
@@ -251,6 +258,27 @@ fn typography_tones() -> impl IntoIterator<Item = (&'static str, Text)> {
         (
             "Danger",
             Text::new("₹1,250.00 over the limit").tone(Tone::Danger),
+        ),
+    ]
+}
+
+fn typography_mono() -> impl IntoIterator<Item = (&'static str, Text)> {
+    [
+        (
+            "Mono in a sentence",
+            Text::new((
+                "Lease ",
+                Text::new("lease_01HZ").inline().mono(),
+                " ends in 4 days.",
+            )),
+        ),
+        (
+            "Mono and medium",
+            Text::new("₹1,416").inline().mono().strong(),
+        ),
+        (
+            "The chip",
+            Text::new(("Run ", Text::code("navree dev"), " to start.")),
         ),
     ]
 }

@@ -1118,7 +1118,10 @@ static table and `DataTable` the paged, sorted, filtered one; `Pagination`
 puts page links under a static list; `Stat` shows a figure with its change
 and `Bars` a small bar chart drawn on the server; `Text::tone(Tone::Danger)`
 (or `Success`, `Warning`, `Info`) colours a figure or a phrase, in a table
-cell too, where a `Badge` pill would say too much. A real chart is a
+cell too, where a `Badge` pill would say too much. `Text::mono()` draws an id, a code or an
+amount in the mono face with no chip behind it (`Text::code` is the chip), and
+`Text::strong()` the medium weight; use them in a sentence, a cell or a card's
+line, not a `Text::code`. A real chart is a
 `Chart` (line, area or bar, with series, stacks and a table of the same
 numbers), a `Donut`, a `Funnel` or a `Sparkline` under a `Stat`; a `Report`
 reads its window from the address and counts per period.

@@ -68,3 +68,6 @@
 
 /* A raised card: the theme's soft shadow under it, none in a flat theme. */
 [data-slot=card][data-raised]{box-shadow:var(--shadow-raised)}
+
+/* Text in the mono face with nothing behind it, at the size and colour of the text around it, and in the medium weight. */
+[data-slot=text][data-mono]{font-family:var(--font-mono)}[data-slot=text][data-strong]{font-weight:500}
