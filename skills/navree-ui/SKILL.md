@@ -1123,8 +1123,11 @@ cell too, where a `Badge` pill would say too much. A real chart is a
 numbers), a `Donut`, a `Funnel` or a `Sparkline` under a `Stat`; a `Report`
 reads its window from the address and counts per period.
 `Avatar::initials(name)` draws a person's or an organisation's initials,
-with `.tone(..)` for a tint, `.solid()` for the accent's fill and
-`.shape(AvatarShape::Circle)` for a round one; `AvatarGroup`
+with `.tone(..)` for a tint, `.solid()` for the accent's fill, `.solid_in(tone)`
+for a tone's fill with the page's own ground as its ink (a blue or teal
+organisation tile; every tone the stylesheet names passes contrast) and
+`.shape(AvatarShape::Circle)` for a round one; `Sizes::avatar(px)` sets the
+default avatar's side in the theme; `AvatarGroup`
 overlaps avatars and counts the rest in a `+N` tile; `Trace` lists the steps
 of a run (an agent, an import) with a spoken state each; `ColorPicker` is the
 browser's colour field, posting `#rrggbb`; `DateTimePicker` puts a date and a

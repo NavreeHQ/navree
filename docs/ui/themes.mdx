@@ -195,6 +195,7 @@ pub fn agra_theme() -> Theme {
         .controls(ControlSizes::new().sm(32).md(36).lg(48))
         .fields(FieldSizes::new().md(40).lg(44).padding_x(14))
         .badge_height(22)
+        .avatar(30)
         .sidebar(SidebarSizes::new().width(248).inset_y(16).inset_x(12).gap(18).item_height(36))
         .topbar(TopbarSizes::new().height(60).inset_x(32))
         .page(PageSizes::new().padding_top(28).padding_x(32).padding_bottom(40).gap(24).max_width(1240))
@@ -211,6 +212,7 @@ pub fn agra_theme() -> Theme {
 | `ControlSizes` | Buttons, toggles and toggle group items of each `Size`, an icon-only one's width, and segmented tabs and segmented button groups, whose track is the step's height | `--control-xs` to `--control-lg` | 24, 28, 32 and 36 px |
 | `FieldSizes` | Inputs, input groups, native selects, the select and combobox controls and the phone input of each `Size`, and their side padding | `--field-xs` to `--field-lg`, `--field-px` | 24, 28, 32 and 36 px; 10 px |
 | `badge_height` | A badge | `--badge-h` | 20 px |
+| `avatar` | An avatar of the default size (the smaller and larger ones keep theirs) | `--avatar` | 32 px |
 | `SidebarSizes` | The sidebar's width, the space above its first block and below its last, at its sides and between its blocks, and its links' height | `--sidebar-w`, `--sidebar-pad-y`, `--sidebar-pad-x`, `--sidebar-gap`, `--sidebar-item-h` | 256 px; 8 px; 8 px; 8 px; 32 px |
 | `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |

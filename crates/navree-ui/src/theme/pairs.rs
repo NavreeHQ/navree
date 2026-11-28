@@ -233,6 +233,14 @@ fn build() -> Vec<Pair> {
             );
         }
     }
+    // An avatar filled with a tone: the page's own ground as its ink, white on a light page and
+    // dark on a dark one, on each tone's fill (the quiet tone and the orange one included). It
+    // is the pair of the tone as text on the page, turned about, so a theme whose tones read as
+    // text carries it; it is listed so a theme that did not is refused by its name.
+    for tone in TONES.into_iter().chain([Token::Fg3]) {
+        add(T(Token::Ink0), T(tone), text);
+    }
+    add(T(Token::Ink0), Mix(Token::Amber, 60, Token::Danger), text);
     // The focus ring, a mark in the accent (a chosen option's tick), and chart
     // series: on the page and on cards, and a series' key in the tooltip, which
     // is raised.
