@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "400b86c9426f";
+pub const BUILD: &str = "28f9f30531d6";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-a6240825b94f.js";
@@ -75,13 +75,13 @@ pub const MENUBAR_URL: &str = "/_navree/ui/menubar-d4b0cf48a645.js";
 pub const CHARTS_URL: &str = "/_navree/ui/charts-55462f9f9efa.js";
 
 /// The URL of `count-up.js`.
-pub const COUNT_UP_URL: &str = "/_navree/ui/count-up-e3e9aed1a65f.js";
+pub const COUNT_UP_URL: &str = "/_navree/ui/count-up-d6aacedb484c.js";
 
 /// The URL of `islands.js`.
 pub const ISLANDS_URL: &str = "/_navree/ui/islands-0580de6138a8.js";
 
 /// The URL of `parts.js`.
-pub const PARTS_URL: &str = "/_navree/ui/parts-8767f05ae143.js";
+pub const PARTS_URL: &str = "/_navree/ui/parts-4b0a47100b91.js";
 
 /// The URL of `genui.js`.
 pub const GENUI_URL: &str = "/_navree/ui/genui-3bec3423c6ce.js";
@@ -134,13 +134,13 @@ pub const CHART_RADIAL_URL: &str = "/_navree/ui/chart-radial-6b891fcc6ba9.css";
 pub const CHART_LINEAR_URL: &str = "/_navree/ui/chart-linear-975c2bc6b247.css";
 
 /// The URL of `chart-grids.css`.
-pub const CHART_GRIDS_URL: &str = "/_navree/ui/chart-grids-cf5d5b008a85.css";
+pub const CHART_GRIDS_URL: &str = "/_navree/ui/chart-grids-7e78fb298ccc.css";
 
 /// The URL of `app-blocks.css`.
 pub const APP_BLOCKS_URL: &str = "/_navree/ui/app-blocks-686e369c18f5.css";
 
 /// The URL of `auth-layout.css`.
-pub const AUTH_LAYOUT_URL: &str = "/_navree/ui/auth-layout-900765c9e556.css";
+pub const AUTH_LAYOUT_URL: &str = "/_navree/ui/auth-layout-e76cfa9660a4.css";
 
 /// The URL of `parts-styles.css`.
 pub const PARTS_STYLES_URL: &str = "/_navree/ui/parts-styles-0d6a0ad3b4c4.css";
@@ -164,7 +164,7 @@ pub const OPTION_CARDS_URL: &str = "/_navree/ui/option-cards-cf6d78cdda23.css";
 pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 
 /// The URL of `marketing.css`.
-pub const MARKETING_URL: &str = "/_navree/ui/marketing-7c33e837cc3f.css";
+pub const MARKETING_URL: &str = "/_navree/ui/marketing-d9b4f048357a.css";
 
 /// The URL of `table-styles.css`.
 pub const TABLE_STYLES_URL: &str = "/_navree/ui/table-styles-4c5e875909f7.css";
@@ -201,7 +201,7 @@ pub const DATES_STYLES_URL: &str = "/_navree/ui/dates-styles-bf5355979336.css";
 pub const TIME_STYLES_URL: &str = "/_navree/ui/time-styles-b370f469d323.css";
 
 /// The URL of `looks.css`.
-pub const LOOKS_URL: &str = "/_navree/ui/looks-7f760b48a5c1.css";
+pub const LOOKS_URL: &str = "/_navree/ui/looks-90ad63e9b42d.css";
 
 /// The URL of `shell-parts.css`.
 pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-f1bc24931c42.css";
@@ -427,7 +427,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "count-up",
         ext: "js",
-        hash: "e3e9aed1a65f",
+        hash: "d6aacedb484c",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/count-up.js"),
         gzip: Some(include_bytes!("../dist/count-up.js.gz")),
@@ -445,7 +445,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "parts",
         ext: "js",
-        hash: "8767f05ae143",
+        hash: "4b0a47100b91",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/parts.js"),
         gzip: Some(include_bytes!("../dist/parts.js.gz")),
@@ -600,7 +600,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "chart-grids",
         ext: "css",
-        hash: "cf5d5b008a85",
+        hash: "7e78fb298ccc",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/chart-grids.css"),
         gzip: Some(include_bytes!("../dist/chart-grids.css.gz")),
@@ -618,7 +618,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "auth-layout",
         ext: "css",
-        hash: "900765c9e556",
+        hash: "e76cfa9660a4",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/auth-layout.css"),
         gzip: Some(include_bytes!("../dist/auth-layout.css.gz")),
@@ -690,7 +690,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "marketing",
         ext: "css",
-        hash: "7c33e837cc3f",
+        hash: "d9b4f048357a",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/marketing.css"),
         gzip: Some(include_bytes!("../dist/marketing.css.gz")),
@@ -799,7 +799,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "looks",
         ext: "css",
-        hash: "7f760b48a5c1",
+        hash: "90ad63e9b42d",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/looks.css"),
         gzip: Some(include_bytes!("../dist/looks.css.gz")),

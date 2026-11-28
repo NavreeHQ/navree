@@ -1150,7 +1150,37 @@
         "name": "body_width",
         "generics": "",
         "args": "px: u16",
-        "doc": "The width of the form's column at most, in pixels: 360, 400, 448 (the default) or 480. Another number takes the nearest. On a narrower screen it takes the room there is."
+        "doc": "The width of the form's column at most, in pixels: 360, 400, 448 (the default) or 480. Another number takes the nearest. On a narrower screen it takes the room there is. A column wider than 480 is `wide_body`'s."
+      },
+      {
+        "name": "wide_body",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "A form column wider than `body_width` goes: 520, 560 or 640 px at most, for a sign-up form with two fields to a row or a long list of plans. Another number takes the nearest of the three. On a narrower screen it takes the room there is. The last of the two calls is the one that counts."
+      },
+      {
+        "name": "header",
+        "generics": "",
+        "args": "header: impl Into<Node>",
+        "doc": "A bar across the full width above the form and the panel: the app's name and a link back, a step counter. It is the layout's first element, a `header`, and takes the width of the window whatever the panel does."
+      },
+      {
+        "name": "aside_top",
+        "generics": "",
+        "args": "",
+        "doc": "Lines the panel's content up at its top, where it is centred without this. With `aside_foot` the foot goes to the bottom and the rest to the top."
+      },
+      {
+        "name": "aside_foot",
+        "generics": "",
+        "args": "foot: impl Into<Node>",
+        "doc": "A foot pinned to the bottom of the panel, whatever its content's height: a line of small print, the names of customers. It is the panel's last element and takes the room the content leaves."
+      },
+      {
+        "name": "type_steps",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the page's own text in the theme's steps for it: the brand in `TypeScale::auth_brand`, the heading in `auth_heading`, the line under it and a card's description in `auth_lead`, the inputs in `auth_input` and the links under the form in `auth_link`. Each reads the toolkit's own style behind it (the brand's, the page title's, 13 px, the input's, the text around the link), so a theme that sets none of them draws the page it did."
       }
     ],
     "variants": [],
@@ -1557,6 +1587,12 @@
         "generics": "",
         "args": "glyph: Icon",
         "doc": "Its mark as an icon, in the accent colour."
+      },
+      {
+        "name": "mark_dark",
+        "generics": "",
+        "args": "mark: impl Into<Node>",
+        "doc": "Its mark for a dark surface: a dark page, or a part of a light page on the inverse surface. Both marks are drawn and the stylesheet shows the one that suits the surface the brand stands on, whether the page is light, dark or follows the device, and a part on the inverse surface shows the other of the two. A sign-in page's brand (`AuthLayout::brand`) and the one in its panel take it. It links the looks stylesheet."
       }
     ],
     "variants": [],
@@ -5481,6 +5517,12 @@
     ],
     "methods": [
       {
+        "name": "inverse",
+        "generics": "",
+        "args": "",
+        "doc": "Draws its panel on the theme's inverse surface: the other palette, a dark band on a light page, in the colours a theme's `Inverse` gives it, with every word and button inside reading it. A band drawn as before is the markup it was."
+      },
+      {
         "name": "lead",
         "generics": "",
         "args": "lead: impl Into<Node>",
@@ -8020,6 +8062,12 @@
         "doc": "Its icon."
       },
       {
+        "name": "inverse",
+        "generics": "",
+        "args": "",
+        "doc": "Draws it on the theme's inverse surface: the other palette, a dark tile on a light page, in the colours a theme's `Inverse` gives it. Every word inside reads it, and a block drawn as before is the markup it was."
+      },
+      {
         "name": "media",
         "generics": "",
         "args": "media: impl Into<Node>",
@@ -8781,6 +8829,12 @@
         "generics": "",
         "args": "",
         "doc": "Puts every field on its own line."
+      },
+      {
+        "name": "inline",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the form as one line: its fields and its buttons in a row, as a search bar or a subscribe form is, wrapping onto more lines on a screen too narrow for them. Each field keeps its label, and the buttons stand at the end. It links the looks stylesheet."
       },
       {
         "name": "label",
@@ -9601,6 +9655,12 @@
       }
     ],
     "methods": [
+      {
+        "name": "waffle",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the grid as a waffle: square cells close together with no names along its rows and columns, a few categories in the legend under it, for a count of things by their state (the capacity of a fleet, the seats of a plan). Each cell still has its own tooltip and its own words for a screen reader, and the table has every name and every reading."
+      },
       {
         "name": "columns",
         "generics": "<S: Into<String>>",
@@ -21296,6 +21356,48 @@
     "variants": [],
     "shared": []
   },
+  "TableSizes": {
+    "name": "TableSizes",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/theme/shape.rs",
+    "summary": "A data table's sizes, in px. Each is read where the table is drawn, behind the toolkit's own value, so a size you leave out keeps it.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "",
+        "doc": "Every size the toolkit's."
+      }
+    ],
+    "methods": [
+      {
+        "name": "row_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of a row at the default density, from 24 to 96 px. The compact and spacious densities keep their own. Without it: 3 rem."
+      },
+      {
+        "name": "head_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of the heading row, from 24 to 96 px. Without it: 2.75 rem."
+      },
+      {
+        "name": "padding_x",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding at the start and end of a cell and of a heading, from 0 to 48 px. Without it: 0.75 rem."
+      },
+      {
+        "name": "padding_y",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding above and below the text of a body cell, from 0 to 48 px. A row is at least as tall as its height: this is what a cell of several lines keeps around them. A heading has none, its height being its own. Without it: none."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
   "Tabs": {
     "name": "Tabs",
     "kind": "struct",
@@ -24395,6 +24497,42 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "The detail under a fact card's value. Without it: 13 px."
+      },
+      {
+        "name": "auth_brand",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The app's name in an `AuthLayout` that asks for the theme's own text (`type_steps`). Without it: the `brand` step's."
+      },
+      {
+        "name": "auth_heading",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The heading of such a page. Without it: the `page_title` step's."
+      },
+      {
+        "name": "auth_lead",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The line under that heading, and a card's description there. Without it: 13 px."
+      },
+      {
+        "name": "auth_input",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The text in an input there. Without it: the `input` step's."
+      },
+      {
+        "name": "auth_link",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The links under its form. Without it: the text around them."
+      },
+      {
+        "name": "stepper_value",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The value of a `NumberStepper`, between its two buttons. Without it: 32 px, 500, in the mono face."
       },
       {
         "name": "is_empty",
