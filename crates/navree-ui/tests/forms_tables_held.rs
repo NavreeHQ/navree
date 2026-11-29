@@ -26,6 +26,40 @@ fn sha(text: &str) -> String {
         .collect()
 }
 
+/// The day the pins below were taken.
+const PINNED_ON: &str = "2026-11-28";
+
+/// `html` with every date picker's `data-today="YYYY-MM-DD"` set to [`PINNED_ON`]: a picker
+/// writes the day the page is drawn (in UTC, without a day of the page's own), so the pins hold
+/// the markup and not the day a test runs.
+fn as_on_pin_day(html: &str) -> String {
+    const ATTR: &str = "data-today=\"";
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(at) = rest.find(ATTR) {
+        let (head, tail) = rest.split_at(at + ATTR.len());
+        out.push_str(head);
+        rest = tail;
+        if let Some(end) = tail.find('"')
+            && end == PINNED_ON.len()
+        {
+            out.push_str(PINNED_ON);
+            rest = &tail[end..];
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+#[test]
+fn a_pickers_day_is_set_to_the_day_the_pins_were_taken() {
+    assert_eq!(
+        as_on_pin_day(r#"<div data-today="2031-02-03" data-x="1"><td data-today="">"#),
+        r#"<div data-today="2026-11-28" data-x="1"><td data-today="">"#
+    );
+    assert_eq!(as_on_pin_day("no picker"), "no picker");
+}
+
 // The docs' data table (`apps/ui-docs/src/examples/data.rs`), as it is there.
 
 fn tone(stage: &&'static str) -> BadgeVariant {
@@ -679,7 +713,7 @@ fn a_form_or_a_table_with_none_of_the_new_options_writes_what_it_wrote_at_1_7_0(
     drawn.extend(forms());
     let got: Vec<(&str, String)> = drawn
         .iter()
-        .map(|(name, html)| (*name, sha(html)))
+        .map(|(name, html)| (*name, sha(&as_on_pin_day(html))))
         .collect();
     let want: Vec<(&str, String)> = HELD
         .iter()
