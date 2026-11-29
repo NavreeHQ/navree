@@ -15,15 +15,15 @@ pub enum AlertTone {
     /// Plain information.
     #[default]
     Neutral,
-    /// Information in the info colour: a note about how something works, a tip. It links the
-    /// looks sheet.
-    Info,
     /// It worked.
     Success,
     /// Something needs attention.
     Warning,
     /// It failed.
     Danger,
+    /// Information in the info colour: a note about how something works, a tip. It links the
+    /// looks sheet. Last, so the tones before it keep their discriminants.
+    Info,
 }
 
 /// A message inside the page.
