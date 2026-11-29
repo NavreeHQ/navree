@@ -261,6 +261,14 @@ regexes = [
 
 [[allowlists]]
 description = """
+The sample key the proof app's copy fields show, on the page's surface and on
+the inverse one (`apps/ui-proof/src/more.rs`), so the browser test can read the
+box and its Copy button. It is made up and issued by no system."""
+targetRules = ["generic-api-key"]
+regexes = ['''nk_live_4f9a2c81d7e0''']
+
+[[allowlists]]
+description = """
 The scanners' own output: the reports that scripts/sast.sh writes to
 sast-reports/ (git-ignored) hold commit hashes and redacted findings, and the
 working-tree scan would otherwise read the history report back in."""
