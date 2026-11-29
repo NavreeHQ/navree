@@ -175,7 +175,7 @@ impl NotificationBell {
 
     /// Shows each notification's time on `zone`'s clock, with its offset from UTC after it
     /// (`6 Nov 2026, 16:00 +05:30`): a [`Zone`], or the request's
-    /// [`CurrentZone`](navree_time::CurrentZone). Without it the times are UTC, as they were.
+    /// [`CurrentZone`]. Without it the times are UTC, as they were.
     pub fn zone(mut self, zone: impl Into<Zone>) -> Self {
         self.zone = Some(zone.into());
         self
