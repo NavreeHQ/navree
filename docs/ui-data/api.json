@@ -388,11 +388,6 @@
         "default": true
       },
       {
-        "name": "Info",
-        "doc": "Information in the info colour: a note about how something works, a tip. It links the looks sheet.",
-        "default": false
-      },
-      {
         "name": "Success",
         "doc": "It worked.",
         "default": false
@@ -405,6 +400,11 @@
       {
         "name": "Danger",
         "doc": "It failed.",
+        "default": false
+      },
+      {
+        "name": "Info",
+        "doc": "Information in the info colour: a note about how something works, a tip. It links the looks sheet. Last, so the tones before it keep their discriminants.",
         "default": false
       }
     ],
