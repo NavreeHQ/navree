@@ -22,12 +22,13 @@ overrides:
   # GHSA-j8rw-jp99-435v, GHSA-w4xr-hqv8-ch44).
   node-forge: 1.4.3
   # Nitro's bundler tooling (archiver-utils, @vercel/nft, js-beautify) asks for
-  # glob 10 to 13, and glob and minimatch before 14 and 11 are open to a
-  # denial of service from a crafted pattern (GHSA-3g3m-2fjr-6pw4,
-  # GHSA-g3hv-75wg-m249). Their newest releases still ask for those lines.
-  # glob 14 and minimatch 11 keep the named exports they call (glob, globSync,
-  # sync, hasMagic, Minimatch, escape).
-  glob@<14: ^14.0.2
+  # glob 10 to 13, and glob before 14.0.6 and minimatch before 11 have known
+  # advisories (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-qxr8-q827-836c).
+  # Their newest releases still ask for those lines. glob 14 and minimatch 11
+  # keep the named exports they call (glob, globSync, sync, hasMagic, Minimatch,
+  # escape).
+  glob@<14.0.6: ^14.0.6
+  cross-spawn@<7.1.0: ^7.1.0
   minimatch@>=9 <11: ^11.0.1
   readdir-glob>minimatch: ^11.0.1
   # Nitro's bundler (@rollup/plugin-node-resolve, under nuxt) asks for deepmerge ^4.2.2.
