@@ -7,6 +7,8 @@ every `@navree/*` package carries the same version.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-01
+
 ### Added
 
 - A theme of your own can say more than its spec: a `Shape`, given with `Theme::with_shape` and
@@ -679,6 +681,9 @@ every `@navree/*` package carries the same version.
   with an answer for each (`RouteDef::on_guest_or`) refuses it with the same error in place of the
   guest's page, and the sign-in and sign-up pages of `AuthPages` send it on to the set-up page, as
   signing in does, in place of a form that would sign it in again.
+- The development install of `@navree/nuxt` and the `e2e/mcp-sdk` test harness take glob 14.0.7
+  (GHSA-qxr8-q827-836c) and cross-spawn 7.1.0 (GHSA-ghv9-86vm-4v8m); none of the published
+  `@navree/*` packages depends on either.
 
 ## [1.7.0] - 2026-11-27
 
@@ -2044,7 +2049,8 @@ Most apps upgrade with no change. These are the changes that can ask something o
 
 First release. Read what it includes in the [release notes](https://navree.com/docs/prologue/release-notes/).
 
-[Unreleased]: https://github.com/NavreeHQ/navree/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/NavreeHQ/navree/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.8.0
 [1.7.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.7.0
 [1.6.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.6.0
 [1.5.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.5.0
