@@ -235,7 +235,7 @@ pub fn app_in_chain(resolver: &Resolver) -> AppContext {
 }
 
 /// Extracts the `Arc<T>` stored in an instance.
-fn downcast<T: ?Sized + Send + Sync + 'static>(
+pub(crate) fn downcast<T: ?Sized + Send + Sync + 'static>(
     instance: &Instance,
     key: &ProviderKey,
 ) -> Result<Arc<T>, KernelError> {

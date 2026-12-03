@@ -148,11 +148,13 @@ pub(crate) fn value(row: &PgRow, index: usize) -> Result<Value, DbError> {
     let raw = row
         .try_get_raw(index)
         .map_err(|error| DbError::from_sqlx(error, Some(Backend::Postgres)))?;
-    let type_name = raw.type_info().name().to_owned();
+    let raw_info = raw.clone();
+    let info = raw_info.type_info();
+    let type_name = info.name();
     if raw.is_null() {
-        return Ok(Value::Null(kind_of(&type_name)));
+        return Ok(Value::Null(kind_of(type_name)));
     }
-    decode(raw, &type_name).map_err(|error| {
+    decode(raw, type_name).map_err(|error| {
         let column = row.columns().get(index).map_or("?", sqlx::Column::name);
         DbError::new(
             crate::ErrorKind::Decode,

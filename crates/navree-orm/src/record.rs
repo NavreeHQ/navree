@@ -96,10 +96,13 @@ impl<M: Model> Record<M> {
         let model = M::from_row(row)?;
         let meta = M::meta();
         let mut extras = Vec::new();
-        for column in row.columns() {
-            if !meta.has_column(&column) {
-                let value = row.value(&column)?;
-                extras.push((column, value));
+        let db_row = row.db_row();
+        for index in 0..db_row.len() {
+            if let Some(column) = db_row.column_name(index)
+                && !meta.has_column(column)
+            {
+                let value = row.value(column)?;
+                extras.push((column.to_owned(), value));
             }
         }
         Ok(Record {

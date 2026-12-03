@@ -1,7 +1,8 @@
 //! [`Transaction`]: a database transaction or a savepoint inside one.
 
+use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 use navree_kernel::BoxFuture;
@@ -9,6 +10,7 @@ use navree_kernel::BoxFuture;
 use crate::IsolationLevel;
 use crate::engine::driver::{DriverConn, DriverRow, Executed, RowStream};
 use crate::engine::executor::ReportingStream;
+use crate::engine::pool::PoolInner;
 use crate::engine::report::{Reporter, Timing};
 use crate::engine::{Backend, DbError, Executor, Row, Statement};
 
@@ -114,25 +116,29 @@ impl TxOptions {
 /// when the last handle on it is dropped without finishing (the rollback
 /// is queued, and sent when the connection goes back to the pool).
 pub(crate) struct TxConn {
-    conn: DriverConn,
+    conn: Option<DriverConn>,
 }
 
 impl TxConn {
     pub(crate) fn conn(&self) -> &DriverConn {
-        &self.conn
+        self.conn
+            .as_ref()
+            .expect("open transaction holds a connection")
     }
 
-    pub(crate) fn conn_mut(&mut self) -> &mut DriverConn {
-        &mut self.conn
+    pub(crate) fn conn_mut_opt(&mut self) -> Option<&mut DriverConn> {
+        self.conn.as_mut()
     }
 }
 
 impl Drop for TxConn {
     fn drop(&mut self) {
-        // One queued rollback per open level. (SQLite's worker lowers the
-        // depth when it runs each one, so the depth is read once.)
-        for _ in 0..self.conn.depth() {
-            self.conn.start_rollback();
+        if let Some(conn) = &mut self.conn {
+            // One queued rollback per open level. (SQLite's worker lowers the
+            // depth when it runs each one, so the depth is read once.)
+            for _ in 0..conn.depth() {
+                conn.start_rollback();
+            }
         }
     }
 }
@@ -140,6 +146,7 @@ impl Drop for TxConn {
 /// What every handle on one transaction shares.
 struct Shared {
     conn: Arc<tokio::sync::Mutex<TxConn>>,
+    pool: Weak<PoolInner>,
     backend: Backend,
     reporter: Reporter,
     /// The shallowest level a dropped handle could not roll back itself
@@ -181,6 +188,7 @@ impl Transaction {
     /// Begins a transaction on `conn`.
     pub(crate) async fn begin(
         mut conn: DriverConn,
+        pool: Weak<PoolInner>,
         reporter: Reporter,
         options: TxOptions,
         wait: Duration,
@@ -194,18 +202,26 @@ impl Transaction {
             result?;
         }
         let begin = options.begin(backend);
-        let shown = begin.clone().unwrap_or_else(|| "BEGIN".to_owned());
+        let shown_owned;
+        let shown = match &begin {
+            Some(sql) => {
+                shown_owned = sql.clone();
+                shown_owned.as_str()
+            }
+            None => "BEGIN",
+        };
         let started = Instant::now();
         let result = conn.begin(begin).await;
         let timing = Timing {
             elapsed: started.elapsed(),
             wait,
         };
-        reporter.report_timed(&shown, &[], backend, timing, result.is_err(), None);
+        reporter.report_timed(shown, &[], backend, timing, result.is_err(), None);
         result?;
         Ok(Transaction {
             shared: Arc::new(Shared {
-                conn: Arc::new(tokio::sync::Mutex::new(TxConn { conn })),
+                conn: Arc::new(tokio::sync::Mutex::new(TxConn { conn: Some(conn) })),
+                pool,
                 backend,
                 reporter,
                 pending_rollback: Mutex::new(None),
@@ -245,10 +261,15 @@ impl Transaction {
             ));
         }
         let mut guard = Arc::clone(&self.shared.conn).lock_owned().await;
+        let Some(conn) = guard.conn.as_mut() else {
+            return Err(DbError::done(
+                "the transaction (or savepoint) was rolled back by an enclosing one",
+            ));
+        };
         let pending = lock_std(&self.shared.pending_rollback).take();
         if let Some(depth) = pending {
-            while guard.conn.depth() >= depth {
-                if let Err(error) = guard.conn.rollback().await {
+            while conn.depth() >= depth {
+                if let Err(error) = conn.rollback().await {
                     // Still owed: tried again before the next statement.
                     let mut pending = lock_std(&self.shared.pending_rollback);
                     *pending = Some(pending.map_or(depth, |owed| owed.min(depth)));
@@ -256,7 +277,7 @@ impl Transaction {
                 }
             }
         }
-        if guard.conn.depth() < self.depth {
+        if conn.depth() < self.depth {
             return Err(DbError::done(
                 "the transaction (or savepoint) was rolled back by an enclosing one",
             ));
@@ -264,19 +285,32 @@ impl Transaction {
         Ok(guard)
     }
 
+    /// Returns a clean top-level connection back to its pool's parked slots.
+    fn return_if_clean(&self, guard: &mut TxConn) {
+        if self.depth == 1
+            && lock_std(&self.shared.pending_rollback).is_none()
+            && guard.conn.as_ref().is_some_and(|conn| conn.depth() == 0)
+            && let Some(pool) = self.shared.pool.upgrade()
+            && let Some(conn) = guard.conn.take()
+        {
+            pool.return_clean(conn);
+        }
+    }
+
     /// A savepoint inside this transaction (or savepoint): a nested level
     /// that commits or rolls back on its own. This level must be the
     /// innermost open one.
     pub async fn savepoint(&self) -> Result<Transaction, DbError> {
         let mut guard = self.lock().await?;
-        if guard.conn.depth() != self.depth {
+        let conn = guard.conn_mut_opt().expect("locked connection");
+        if conn.depth() != self.depth {
             return Err(DbError::unsupported(
                 "a savepoint of this transaction is still open: finish it first",
             ));
         }
         let sql = format!("SAVEPOINT _sqlx_savepoint_{}", self.depth);
         let started = Instant::now();
-        let result = guard.conn.begin(None).await;
+        let result = conn.begin(None).await;
         self.shared.reporter.report(
             &sql,
             &[],
@@ -298,18 +332,22 @@ impl Transaction {
     /// as a dropped one does.
     pub async fn commit(self) -> Result<(), DbError> {
         let mut guard = self.lock().await?;
-        if guard.conn.depth() != self.depth {
+        let conn = guard.conn_mut_opt().expect("locked connection");
+        if conn.depth() != self.depth {
             return Err(DbError::unsupported(
                 "a savepoint of this transaction is still open: finish it before committing",
             ));
         }
-        let sql = if self.depth == 1 {
-            "COMMIT".to_owned()
+        let sql: Cow<'static, str> = if self.depth == 1 {
+            Cow::Borrowed("COMMIT")
         } else {
-            format!("RELEASE SAVEPOINT _sqlx_savepoint_{}", self.depth - 1)
+            Cow::Owned(format!(
+                "RELEASE SAVEPOINT _sqlx_savepoint_{}",
+                self.depth - 1
+            ))
         };
         let started = Instant::now();
-        let result = guard.conn.commit().await;
+        let result = conn.commit().await;
         self.shared.reporter.report(
             &sql,
             &[],
@@ -320,6 +358,9 @@ impl Transaction {
         );
         // A failed COMMIT ended the transaction all the same.
         self.finished.store(true, Ordering::Release);
+        if result.is_ok() {
+            self.return_if_clean(&mut guard);
+        }
         result
     }
 
@@ -333,27 +374,31 @@ impl Transaction {
     pub(crate) async fn rollback_ref(&self) -> Result<(), DbError> {
         let mut guard = self.lock().await?;
         self.finished.store(true, Ordering::Release);
-        while guard.conn.depth() >= self.depth {
-            let sql = if guard.conn.depth() == 1 {
-                "ROLLBACK".to_owned()
-            } else {
-                format!(
-                    "ROLLBACK TO SAVEPOINT _sqlx_savepoint_{}",
-                    guard.conn.depth() - 1
-                )
-            };
-            let started = Instant::now();
-            let result = guard.conn.rollback().await;
-            self.shared.reporter.report(
-                &sql,
-                &[],
-                self.shared.backend,
-                started.elapsed(),
-                result.is_err(),
-                None,
-            );
-            result?;
+        {
+            let conn = guard.conn_mut_opt().expect("locked connection");
+            while conn.depth() >= self.depth {
+                let sql: Cow<'static, str> = if conn.depth() == 1 {
+                    Cow::Borrowed("ROLLBACK")
+                } else {
+                    Cow::Owned(format!(
+                        "ROLLBACK TO SAVEPOINT _sqlx_savepoint_{}",
+                        conn.depth() - 1
+                    ))
+                };
+                let started = Instant::now();
+                let result = conn.rollback().await;
+                self.shared.reporter.report(
+                    &sql,
+                    &[],
+                    self.shared.backend,
+                    started.elapsed(),
+                    result.is_err(),
+                    None,
+                );
+                result?;
+            }
         }
+        self.return_if_clean(&mut guard);
         Ok(())
     }
 
@@ -361,13 +406,14 @@ impl Transaction {
     /// transaction behind an `Arc`).
     pub(crate) async fn commit_ref(&self) -> Result<(), DbError> {
         let mut guard = self.lock().await?;
-        if guard.conn.depth() != self.depth {
+        let conn = guard.conn_mut_opt().expect("locked connection");
+        if conn.depth() != self.depth {
             return Err(DbError::unsupported(
                 "a savepoint of this transaction is still open: finish it before committing",
             ));
         }
         let started = Instant::now();
-        let result = guard.conn.commit().await;
+        let result = conn.commit().await;
         self.shared.reporter.report(
             "COMMIT",
             &[],
@@ -377,35 +423,54 @@ impl Transaction {
             None,
         );
         self.finished.store(true, Ordering::Release);
+        if result.is_ok() {
+            self.return_if_clean(&mut guard);
+        }
         result
     }
 
-    /// Runs `f` on the locked connection, reporting the statement.
-    async fn run<T>(
-        &self,
-        statement: &Statement,
-        rows: impl FnOnce(&T) -> Option<u64>,
-        f: impl for<'c> FnOnce(
-            &'c mut DriverConn,
-            &'c str,
-            &'c [crate::Value],
-        ) -> BoxFuture<'c, Result<T, DbError>>,
-    ) -> Result<T, DbError> {
-        let statement = statement.for_backend(self.shared.backend)?;
+    /// Runs `op` on the locked connection, reporting the statement without
+    /// boxing an inner driver future.
+    async fn run_op(&self, statement: &Statement, op: TxOp) -> Result<TxOut, DbError> {
+        let sql = statement.sql_for_backend(self.shared.backend)?;
+        let values = statement.values();
         let mut guard = self.lock().await?;
-        self.shared.reporter.before(statement.sql());
+        let conn = guard.conn_mut_opt().expect("locked connection");
+        self.shared.reporter.before(&sql);
         let started = Instant::now();
-        let result = f(&mut guard.conn, statement.sql(), statement.values()).await;
+        let result = match op {
+            TxOp::Execute => conn.execute(&sql, values).await.map(TxOut::Executed),
+            TxOp::FetchAll => conn.fetch_all(&sql, values).await.map(TxOut::Rows),
+            TxOp::FetchOptional => conn.fetch_optional(&sql, values).await.map(TxOut::Row),
+        };
+        let rows = match &result {
+            Ok(TxOut::Executed(done)) => Some(done.rows_affected),
+            Ok(TxOut::Rows(rows)) => u64::try_from(rows.len()).ok(),
+            Ok(TxOut::Row(row)) => Some(u64::from(row.is_some())),
+            Err(_) => None,
+        };
         self.shared.reporter.report(
-            statement.sql(),
-            statement.values(),
+            &sql,
+            values,
             self.shared.backend,
             started.elapsed(),
             result.is_err(),
-            result.as_ref().ok().and_then(rows),
+            rows,
         );
         result
     }
+}
+
+enum TxOp {
+    Execute,
+    FetchAll,
+    FetchOptional,
+}
+
+enum TxOut {
+    Executed(Executed),
+    Rows(Vec<DriverRow>),
+    Row(Option<DriverRow>),
 }
 
 impl Drop for Transaction {
@@ -438,11 +503,12 @@ impl Executor for Transaction {
     }
 
     fn execute<'a>(&'a self, statement: &'a Statement) -> BoxFuture<'a, Result<Executed, DbError>> {
-        Box::pin(self.run(
-            statement,
-            |done: &Executed| Some(done.rows_affected),
-            |conn, sql, values| Box::pin(conn.execute(sql, values)),
-        ))
+        Box::pin(async move {
+            match self.run_op(statement, TxOp::Execute).await? {
+                TxOut::Executed(done) => Ok(done),
+                _ => unreachable!(),
+            }
+        })
     }
 
     fn fetch_all<'a>(
@@ -450,14 +516,10 @@ impl Executor for Transaction {
         statement: &'a Statement,
     ) -> BoxFuture<'a, Result<Vec<Row>, DbError>> {
         Box::pin(async move {
-            let rows = self
-                .run(
-                    statement,
-                    |rows: &Vec<DriverRow>| u64::try_from(rows.len()).ok(),
-                    |conn, sql, values| Box::pin(conn.fetch_all(sql, values)),
-                )
-                .await?;
-            Ok(rows.into_iter().map(Row::from_driver).collect())
+            match self.run_op(statement, TxOp::FetchAll).await? {
+                TxOut::Rows(rows) => Ok(rows.into_iter().map(Row::from_driver).collect()),
+                _ => unreachable!(),
+            }
         })
     }
 
@@ -466,14 +528,10 @@ impl Executor for Transaction {
         statement: &'a Statement,
     ) -> BoxFuture<'a, Result<Option<Row>, DbError>> {
         Box::pin(async move {
-            let row = self
-                .run(
-                    statement,
-                    |row: &Option<DriverRow>| Some(u64::from(row.is_some())),
-                    |conn, sql, values| Box::pin(conn.fetch_optional(sql, values)),
-                )
-                .await?;
-            Ok(row.map(Row::from_driver))
+            match self.run_op(statement, TxOp::FetchOptional).await? {
+                TxOut::Row(row) => Ok(row.map(Row::from_driver)),
+                _ => unreachable!(),
+            }
         })
     }
 
@@ -500,13 +558,20 @@ impl Executor for Transaction {
 
     fn execute_script<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<Executed, DbError>> {
         Box::pin(async move {
-            let statement = Statement::new(self.shared.backend, sql, []);
-            self.run(
-                &statement,
-                |done: &Executed| Some(done.rows_affected),
-                |conn, sql, _values| Box::pin(conn.execute_script(sql)),
-            )
-            .await
+            let mut guard = self.lock().await?;
+            let conn = guard.conn_mut_opt().expect("locked connection");
+            self.shared.reporter.before(sql);
+            let started = Instant::now();
+            let result = conn.execute_script(sql).await;
+            self.shared.reporter.report(
+                sql,
+                &[],
+                self.shared.backend,
+                started.elapsed(),
+                result.is_err(),
+                result.as_ref().ok().map(|done| done.rows_affected),
+            );
+            result
         })
     }
 }

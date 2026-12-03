@@ -225,6 +225,8 @@ pub struct AuthService {
     /// The origins passkey ceremonies may come from: `auth.passkeys.origins`
     /// and the Android apps' signatures of `auth.apps`.
     pub(crate) passkey_origins: Vec<String>,
+    /// Pre-rendered primary-key query for `User` on `db`'s dialect.
+    find_user_template: navree_orm::Statement,
 }
 
 impl Injectable for AuthService {
@@ -283,6 +285,14 @@ impl Injectable for AuthService {
                 clock.clone(),
                 ipv6_prefix,
             );
+            let find_user_template = User::query()
+                .where_key(Uuid::nil())
+                .limit(1)
+                .to_sql(navree_orm::Dialect::from(db.backend()))
+                .map_err(|error| KernelError::Construction {
+                    provider: ProviderKey::of::<AuthService>().to_string(),
+                    source: Box::new(error),
+                })?;
             Ok(AuthService {
                 db,
                 hasher,
@@ -301,6 +311,7 @@ impl Injectable for AuthService {
                 policies: Policies::default(),
                 exchange: crate::exchange::KeyCache::default(),
                 passkey_origins,
+                find_user_template,
             })
         })
     }
@@ -757,6 +768,29 @@ impl AuthService {
     /// waits for a second pool connection while it holds SQLite's write
     /// lock.
     pub async fn find_user(&self, id: Uuid) -> Result<Option<User>, AuthError> {
+        let has_hooks = self
+            .app
+            .upgrade()
+            .is_some_and(|app| app.multi_count::<dyn navree_orm::hooks::ModelHook<User>>() > 0);
+        if !has_hooks && navree_orm::scoped_connection().is_none() {
+            let target = navree_orm::Executor::target(&self.db, navree_orm::Access::Read).await?;
+            if let navree_orm::Target::Sql(sql) = &target
+                && sql.dialect() == self.find_user_template.dialect
+                && !self.find_user_template.values.is_empty()
+            {
+                let mut values = self.find_user_template.values.clone();
+                values[0] = navree_db::Value::Uuid(id);
+                let stmt = navree_db::Statement::new(
+                    self.find_user_template.dialect.backend(),
+                    self.find_user_template.sql.as_str(),
+                    values,
+                );
+                let Some(row) = sql.query_one_raw(&stmt).await? else {
+                    return Ok(None);
+                };
+                return Ok(Some(User::from_row(&navree_orm::Row::from_sql(row))?));
+            }
+        }
         Ok(User::find(&self.db, id).await?.map(Record::into_inner))
     }
 

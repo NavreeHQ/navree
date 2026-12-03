@@ -115,6 +115,26 @@ impl Statement {
             }
         }
     }
+
+    /// The SQL text as `backend` runs it, without cloning the bound values.
+    pub(crate) fn sql_for_backend(&self, backend: Backend) -> Result<Cow<'_, str>, DbError> {
+        match self.placeholders {
+            Placeholders::Native(own) if own == backend => Ok(Cow::Borrowed(&self.sql)),
+            Placeholders::Native(own) => Err(DbError::invalid(format!(
+                "a statement written for {own} cannot run on {backend}"
+            ))),
+            Placeholders::Portable => {
+                if self.values.is_empty() && !self.sql.as_bytes().contains(&b'?') {
+                    return Ok(Cow::Borrowed(&self.sql));
+                }
+                Ok(Cow::Owned(rewrite_placeholders(
+                    &self.sql,
+                    self.values.len(),
+                    backend,
+                )?))
+            }
+        }
+    }
 }
 
 impl fmt::Display for Statement {
@@ -328,5 +348,27 @@ mod tests {
         );
         let mysql = Statement::new(Backend::MySql, "SELECT ?, ?", [true.into(), 1.5_f64.into()]);
         assert_eq!(mysql.to_string(), "SELECT TRUE, 1.5");
+    }
+
+    #[test]
+    fn sql_for_backend_borrows_native_and_plain_portable_text() {
+        let native = Statement::new(Backend::Postgres, "SELECT $1", [1_i64.into()]);
+        assert!(matches!(
+            native.sql_for_backend(Backend::Postgres).unwrap(),
+            Cow::Borrowed("SELECT $1")
+        ));
+        assert!(native.sql_for_backend(Backend::MySql).is_err());
+
+        let plain = Statement::text("SELECT 1");
+        assert!(matches!(
+            plain.sql_for_backend(Backend::Postgres).unwrap(),
+            Cow::Borrowed("SELECT 1")
+        ));
+
+        let portable = Statement::portable("SELECT ?", [7_i64.into()]);
+        assert_eq!(
+            portable.sql_for_backend(Backend::Postgres).unwrap(),
+            "SELECT $1"
+        );
     }
 }

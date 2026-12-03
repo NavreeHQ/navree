@@ -58,10 +58,28 @@ impl RequestId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// The shared string backing this request id.
+    pub fn as_arc_str(&self) -> &Arc<str> {
+        &self.0
+    }
 }
 
 impl fmt::Display for RequestId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn as_arc_str_shares_the_underlying_allocation() {
+        let id = RequestId::generate();
+        let shared = id.as_arc_str().clone();
+        assert!(Arc::ptr_eq(id.as_arc_str(), &shared));
+        assert_eq!(&*shared, id.as_str());
     }
 }

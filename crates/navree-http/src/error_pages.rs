@@ -12,7 +12,6 @@ use std::sync::Arc;
 
 use http::header::{self, HeaderMap, HeaderName};
 use std::convert::Infallible;
-use std::sync::OnceLock;
 
 use http::{Method, Uri};
 use navree_contracts::RequestId;
@@ -91,7 +90,7 @@ pub struct ErrorContext {
     /// `http.api_prefix`: paths under it belong to the JSON API.
     pub api_prefix: Arc<str>,
     /// The route the request reached, filled in as it reaches one.
-    pub(crate) matched: Option<Arc<OnceLock<Arc<RouteMeta>>>>,
+    pub(crate) matched: Option<Arc<crate::pipeline::PipelineFrame>>,
     /// Finds a request's route without running it.
     pub(crate) finder: Option<RouteFinder>,
 }
@@ -120,7 +119,7 @@ impl ErrorContext {
     /// raised before any route ran, the router is asked which route the path names, without
     /// running it. Only an error pays for this.
     pub(crate) async fn resolve_route(&self) -> Option<Arc<RouteMeta>> {
-        if let Some(route) = self.matched.as_ref().and_then(|cell| cell.get()) {
+        if let Some(route) = self.matched.as_ref().and_then(|frame| frame.matched.get()) {
             return Some(route.clone());
         }
         self.finder.as_ref()?.find(&self.method, &self.uri).await

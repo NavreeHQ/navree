@@ -11,7 +11,7 @@ use std::cell::Cell;
 use std::fmt;
 use std::hash::Hash;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use dashmap::DashMap;
@@ -51,18 +51,21 @@ thread_local! {
 /// ```
 #[derive(Debug)]
 pub struct KeyedRateLimiter<K: Hash + Eq> {
-    interval: Duration,
-    period: Duration,
+    interval_nanos: u64,
+    period_nanos: u64,
+    epoch: OnceLock<Instant>,
     state: DashMap<K, Slot>,
 }
 
-/// A key's state.
-#[derive(Clone, Copy, Debug)]
+const UNREPORTED: u64 = u64::MAX;
+
+/// A key's state, updated lock-free behind a shared shard read lock.
+#[derive(Debug)]
 struct Slot {
-    /// Theoretical arrival time of the next request.
-    tat: Instant,
-    /// When a refusal was last reported.
-    reported: Option<Instant>,
+    /// Theoretical arrival time of the next request, in nanoseconds since `epoch`.
+    tat_nanos: AtomicU64,
+    /// When a refusal was last reported, in nanoseconds since `epoch`.
+    reported_nanos: AtomicU64,
 }
 
 /// A refused request.
@@ -88,30 +91,63 @@ impl Limited {
 }
 
 impl Slot {
-    fn new(now: Instant) -> Self {
+    fn new(now_nanos: u64) -> Self {
         Self {
-            tat: now,
-            reported: None,
+            tat_nanos: AtomicU64::new(now_nanos),
+            reported_nanos: AtomicU64::new(UNREPORTED),
         }
     }
 
-    /// Counts a request at `now`, one `interval` apart and a burst of
-    /// `period / interval`. A refused request does not count.
-    fn admit(&mut self, now: Instant, interval: Duration, period: Duration) -> Result<(), Limited> {
-        let next = self.tat.max(now) + interval;
-        let ahead = next - now;
-        if ahead > period {
-            let report = self
-                .reported
-                .is_none_or(|at| now.duration_since(at) >= period);
-            if report {
-                self.reported = Some(now);
-            }
-            return Err(Limited::new(ahead - period, report));
-        }
-        self.tat = next;
-        Ok(())
+    fn is_live(&self, now_nanos: u64) -> bool {
+        self.tat_nanos.load(Ordering::Relaxed) > now_nanos
     }
+
+    /// Counts a request at `now_nanos`, one `interval_nanos` apart and a burst
+    /// of `period_nanos / interval_nanos`. A refused request does not count.
+    fn admit(&self, now_nanos: u64, interval_nanos: u64, period_nanos: u64) -> Result<(), Limited> {
+        let mut tat = self.tat_nanos.load(Ordering::Acquire);
+        loop {
+            let next = tat.max(now_nanos).saturating_add(interval_nanos);
+            let ahead = next - now_nanos;
+            if ahead > period_nanos {
+                let retry_after = Duration::from_nanos(ahead - period_nanos);
+                let report = self.claim_report(now_nanos, period_nanos);
+                return Err(Limited::new(retry_after, report));
+            }
+            match self.tat_nanos.compare_exchange_weak(
+                tat,
+                next,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => return Ok(()),
+                Err(observed) => tat = observed,
+            }
+        }
+    }
+
+    fn claim_report(&self, now_nanos: u64, period_nanos: u64) -> bool {
+        let mut prev = self.reported_nanos.load(Ordering::Acquire);
+        loop {
+            let due = prev == UNREPORTED || now_nanos.saturating_sub(prev) >= period_nanos;
+            if !due {
+                return false;
+            }
+            match self.reported_nanos.compare_exchange_weak(
+                prev,
+                now_nanos,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => return true,
+                Err(observed) => prev = observed,
+            }
+        }
+    }
+}
+
+fn nanos(duration: Duration) -> u64 {
+    u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX / 4)
 }
 
 /// Whether this thread's turn to sweep expired keys has come.
@@ -175,6 +211,7 @@ pub trait RateLimitStore: Send + Sync + 'static {
 /// ```
 #[derive(Debug, Default)]
 pub struct MemoryRateLimitStore {
+    epoch: OnceLock<Instant>,
     state: DashMap<String, Slot>,
 }
 
@@ -182,17 +219,21 @@ impl MemoryRateLimitStore {
     /// Counts a request against `key`, as [`RateLimitStore::hit`] does.
     pub fn check(&self, key: &str, limit: u32, per: Duration) -> Result<(), Limited> {
         let now = Instant::now();
+        let epoch = *self.epoch.get_or_init(|| now);
+        let now_nanos = nanos(now.saturating_duration_since(epoch));
+        let interval_nanos = nanos(interval(limit, per));
+        let period_nanos = nanos(per);
         if sweep_now() {
-            self.state.retain(|_, slot| slot.tat > now);
+            self.state.retain(|_, slot| slot.is_live(now_nanos));
         }
-        let mut slot = match self.state.get_mut(key) {
-            Some(slot) => slot,
-            None => self
-                .state
-                .entry(key.to_owned())
-                .or_insert_with(|| Slot::new(now)),
-        };
-        slot.admit(now, interval(limit, per), per)
+        if let Some(slot) = self.state.get(key) {
+            return slot.admit(now_nanos, interval_nanos, period_nanos);
+        }
+        let slot = self
+            .state
+            .entry(key.to_owned())
+            .or_insert_with(|| Slot::new(now_nanos));
+        slot.admit(now_nanos, interval_nanos, period_nanos)
     }
 }
 
@@ -370,8 +411,9 @@ impl<K: Hash + Eq + Clone> KeyedRateLimiter<K> {
     /// `limit` requests per `per` (a `limit` of 0 is treated as 1).
     pub fn new(limit: u32, per: Duration) -> Self {
         Self {
-            interval: interval(limit, per),
-            period: per,
+            interval_nanos: nanos(interval(limit, per)),
+            period_nanos: nanos(per),
+            epoch: OnceLock::new(),
             state: DashMap::new(),
         }
     }
@@ -379,12 +421,19 @@ impl<K: Hash + Eq + Clone> KeyedRateLimiter<K> {
     /// Counts a request for `key`: [`Limited`] when over the limit.
     pub fn check(&self, key: &K) -> Result<(), Limited> {
         let now = Instant::now();
+        let epoch = *self.epoch.get_or_init(|| now);
+        let now_nanos = nanos(now.saturating_duration_since(epoch));
         if sweep_now() {
-            self.state.retain(|_, slot| slot.tat > now);
+            self.state.retain(|_, slot| slot.is_live(now_nanos));
         }
-        // Holds the lock of the key's shard until the slot is updated.
-        let mut slot = self.state.entry(key.clone()).or_insert(Slot::new(now));
-        slot.admit(now, self.interval, self.period)
+        if let Some(slot) = self.state.get(key) {
+            return slot.admit(now_nanos, self.interval_nanos, self.period_nanos);
+        }
+        let slot = self
+            .state
+            .entry(key.clone())
+            .or_insert_with(|| Slot::new(now_nanos));
+        slot.admit(now_nanos, self.interval_nanos, self.period_nanos)
     }
 }
 
@@ -659,5 +708,24 @@ mod tests {
         }
         tokio::time::advance(Duration::from_secs(10)).await;
         assert!(limiter.check(&1).is_ok());
+    }
+
+    #[test]
+    fn memory_store_concurrent_checks_enforce_exact_burst() {
+        let store = MemoryRateLimitStore::default();
+        let allowed = std::sync::atomic::AtomicUsize::new(0);
+        let hour = Duration::from_secs(3600);
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    for _ in 0..50 {
+                        if store.check("shared-key", 100, hour).is_ok() {
+                            allowed.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
+                });
+            }
+        });
+        assert_eq!(allowed.into_inner(), 100);
     }
 }

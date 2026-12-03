@@ -622,7 +622,7 @@ impl Db {
     /// A new, lazy unit of work for `actor` (jobs, commands, tests; HTTP
     /// requests get theirs from the `DatabaseModule` layer).
     pub async fn uow(&self, actor: Option<Uuid>, request_id: Option<String>) -> Uow {
-        Uow::new(self.clone(), actor, request_id)
+        Uow::new(self.clone(), actor, request_id.map(Arc::from))
     }
 
     /// A new, lazy unit of work for `actor` done by `impersonator` while
@@ -635,7 +635,12 @@ impl Db {
         impersonator: Uuid,
         request_id: Option<String>,
     ) -> Uow {
-        Uow::impersonated(self.clone(), Some(actor), Some(impersonator), request_id)
+        Uow::impersonated(
+            self.clone(),
+            Some(actor),
+            Some(impersonator),
+            request_id.map(Arc::from),
+        )
     }
 
     /// Runs `f` in a new unit of work (no actor): commits when it returns

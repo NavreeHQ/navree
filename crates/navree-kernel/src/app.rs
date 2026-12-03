@@ -577,12 +577,39 @@ impl AppContext {
         self.locate::<T>(ProviderKey::of::<T>()).await
     }
 
+    /// Like [`get`](AppContext::get), but returns synchronously when `T` is a
+    /// singleton provider that has already been built; `None` otherwise.
+    pub fn try_get_ready<T: ?Sized + Send + Sync + 'static>(&self) -> Option<Arc<T>> {
+        let key = ProviderKey::of::<T>();
+        let index = self.inner.graph.locate(&key, "`AppContext`").ok()?;
+        let node = &self.inner.graph.providers[index];
+        if node.def.scope != crate::Scope::Singleton {
+            return None;
+        }
+        let instance = self.inner.singletons[index].get()?;
+        crate::resolver::downcast::<T>(instance, &key).ok()
+    }
+
     /// Like [`get`](AppContext::get), but `None` when no provider of `T` exists
     /// (or it cannot be built; that failure is logged).
     pub async fn try_get<T: ?Sized + Send + Sync + 'static>(&self) -> Option<Arc<T>> {
-        match self.get::<T>().await {
+        let key = ProviderKey::of::<T>();
+        let index = match self.inner.graph.try_locate(&key, "`AppContext`") {
+            Ok(Some(index)) => index,
+            Ok(None) => return None,
+            Err(error) => {
+                tracing::warn!(error = %error, "optional provider could not be resolved");
+                return None;
+            }
+        };
+        let node = &self.inner.graph.providers[index];
+        if node.def.scope == crate::Scope::Singleton
+            && let Some(instance) = self.inner.singletons[index].get()
+        {
+            return crate::resolver::downcast::<T>(instance, &key).ok();
+        }
+        match self.root_resolver().resolve_as::<T>(index, &key).await {
             Ok(value) => Some(value),
-            Err(KernelError::MissingProvider { .. }) => None,
             Err(error) => {
                 tracing::warn!(error = %error, "optional provider could not be resolved");
                 None
@@ -604,6 +631,14 @@ impl AppContext {
     pub async fn get_all<T: ?Sized + Send + Sync + 'static>(
         &self,
     ) -> Result<Vec<Arc<T>>, KernelError> {
+        if self
+            .inner
+            .graph
+            .multi_of(std::any::TypeId::of::<T>())
+            .is_empty()
+        {
+            return Ok(Vec::new());
+        }
         self.root_resolver().get_all::<T>().await
     }
 
@@ -751,6 +786,12 @@ impl AppContext {
         key: ProviderKey,
     ) -> Result<Arc<T>, KernelError> {
         let index = self.inner.graph.locate(&key, "`AppContext`")?;
+        let node = &self.inner.graph.providers[index];
+        if node.def.scope == crate::Scope::Singleton
+            && let Some(instance) = self.inner.singletons[index].get()
+        {
+            return crate::resolver::downcast::<T>(instance, &key);
+        }
         self.root_resolver().resolve_as::<T>(index, &key).await
     }
 

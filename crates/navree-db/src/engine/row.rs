@@ -132,10 +132,18 @@ impl Row {
         }
     }
 
+    /// The name of column `index`, without allocating a column list.
+    pub fn column_name(&self, index: usize) -> Option<&str> {
+        match &self.inner {
+            RowInner::Driver(row) => row.column_name(index),
+            RowInner::Values { columns, .. } => columns.get(index).map(String::as_str),
+        }
+    }
+
     /// The position of the first column named `name`.
     pub fn column_index(&self, name: &str) -> Option<usize> {
         match &self.inner {
-            RowInner::Driver(row) => row.columns().iter().position(|column| *column == name),
+            RowInner::Driver(row) => row.column_index(name),
             RowInner::Values { columns, .. } => columns.iter().position(|column| column == name),
         }
     }
@@ -160,7 +168,7 @@ impl Row {
         let index = column.index_in(self)?;
         let value = self.value(index)?;
         T::from_value(value).map_err(|error| {
-            let name = self.columns().get(index).cloned().unwrap_or_default();
+            let name = self.column_name(index).unwrap_or_default();
             DbError::new(ErrorKind::Decode, format!("column `{name}`: {error}"))
         })
     }

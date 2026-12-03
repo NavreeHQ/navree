@@ -1,8 +1,7 @@
 //! [`Pool`]: a pool of connections to one database server.
 
-use std::sync::Arc;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use navree_config::ConfigSection;
@@ -15,6 +14,18 @@ use crate::engine::report::{Reporter, Timing};
 use crate::engine::{Backend, DbError, Executor, Row, Statement, Transaction, TxOptions};
 use crate::queries::Watchers;
 use crate::{DbOptions, PoolStats};
+
+/// Shards holding recently returned clean connections so back-to-back
+/// statements skip SQLx's async return task and `before_acquire` allocation.
+const PARK_SHARDS: usize = 8;
+
+/// How long a clean connection may sit parked before going back to SQLx.
+const PARK_TTL: Duration = Duration::from_secs(1);
+
+struct ParkedConn {
+    conn: DriverConn,
+    parked_at: Instant,
+}
 
 /// A pool of connections to one database server, opened with the settings
 /// of a [`DbOptions`] (pool sizes and timeouts, SQLite pragmas, PostgreSQL
@@ -44,13 +55,97 @@ pub struct Pool {
     inner: Arc<PoolInner>,
 }
 
-struct PoolInner {
+pub(crate) struct PoolInner {
     driver: DriverPool,
     reporter: Reporter,
     /// Statements and transactions waiting for a connection.
-    waiting: Arc<AtomicUsize>,
+    waiting: AtomicUsize,
+    /// Whether clean connections are parked locally between back-to-back runs.
+    park_enabled: bool,
+    park_cursor: AtomicUsize,
+    parked: [Mutex<Vec<ParkedConn>>; PARK_SHARDS],
     /// The server's MariaDB version, once asked.
     mariadb: tokio::sync::OnceCell<Option<(u16, u16)>>,
+}
+
+impl PoolInner {
+    fn take_parked(&self) -> Option<DriverConn> {
+        if !self.park_enabled || self.driver.is_closed() {
+            return None;
+        }
+        let now = Instant::now();
+        let start = self.park_cursor.fetch_add(1, Ordering::Relaxed) % PARK_SHARDS;
+        for offset in 0..PARK_SHARDS {
+            let shard = &self.parked[(start + offset) % PARK_SHARDS];
+            let mut expired = Vec::new();
+            let found = {
+                let mut guard = shard.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut picked = None;
+                while let Some(entry) = guard.pop() {
+                    if now.saturating_duration_since(entry.parked_at) < PARK_TTL {
+                        picked = Some(entry.conn);
+                        break;
+                    }
+                    expired.push(entry.conn);
+                }
+                picked
+            };
+            drop(expired);
+            if found.is_some() {
+                return found;
+            }
+        }
+        None
+    }
+
+    pub(crate) fn return_clean(&self, conn: DriverConn) {
+        if !self.park_enabled
+            || self.driver.is_closed()
+            || conn.depth() != 0
+            || self.waiting.load(Ordering::SeqCst) > 0
+        {
+            drop(conn);
+            return;
+        }
+        let index = self.park_cursor.load(Ordering::Relaxed) % PARK_SHARDS;
+        {
+            let mut guard = self.parked[index]
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            guard.push(ParkedConn {
+                conn,
+                parked_at: Instant::now(),
+            });
+        }
+        if self.waiting.load(Ordering::SeqCst) > 0 {
+            drop(self.take_parked());
+        }
+        if self.driver.is_closed() {
+            self.clear_parked();
+        }
+    }
+
+    fn parked_len(&self) -> usize {
+        if !self.park_enabled {
+            return 0;
+        }
+        self.parked
+            .iter()
+            .map(|shard| shard.lock().unwrap_or_else(PoisonError::into_inner).len())
+            .sum()
+    }
+
+    fn clear_parked(&self) {
+        if !self.park_enabled {
+            return;
+        }
+        let mut drained = Vec::new();
+        for shard in &self.parked {
+            let mut guard = shard.lock().unwrap_or_else(PoisonError::into_inner);
+            drained.append(&mut *guard);
+        }
+        drop(drained);
+    }
 }
 
 impl Pool {
@@ -85,11 +180,18 @@ impl Pool {
             let message = crate::db::connect_message(url, error.message());
             error.with_message(message)
         })?;
+        let park_enabled = !options.test_before_acquire
+            && driver.backend() != Backend::Sqlite
+            && (options.idle_timeout_secs == 0 || options.idle_timeout_secs > 1)
+            && (options.max_lifetime_secs == 0 || options.max_lifetime_secs > 60);
         let pool = Pool {
             inner: Arc::new(PoolInner {
                 driver,
                 reporter,
-                waiting: Arc::new(AtomicUsize::new(0)),
+                waiting: AtomicUsize::new(0),
+                park_enabled,
+                park_cursor: AtomicUsize::new(0),
+                parked: std::array::from_fn(|_| Mutex::new(Vec::new())),
                 mariadb: tokio::sync::OnceCell::new(),
             }),
         };
@@ -117,7 +219,9 @@ impl Pool {
         let (size, idle, max) = self.inner.driver.stats();
         PoolStats {
             size,
-            idle,
+            idle: idle
+                .saturating_add(self.inner.parked_len())
+                .min(size as usize),
             max,
             waiting: self.inner.waiting.load(Ordering::Relaxed),
         }
@@ -135,9 +239,18 @@ impl Pool {
             .mariadb
             .get_or_try_init(|| async {
                 let mut conn = self.take_connection().await?;
-                let version = match conn.fetch_optional("SELECT VERSION()", &[]).await? {
-                    Some(row) => row.value(0)?,
-                    None => crate::Value::Null(crate::Kind::String),
+                let result = conn.fetch_optional("SELECT VERSION()", &[]).await;
+                let version = match result {
+                    Ok(Some(row)) => {
+                        let v = row.value(0);
+                        self.inner.return_clean(conn);
+                        v?
+                    }
+                    Ok(None) => {
+                        self.inner.return_clean(conn);
+                        crate::Value::Null(crate::Kind::String)
+                    }
+                    Err(error) => return Err(error),
                 };
                 Ok(match version {
                     crate::Value::String(text) => mariadb_version(&text),
@@ -150,13 +263,20 @@ impl Pool {
 
     /// Checks a connection with a round trip to the server.
     pub async fn ping(&self) -> Result<(), DbError> {
-        self.inner.driver.acquire().await?.ping().await
+        let mut conn = self.take_connection().await?;
+        let result = conn.ping().await;
+        if result.is_ok() {
+            self.inner.return_clean(conn);
+        }
+        result
     }
 
     /// Closes the pool: statements fail from then on. (A pool replaces a
     /// connection it lost by itself; there is no reconnecting by hand.)
     pub async fn close(&self) {
+        self.inner.clear_parked();
         self.inner.driver.close().await;
+        self.inner.clear_parked();
     }
 
     /// Whether the pool is closed.
@@ -184,35 +304,37 @@ impl Pool {
                 return Err(error);
             }
         };
-        Transaction::begin(conn, reporter.clone(), options, waited.elapsed()).await
+        Transaction::begin(
+            conn,
+            Arc::downgrade(&self.inner),
+            reporter.clone(),
+            options,
+            waited.elapsed(),
+        )
+        .await
     }
 
     /// A connection from the pool, counted in [`PoolStats::waiting`] until it
     /// comes.
     async fn take_connection(&self) -> Result<DriverConn, DbError> {
-        let _waiting = Waiting::new(self.inner.waiting.clone());
+        if let Some(conn) = self.inner.take_parked() {
+            return Ok(conn);
+        }
+        let _waiting = Waiting::new(&self.inner.waiting);
+        if let Some(conn) = self.inner.take_parked() {
+            return Ok(conn);
+        }
         self.inner.driver.acquire().await
     }
 
     /// Runs `op` for `statement` (rewritten for this backend), timing and
-    /// reporting it. The time is the statement's own; waiting for a free
-    /// connection is reported beside it, so a saturated pool shows as what
-    /// it is and does not make every statement look slow. A statement that
-    /// gets no connection is reported as failed, having run for no time.
-    async fn run<T>(
-        &self,
-        statement: &Statement,
-        rows: impl FnOnce(&T) -> Option<u64>,
-        op: impl for<'c> FnOnce(
-            &'c mut DriverConn,
-            &'c str,
-            &'c [crate::Value],
-        ) -> BoxFuture<'c, Result<T, DbError>>,
-    ) -> Result<T, DbError> {
+    /// reporting it without boxing an inner driver future.
+    async fn run_op(&self, statement: &Statement, op: PoolOp) -> Result<PoolOut, DbError> {
         let backend = self.backend();
-        let statement = statement.for_backend(backend)?;
+        let sql = statement.sql_for_backend(backend)?;
+        let values = statement.values();
         let reporter = &self.inner.reporter;
-        reporter.before(statement.sql());
+        reporter.before(&sql);
         let waited = Instant::now();
         let mut conn = match self.take_connection().await {
             Ok(conn) => conn,
@@ -221,49 +343,62 @@ impl Pool {
                     elapsed: Duration::ZERO,
                     wait: waited.elapsed(),
                 };
-                reporter.report_timed(
-                    statement.sql(),
-                    statement.values(),
-                    backend,
-                    timing,
-                    true,
-                    None,
-                );
+                reporter.report_timed(&sql, values, backend, timing, true, None);
                 return Err(error);
             }
         };
         let wait = waited.elapsed();
         let started = Instant::now();
-        let result = op(&mut conn, statement.sql(), statement.values()).await;
+        let result = match op {
+            PoolOp::Execute => conn.execute(&sql, values).await.map(PoolOut::Executed),
+            PoolOp::FetchAll => conn.fetch_all(&sql, values).await.map(PoolOut::Rows),
+            PoolOp::FetchOptional => conn.fetch_optional(&sql, values).await.map(PoolOut::Row),
+        };
         let timing = Timing {
             elapsed: started.elapsed(),
             wait,
         };
-        reporter.report_timed(
-            statement.sql(),
-            statement.values(),
-            backend,
-            timing,
-            result.is_err(),
-            result.as_ref().ok().and_then(rows),
-        );
+        let rows = match &result {
+            Ok(PoolOut::Executed(done)) => Some(done.rows_affected),
+            Ok(PoolOut::Rows(rows)) => u64::try_from(rows.len()).ok(),
+            Ok(PoolOut::Row(row)) => Some(u64::from(row.is_some())),
+            Err(_) => None,
+        };
+        if result.is_ok() {
+            self.inner.return_clean(conn);
+        } else {
+            drop(conn);
+        }
+        reporter.report_timed(&sql, values, backend, timing, result.is_err(), rows);
         result
     }
 }
 
-/// Counts one in [`PoolStats::waiting`] while it lives.
-struct Waiting(Arc<AtomicUsize>);
+enum PoolOp {
+    Execute,
+    FetchAll,
+    FetchOptional,
+}
 
-impl Waiting {
-    fn new(count: Arc<AtomicUsize>) -> Waiting {
-        count.fetch_add(1, Ordering::Relaxed);
+enum PoolOut {
+    Executed(Executed),
+    Rows(Vec<DriverRow>),
+    Row(Option<DriverRow>),
+}
+
+/// Counts one in [`PoolStats::waiting`] while it lives.
+struct Waiting<'a>(&'a AtomicUsize);
+
+impl<'a> Waiting<'a> {
+    fn new(count: &'a AtomicUsize) -> Waiting<'a> {
+        count.fetch_add(1, Ordering::SeqCst);
         Waiting(count)
     }
 }
 
-impl Drop for Waiting {
+impl Drop for Waiting<'_> {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
+        self.0.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -299,11 +434,12 @@ impl Executor for Pool {
     }
 
     fn execute<'a>(&'a self, statement: &'a Statement) -> BoxFuture<'a, Result<Executed, DbError>> {
-        Box::pin(self.run(
-            statement,
-            |done: &Executed| Some(done.rows_affected),
-            |conn, sql, values| Box::pin(conn.execute(sql, values)),
-        ))
+        Box::pin(async move {
+            match self.run_op(statement, PoolOp::Execute).await? {
+                PoolOut::Executed(done) => Ok(done),
+                _ => unreachable!(),
+            }
+        })
     }
 
     fn fetch_all<'a>(
@@ -311,14 +447,10 @@ impl Executor for Pool {
         statement: &'a Statement,
     ) -> BoxFuture<'a, Result<Vec<Row>, DbError>> {
         Box::pin(async move {
-            let rows = self
-                .run(
-                    statement,
-                    |rows: &Vec<DriverRow>| u64::try_from(rows.len()).ok(),
-                    |conn, sql, values| Box::pin(conn.fetch_all(sql, values)),
-                )
-                .await?;
-            Ok(rows.into_iter().map(Row::from_driver).collect())
+            match self.run_op(statement, PoolOp::FetchAll).await? {
+                PoolOut::Rows(rows) => Ok(rows.into_iter().map(Row::from_driver).collect()),
+                _ => unreachable!(),
+            }
         })
     }
 
@@ -327,14 +459,10 @@ impl Executor for Pool {
         statement: &'a Statement,
     ) -> BoxFuture<'a, Result<Option<Row>, DbError>> {
         Box::pin(async move {
-            let row = self
-                .run(
-                    statement,
-                    |row: &Option<DriverRow>| Some(u64::from(row.is_some())),
-                    |conn, sql, values| Box::pin(conn.fetch_optional(sql, values)),
-                )
-                .await?;
-            Ok(row.map(Row::from_driver))
+            match self.run_op(statement, PoolOp::FetchOptional).await? {
+                PoolOut::Row(row) => Ok(row.map(Row::from_driver)),
+                _ => unreachable!(),
+            }
         })
     }
 
@@ -344,19 +472,27 @@ impl Executor for Pool {
             let statement = statement.for_backend(backend)?;
             self.inner.reporter.before(statement.sql());
             let connected = Arc::new(OnceLock::new());
-            let waiting = Waiting::new(self.inner.waiting.clone());
+            let inner = self.inner.clone();
+            inner.waiting.fetch_add(1, Ordering::SeqCst);
             let on_connected = {
                 let connected = connected.clone();
                 Box::new(move || {
                     let _ = connected.set(Instant::now());
-                    drop(waiting);
+                    inner.waiting.fetch_sub(1, Ordering::SeqCst);
                 })
             };
-            let rows = self.inner.driver.fetch_stream(
+            let rows = match self.inner.driver.fetch_stream(
                 statement.sql().to_owned(),
                 statement.values(),
                 on_connected,
-            )?;
+            ) {
+                Ok(rows) => rows,
+                Err(error) => {
+                    // `on_connected` was dropped without running when binding failed.
+                    self.inner.waiting.fetch_sub(1, Ordering::SeqCst);
+                    return Err(error);
+                }
+            };
             Ok(ReportingStream::new(
                 rows,
                 self.inner.reporter.clone(),
@@ -370,13 +506,42 @@ impl Executor for Pool {
 
     fn execute_script<'a>(&'a self, sql: &'a str) -> BoxFuture<'a, Result<Executed, DbError>> {
         Box::pin(async move {
-            let statement = Statement::new(self.backend(), sql, []);
-            self.run(
-                &statement,
-                |done: &Executed| Some(done.rows_affected),
-                |conn, sql, _values| Box::pin(conn.execute_script(sql)),
-            )
-            .await
+            let backend = self.backend();
+            let reporter = &self.inner.reporter;
+            reporter.before(sql);
+            let waited = Instant::now();
+            let mut conn = match self.take_connection().await {
+                Ok(conn) => conn,
+                Err(error) => {
+                    let timing = Timing {
+                        elapsed: Duration::ZERO,
+                        wait: waited.elapsed(),
+                    };
+                    reporter.report_timed(sql, &[], backend, timing, true, None);
+                    return Err(error);
+                }
+            };
+            let wait = waited.elapsed();
+            let started = Instant::now();
+            let result = conn.execute_script(sql).await;
+            let timing = Timing {
+                elapsed: started.elapsed(),
+                wait,
+            };
+            if result.is_ok() {
+                self.inner.return_clean(conn);
+            } else {
+                drop(conn);
+            }
+            reporter.report_timed(
+                sql,
+                &[],
+                backend,
+                timing,
+                result.is_err(),
+                result.as_ref().ok().map(|done| done.rows_affected),
+            );
+            result
         })
     }
 }

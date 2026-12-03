@@ -24,7 +24,7 @@ use http::header::{
 use http::{HeaderMap, Method, StatusCode};
 use http_body_util::BodyExt;
 use navree_contracts::{AuditEntry, AuditKind, AuditSink, AuthState, Impersonator, RequestId};
-use navree_kernel::{AppContext, RequestScope};
+use navree_kernel::AppContext;
 use navree_telemetry::{
     EventKind, ExceptionReported, RequestHandled, RequestInfo, Telemetry, TelemetryContext,
     TelemetryEvent, TracePolicy,
@@ -51,27 +51,16 @@ pub(crate) static X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-
 /// Plain-text error bodies up to this size are turned into error bodies.
 const MAX_NORMALIZED_BODY: u64 = 16 * 1024;
 
-/// The authenticated user, recorded on the response for the request log.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct LoggedUser(pub(crate) Uuid);
-
-/// Marks a response below 500 a mounted service wrote: error rendering leaves
-/// it as written, where a handler's error status with no body or a plain-text
-/// one takes the JSON error shape. A mounted service's 5xx is not marked.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct AsWritten;
-
-/// The user impersonating the authenticated one, recorded on the response for an error's page.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct LoggedImpersonator(pub(crate) Uuid);
-
-/// The request's tracing span, so inner layers can record fields on it.
-#[derive(Clone, Debug)]
-pub(crate) struct RequestSpan(pub(crate) tracing::Span);
-
-/// Set by a route with its own timeout, so the global timeout waits for it.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct TimeoutOverride(pub(crate) Arc<OnceLock<Duration>>);
+/// Shared per-request slots populated by the request pipeline stages, packed
+/// into one `Arc` in `Extensions` instead of separate map allocations.
+#[derive(Debug, Default)]
+pub(crate) struct PipelineFrame {
+    pub(crate) matched: OnceLock<Arc<RouteMeta>>,
+    pub(crate) timeout_override: OnceLock<Duration>,
+    pub(crate) span: Option<tracing::Span>,
+    pub(crate) logged_user: OnceLock<Uuid>,
+    pub(crate) logged_impersonator: OnceLock<Uuid>,
+}
 
 /// The error returned when a request runs out of time.
 pub(crate) fn timeout_error() -> AppError {
@@ -229,11 +218,11 @@ fn metrics_recorder_installed() -> bool {
 // Request context: request id, client ip, app context, span, log, metrics
 // ---------------------------------------------------------------------------
 
-/// Where the matched route's metadata is kept for the request context. The
-/// route sets it before its handler runs, so a handler that panics (and
-/// never answers with the metadata) is still reported under its route.
-#[derive(Clone, Default)]
-pub(crate) struct MatchedRoute(pub(crate) Arc<std::sync::OnceLock<Arc<RouteMeta>>>);
+/// Marks a response below 500 a mounted service wrote: error rendering leaves
+/// it as written, where a handler's error status with no body or a plain-text
+/// one takes the JSON error shape. A mounted service's 5xx is not marked.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct AsWritten;
 
 pub(crate) struct ContextState {
     pub(crate) ctx: AppContext,
@@ -286,31 +275,6 @@ where
     request
         .headers_mut()
         .insert(X_REQUEST_ID.clone(), header.clone());
-    let matched_route = MatchedRoute::default();
-    let error_context = state.pages.is_some().then(|| ErrorContext {
-        method: request.method().clone(),
-        uri: request.uri().clone(),
-        headers: error_pages::capture(request.headers()),
-        ctx: state.ctx.clone(),
-        request_id: Some(request_id.clone()),
-        route: None,
-        user: None,
-        impersonator: None,
-        api_prefix: state.api_prefix.clone(),
-        matched: Some(matched_route.0.clone()),
-        finder: state.finder.clone(),
-    });
-    let extensions = request.extensions_mut();
-    extensions.insert(request_id.clone());
-    extensions.insert(ip);
-    extensions.insert(state.ctx.clone());
-    extensions.insert(telemetry_context.clone());
-    // Request-scoped providers are built once per request (see `Scoped`).
-    extensions.insert(RequestScope::new());
-    extensions.insert(matched_route.clone());
-    if let Some(error_context) = error_context {
-        extensions.insert(Arc::new(error_context));
-    }
     let path = state
         .telemetry
         .enabled(EventKind::RequestHandled)
@@ -326,8 +290,34 @@ where
         request_id = %request_id,
         user_id = tracing::field::Empty,
     );
-    if !span.is_disabled() {
-        request.extensions_mut().insert(RequestSpan(span.clone()));
+    let frame = Arc::new(PipelineFrame {
+        matched: OnceLock::new(),
+        timeout_override: OnceLock::new(),
+        span: (!span.is_disabled()).then(|| span.clone()),
+        logged_user: OnceLock::new(),
+        logged_impersonator: OnceLock::new(),
+    });
+    let error_context = state.pages.is_some().then(|| ErrorContext {
+        method: request.method().clone(),
+        uri: request.uri().clone(),
+        headers: error_pages::capture(request.headers()),
+        ctx: state.ctx.clone(),
+        request_id: Some(request_id.clone()),
+        route: None,
+        user: None,
+        impersonator: None,
+        api_prefix: state.api_prefix.clone(),
+        matched: Some(frame.clone()),
+        finder: state.finder.clone(),
+    });
+    let extensions = request.extensions_mut();
+    extensions.insert(request_id.clone());
+    extensions.insert(ip);
+    extensions.insert(state.ctx.clone());
+    extensions.insert(telemetry_context.clone());
+    extensions.insert(frame.clone());
+    if let Some(error_context) = error_context {
+        extensions.insert(Arc::new(error_context));
     }
     let start = Instant::now();
     let mut response = telemetry_context
@@ -337,12 +327,12 @@ where
     response.headers_mut().insert(X_REQUEST_ID.clone(), header);
 
     let latency = start.elapsed();
-    let matched = response
-        .extensions()
-        .get::<Arc<RouteMeta>>()
-        .or_else(|| matched_route.0.get());
+    let matched = frame
+        .matched
+        .get()
+        .or_else(|| response.extensions().get::<Arc<RouteMeta>>());
     let route = matched.map_or("unmatched", |meta| meta.full_path.as_str());
-    let user = response.extensions().get::<LoggedUser>().map(|u| u.0);
+    let user = frame.logged_user.get().copied();
     let status = response.status().as_u16();
     // Counted by method: any token is a method to HTTP, so made-up ones
     // share one name rather than each making a series of its own.
@@ -490,7 +480,7 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The app-wide request timeout. A route with its own timeout records it in
-/// [`TimeoutOverride`]; the deadline then moves to the route's.
+/// [`PipelineFrame::timeout_override`]; the deadline then moves to the route's.
 async fn timeout<F, Fut>(
     default: Duration,
     format: ErrorFormat,
@@ -504,8 +494,14 @@ where
 {
     let request_id = request_id_of(&request);
     let context = pages.and_then(|_| error_context_of(&request));
-    let route_timeout = TimeoutOverride::default();
-    request.extensions_mut().insert(route_timeout.clone());
+    let frame = match request.extensions().get::<Arc<PipelineFrame>>() {
+        Some(frame) => frame.clone(),
+        None => {
+            let frame = Arc::new(PipelineFrame::default());
+            request.extensions_mut().insert(frame.clone());
+            frame
+        }
+    };
     let start = Instant::now();
     let mut deadline = start + default;
     let run = next(request);
@@ -517,7 +513,7 @@ where
             biased;
             response = &mut run => return response,
             () = tokio::time::sleep_until(deadline) => {
-                if let Some(route) = route_timeout.0.get() {
+                if let Some(route) = frame.timeout_override.get() {
                     let extended = start + *route;
                     if extended > deadline {
                         deadline = extended;
@@ -586,6 +582,7 @@ where
     let request_id = request_id_of(&request);
     let method = request.method().clone();
     let uri = request.uri().clone();
+    let frame = request.extensions().get::<Arc<PipelineFrame>>().cloned();
     let context = pages.and_then(|_| error_context_of(&request));
     let response = next(request).await;
     finalize(
@@ -593,7 +590,7 @@ where
         request_id.as_ref(),
         mappers,
         format,
-        (pages, context.as_deref()),
+        (pages, context.as_deref(), frame.as_deref()),
         &method,
         uri.path(),
     )
@@ -710,7 +707,11 @@ async fn finalize(
     request_id: Option<&RequestId>,
     mappers: &[ErrorMapper],
     format: ErrorFormat,
-    (pages, context): (Option<&ErrorPagesHandle>, Option<&ErrorContext>),
+    (pages, context, frame): (
+        Option<&ErrorPagesHandle>,
+        Option<&ErrorContext>,
+        Option<&PipelineFrame>,
+    ),
     method: &Method,
     path: &str,
 ) -> Response {
@@ -754,12 +755,13 @@ async fn finalize(
         report_exception(&error, &response, method, path);
     }
 
-    let route = response.extensions().get::<Arc<RouteMeta>>().cloned();
-    let user = response.extensions().get::<LoggedUser>().map(|u| u.0);
-    let impersonator = response
+    let route = response
         .extensions()
-        .get::<LoggedImpersonator>()
-        .map(|i| i.0);
+        .get::<Arc<RouteMeta>>()
+        .or_else(|| frame.and_then(|f| f.matched.get()))
+        .cloned();
+    let user = frame.and_then(|f| f.logged_user.get().copied());
+    let impersonator = frame.and_then(|f| f.logged_impersonator.get().copied());
     let rendered =
         error_response(&error, format, pages, context, route, (user, impersonator)).await;
     let (mut parts, _) = response.into_parts();
@@ -1013,23 +1015,22 @@ where
     let user = state.0.as_ref().map(|p| p.user_id);
     // Who acts as the user, when the authenticator says the request is an impersonation.
     let impersonator = user.and(parts.extensions.get::<Impersonator>().map(|i| i.0));
-    if let (Some(user), Some(span)) = (user, parts.extensions.get::<RequestSpan>()) {
-        span.0.record("user_id", tracing::field::display(user));
-    }
-    if let (Some(user), Some(context)) = (user, parts.extensions.get::<TelemetryContext>()) {
-        context.set_user_id(user);
+    if let Some(user) = user {
+        if let Some(frame) = parts.extensions.get::<Arc<PipelineFrame>>() {
+            if let Some(span) = &frame.span {
+                span.record("user_id", tracing::field::display(user));
+            }
+            let _ = frame.logged_user.set(user);
+            if let Some(impersonator) = impersonator {
+                let _ = frame.logged_impersonator.set(impersonator);
+            }
+        }
+        if let Some(context) = parts.extensions.get::<TelemetryContext>() {
+            context.set_user_id(user);
+        }
     }
     parts.extensions.insert(state);
-    let mut response = next(Request::from_parts(parts, body)).await;
-    if let Some(user) = user {
-        response.extensions_mut().insert(LoggedUser(user));
-    }
-    if let Some(impersonator) = impersonator {
-        response
-            .extensions_mut()
-            .insert(LoggedImpersonator(impersonator));
-    }
-    response
+    next(Request::from_parts(parts, body)).await
 }
 
 /// The `User-Agent` of a request, for audit entries.
