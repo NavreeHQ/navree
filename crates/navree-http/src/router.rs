@@ -31,7 +31,7 @@ use crate::middleware::from_fn_with_state;
 use crate::mount::{MountEndpoint, MountEntry, check_mounts, collect_mounts};
 use crate::network::rate_limit_key;
 use crate::pipeline::{
-    self, CheckStages, ContextState, GuardStages, Requester, Stages, TimeoutOverride, X_REQUEST_ID,
+    self, CheckStages, ContextState, GuardStages, Requester, Stages, X_REQUEST_ID,
 };
 use crate::response::{IntoResponse, Response};
 use crate::routing::PathPattern;
@@ -885,8 +885,11 @@ async fn route_pipeline(
 ) -> Response {
     let meta = runtime.meta.clone();
     let (mut parts, body) = request.into_parts();
-    if let Some(slot) = parts.extensions.get::<pipeline::MatchedRoute>() {
-        let _ = slot.0.set(meta.clone());
+    if let Some(frame) = parts.extensions.get::<Arc<pipeline::PipelineFrame>>() {
+        let _ = frame.matched.set(meta.clone());
+        if let Some(route_timeout) = meta.timeout {
+            let _ = frame.timeout_override.set(route_timeout);
+        }
     }
     parts.extensions.insert(meta.clone());
     parts.extensions.insert(BodyLimit(runtime.body_limit));
@@ -895,11 +898,6 @@ async fn route_pipeline(
     let unread = parts.extensions.get::<UnreadLimit>().cloned();
     if let Some(unread) = &unread {
         unread.at_most(runtime.body_limit);
-    }
-    if let (Some(route_timeout), Some(cell)) =
-        (meta.timeout, parts.extensions.get::<TimeoutOverride>())
-    {
-        let _ = cell.0.set(route_timeout);
     }
 
     let mut response = match runtime.admit(&mut parts).await {

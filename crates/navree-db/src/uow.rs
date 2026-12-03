@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::future::Future;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ use navree_kernel::BoxFuture;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::queries::{QueryCounter, log_stats};
+use crate::queries::QueryCounter;
 use crate::{
     Backend, Db, DbError, ErrorKind, Executed, Executor, IsolationLevel, QueryStats, Row,
     RowStream, Transaction, TxOptions, mysql,
@@ -135,6 +135,10 @@ enum TxState {
     Done,
 }
 
+const STATE_IDLE: u8 = 0;
+const STATE_OPEN: u8 = 1;
+const STATE_DONE: u8 = 2;
+
 /// The unit of work: one per HTTP request, job run or command. It carries
 /// the actor and request id, opens its database transaction lazily on the
 /// first statement (it is an [`Executor`]), collects [`ChangeEvent`]s and
@@ -191,12 +195,14 @@ struct UowInner {
     db: Db,
     actor: Option<Uuid>,
     impersonator: Option<Uuid>,
-    request_id: Option<String>,
+    request_id: Option<Arc<str>>,
     /// The workspace the work is done in, once one was entered.
     workspace: Mutex<Option<Uuid>>,
     /// The isolation level the transaction begins at, when one was chosen.
     isolation: Mutex<Option<IsolationLevel>>,
     tx: tokio::sync::Mutex<TxState>,
+    state_tag: AtomicU8,
+    observing_active: AtomicBool,
     /// The transaction while change observers run inside the commit (the
     /// unit of work already counts as finished).
     observing: Mutex<Option<Arc<Transaction>>>,
@@ -205,8 +211,10 @@ struct UowInner {
     session_variables: Mutex<Vec<String>>,
     changes: Mutex<Vec<Recorded>>,
     after_commit: Mutex<Vec<AfterCommit>>,
+    has_post_work: AtomicBool,
     /// Whether anything was written through the unit of work.
     modified: AtomicBool,
+    has_queries: AtomicBool,
     /// Its statements: how many, how long, which repeat.
     queries: Mutex<QueryCounter>,
 }
@@ -234,12 +242,43 @@ impl Uow {
     /// Whether the unit of work has committed or rolled back (or is
     /// committing): its transaction can no longer be used.
     pub async fn is_finished(&self) -> bool {
+        if self.inner.state_tag.load(Ordering::Acquire) == STATE_DONE {
+            return true;
+        }
+        if let Ok(state) = self.inner.tx.try_lock() {
+            return matches!(*state, TxState::Done);
+        }
         matches!(*self.inner.tx.lock().await, TxState::Done)
     }
 
     /// Whether its transaction has begun and is not finished.
     pub async fn has_open_transaction(&self) -> bool {
+        if self.inner.state_tag.load(Ordering::Acquire) == STATE_DONE {
+            return false;
+        }
+        if let Ok(state) = self.inner.tx.try_lock() {
+            return matches!(*state, TxState::Open(_));
+        }
         matches!(*self.inner.tx.lock().await, TxState::Open(_))
+    }
+
+    /// Fast synchronous completion when no transaction was opened and no
+    /// changes or after-commit hooks were registered.
+    pub(crate) fn finish_if_idle(&self) -> bool {
+        if self.inner.has_post_work.load(Ordering::SeqCst) {
+            return false;
+        }
+        let Ok(mut state) = self.inner.tx.try_lock() else {
+            return false;
+        };
+        if !matches!(*state, TxState::Idle) || self.inner.has_post_work.load(Ordering::SeqCst) {
+            return false;
+        }
+        *state = TxState::Done;
+        self.inner.state_tag.store(STATE_DONE, Ordering::Release);
+        drop(state);
+        self.log_query_stats();
+        true
     }
 
     /// Whether `self` and `other` are handles to the same unit of work.
@@ -247,7 +286,7 @@ impl Uow {
         Arc::ptr_eq(&self.inner, &other.inner)
     }
 
-    pub(crate) fn new(db: Db, actor: Option<Uuid>, request_id: Option<String>) -> Self {
+    pub(crate) fn new(db: Db, actor: Option<Uuid>, request_id: Option<Arc<str>>) -> Self {
         Self::impersonated(db, actor, None, request_id)
     }
 
@@ -255,7 +294,7 @@ impl Uow {
         db: Db,
         actor: Option<Uuid>,
         impersonator: Option<Uuid>,
-        request_id: Option<String>,
+        request_id: Option<Arc<str>>,
     ) -> Self {
         Self {
             inner: Arc::new(UowInner {
@@ -266,11 +305,15 @@ impl Uow {
                 workspace: Mutex::new(None),
                 isolation: Mutex::new(None),
                 tx: tokio::sync::Mutex::new(TxState::Idle),
+                state_tag: AtomicU8::new(STATE_IDLE),
+                observing_active: AtomicBool::new(false),
                 observing: Mutex::new(None),
                 session_variables: Mutex::new(Vec::new()),
                 changes: Mutex::new(Vec::new()),
                 after_commit: Mutex::new(Vec::new()),
+                has_post_work: AtomicBool::new(false),
                 modified: AtomicBool::new(false),
+                has_queries: AtomicBool::new(false),
                 queries: Mutex::new(QueryCounter::default()),
             }),
         }
@@ -345,6 +388,7 @@ impl Uow {
 
     /// Counts a statement; returns the total time so far.
     pub(crate) fn count_query(&self, sql: &str, elapsed: Duration) -> Duration {
+        self.inner.has_queries.store(true, Ordering::Relaxed);
         lock(&self.inner.queries).count(sql, elapsed)
     }
 
@@ -355,7 +399,10 @@ impl Uow {
 
     /// Logs the statistics of the finished unit of work.
     fn log_query_stats(&self) {
-        log_stats(&self.query_stats(), self.request_id());
+        if !self.inner.has_queries.load(Ordering::Relaxed) {
+            return;
+        }
+        lock(&self.inner.queries).log_if_needed(self.request_id());
     }
 
     /// Notes that something was written through the unit of work (the
@@ -375,7 +422,9 @@ impl Uow {
     /// The transaction for statements: the one observers run in during
     /// the commit, else the open one, else a new one.
     async fn transaction(&self) -> Result<Arc<Transaction>, DbError> {
-        if let Some(tx) = lock(&self.inner.observing).clone() {
+        if self.inner.observing_active.load(Ordering::Acquire)
+            && let Some(tx) = lock(&self.inner.observing).clone()
+        {
             return Ok(tx);
         }
         let mut state = self.inner.tx.lock().await;
@@ -387,6 +436,7 @@ impl Uow {
             TxState::Idle => {
                 let tx = Arc::new(self.begin().await?);
                 *state = TxState::Open(tx.clone());
+                self.inner.state_tag.store(STATE_OPEN, Ordering::Release);
                 Ok(tx)
             }
         }
@@ -517,6 +567,7 @@ impl Uow {
     /// Records a change for the [`ChangeObserver`]s (the unit of work then
     /// [has modified records](Uow::has_modified_records)).
     pub fn record_change(&self, ev: ChangeEvent) {
+        self.inner.has_post_work.store(true, Ordering::SeqCst);
         self.mark_modified();
         lock(&self.inner.changes).push(Recorded::Ready(ev));
     }
@@ -530,6 +581,7 @@ impl Uow {
                 self.record_change(event);
             }
         } else {
+            self.inner.has_post_work.store(true, Ordering::SeqCst);
             self.mark_modified();
             lock(&self.inner.changes).push(Recorded::Deferred(prepare));
         }
@@ -564,6 +616,7 @@ impl Uow {
     /// Runs `f` after a successful commit (dispatch jobs, send mail,
     /// broadcast); dropped on rollback. Hooks run in registration order.
     pub fn after_commit(&self, f: impl FnOnce() -> BoxFuture<'static, ()> + Send + 'static) {
+        self.inner.has_post_work.store(true, Ordering::SeqCst);
         lock(&self.inner.after_commit).push(Box::new(f));
     }
 
@@ -614,7 +667,12 @@ impl Uow {
     /// when it was already finished (its hooks are dropped then, as after a
     /// failed commit).
     async fn commit_tx(&self) -> Result<bool, DbError> {
-        let current = std::mem::replace(&mut *self.inner.tx.lock().await, TxState::Done);
+        let current = {
+            let mut guard = self.inner.tx.lock().await;
+            let prev = std::mem::replace(&mut *guard, TxState::Done);
+            self.inner.state_tag.store(STATE_DONE, Ordering::Release);
+            prev
+        };
         let changes = std::mem::take(&mut *lock(&self.inner.changes));
         if matches!(current, TxState::Done) {
             return Ok(false);
@@ -652,7 +710,12 @@ impl Uow {
 
     /// [`rollback_as_committed`](Uow::rollback_as_committed), unboxed.
     async fn end_as_committed(&self) -> Result<(), DbError> {
-        let current = std::mem::replace(&mut *self.inner.tx.lock().await, TxState::Done);
+        let current = {
+            let mut guard = self.inner.tx.lock().await;
+            let prev = std::mem::replace(&mut *guard, TxState::Done);
+            self.inner.state_tag.store(STATE_DONE, Ordering::Release);
+            prev
+        };
         let changes = std::mem::take(&mut *lock(&self.inner.changes));
         if matches!(current, TxState::Done) {
             return Ok(());
@@ -685,7 +748,12 @@ impl Uow {
 
     /// [`rollback`](Uow::rollback), unboxed.
     async fn roll_back(&self) -> Result<(), DbError> {
-        let current = std::mem::replace(&mut *self.inner.tx.lock().await, TxState::Done);
+        let current = {
+            let mut guard = self.inner.tx.lock().await;
+            let prev = std::mem::replace(&mut *guard, TxState::Done);
+            self.inner.state_tag.store(STATE_DONE, Ordering::Release);
+            prev
+        };
         lock(&self.inner.changes).clear();
         lock(&self.inner.after_commit).clear();
         if !matches!(current, TxState::Done) {
@@ -748,7 +816,7 @@ impl Uow {
                         .map(|a| a.to_string())
                         .unwrap_or_default()
                         .into(),
-                    self.inner.request_id.clone().unwrap_or_default().into(),
+                    self.inner.request_id.as_deref().unwrap_or_default().into(),
                 ],
             )),
             Backend::MySql => Some(crate::Statement::new(
@@ -756,7 +824,7 @@ impl Uow {
                 mysql::SET_UOW_VARIABLES,
                 [
                     self.inner.actor.map(|a| a.to_string()).into(),
-                    self.inner.request_id.clone().into(),
+                    self.inner.request_id.as_deref().map(str::to_owned).into(),
                 ],
             )),
             Backend::Sqlite => None,
@@ -834,12 +902,17 @@ struct Observing<'a> {
 impl<'a> Observing<'a> {
     fn new(uow: &'a Uow, tx: Arc<Transaction>) -> Self {
         *lock(&uow.inner.observing) = Some(tx);
+        uow.inner.observing_active.store(true, Ordering::Release);
         Observing { uow }
     }
 }
 
 impl Drop for Observing<'_> {
     fn drop(&mut self) {
+        self.uow
+            .inner
+            .observing_active
+            .store(false, Ordering::Release);
         *lock(&self.uow.inner.observing) = None;
     }
 }

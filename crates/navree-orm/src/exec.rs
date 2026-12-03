@@ -545,7 +545,7 @@ impl Target<'_> {
             Target::Sql(sql) => {
                 let statement = sql::render_select(query, sql.syntax)?;
                 Ok(sql
-                    .query_all_timed(&statement, query.timeout)
+                    .query_all_timed(statement, query.timeout)
                     .await?
                     .into_iter()
                     .map(Row::from_sql)
@@ -605,7 +605,7 @@ impl Target<'_> {
         match self {
             Target::Sql(sql) => {
                 let statement = sql::render_aggregate(query, aggregate, sql.syntax)?;
-                match sql.query_one_timed(&statement, query.timeout).await? {
+                match sql.query_one_timed(statement, query.timeout).await? {
                     Some(row) => Row::from_sql(row).value("aggregate"),
                     None => Ok(Value::Null(Kind::I64)),
                 }
@@ -622,7 +622,7 @@ impl Target<'_> {
         match self {
             Target::Sql(sql) => {
                 let statement = sql::render_exists(query, sql.syntax)?;
-                match sql.query_one_timed(&statement, query.timeout).await? {
+                match sql.query_one_timed(statement, query.timeout).await? {
                     Some(row) => {
                         let value = Row::from_sql(row).value("exists")?;
                         bool::from_value(value).map_err(|error| {
@@ -646,7 +646,7 @@ impl Target<'_> {
                 let statement = sql::render_insert(insert, sql.syntax)?;
                 if !insert.returning.is_empty() && sql.dialect.supports_returning() {
                     let rows: Vec<Row> = sql
-                        .query_all(&statement)
+                        .query_all_db(navree_db::Statement::from(statement))
                         .await?
                         .into_iter()
                         .map(Row::from_sql)
@@ -657,7 +657,9 @@ impl Target<'_> {
                         last_insert_id: None,
                     })
                 } else {
-                    let result = sql.execute(&statement).await?;
+                    let result = sql
+                        .execute_db(navree_db::Statement::from(statement))
+                        .await?;
                     Ok(InsertOutcome {
                         rows_affected: result.rows_affected,
                         returned: Vec::new(),
@@ -679,7 +681,10 @@ impl Target<'_> {
         match self {
             Target::Sql(sql) => {
                 let statement = sql::render_update(update, sql.syntax)?;
-                Ok(sql.execute(&statement).await?.rows_affected)
+                Ok(sql
+                    .execute_db(navree_db::Statement::from(statement))
+                    .await?
+                    .rows_affected)
             }
             Target::Document(document) => {
                 crate::testing::note_statement();
@@ -693,7 +698,10 @@ impl Target<'_> {
         match self {
             Target::Sql(sql) => {
                 let statement = sql::render_delete(delete, sql.syntax)?;
-                Ok(sql.execute(&statement).await?.rows_affected)
+                Ok(sql
+                    .execute_db(navree_db::Statement::from(statement))
+                    .await?
+                    .rows_affected)
             }
             Target::Document(document) => {
                 crate::testing::note_statement();
@@ -735,9 +743,15 @@ impl<'a> SqlTarget<'a> {
     /// that loses its connection runs once more on another pooled one (see
     /// [`OrmError::is_lost_connection`]).
     pub async fn query_all(&self, statement: &Statement) -> Result<Vec<DbRow>, OrmError> {
+        self.query_all_db(statement.to_db()).await
+    }
+
+    pub(crate) async fn query_all_db(
+        &self,
+        statement: navree_db::Statement,
+    ) -> Result<Vec<DbRow>, OrmError> {
         ensure_free(self.conn.transaction_id())?;
         crate::testing::note_statement();
-        let statement = statement.to_db();
         let exec = self.conn.executor();
         let rows = if self.conn.on_pool() {
             read_again_if_lost(|| exec.get().fetch_all(&statement)).await
@@ -751,14 +765,28 @@ impl<'a> SqlTarget<'a> {
     /// a transaction when the connection is lost, like
     /// [`query_all`](Self::query_all)).
     pub async fn query_one(&self, statement: &Statement) -> Result<Option<DbRow>, OrmError> {
+        self.query_one_db(statement.to_db()).await
+    }
+
+    pub(crate) async fn query_one_db(
+        &self,
+        statement: navree_db::Statement,
+    ) -> Result<Option<DbRow>, OrmError> {
+        self.query_one_raw(&statement).await
+    }
+
+    #[doc(hidden)]
+    pub async fn query_one_raw(
+        &self,
+        statement: &navree_db::Statement,
+    ) -> Result<Option<DbRow>, OrmError> {
         ensure_free(self.conn.transaction_id())?;
         crate::testing::note_statement();
-        let statement = statement.to_db();
         let exec = self.conn.executor();
         let row = if self.conn.on_pool() {
-            read_again_if_lost(|| exec.get().fetch_optional(&statement)).await
+            read_again_if_lost(|| exec.get().fetch_optional(statement)).await
         } else {
-            exec.get().fetch_optional(&statement).await
+            exec.get().fetch_optional(statement).await
         };
         row.map_err(|error| self.error(error))
     }
@@ -766,9 +794,15 @@ impl<'a> SqlTarget<'a> {
     /// Runs `statement` for its effect: how many rows it changed, and the
     /// key the database assigned (MySQL, SQLite).
     pub async fn execute(&self, statement: &Statement) -> Result<Executed, OrmError> {
+        self.execute_db(statement.to_db()).await
+    }
+
+    pub(crate) async fn execute_db(
+        &self,
+        statement: navree_db::Statement,
+    ) -> Result<Executed, OrmError> {
         ensure_free(self.conn.transaction_id())?;
         crate::testing::note_statement();
-        let statement = statement.to_db();
         let exec = self.conn.executor();
         exec.get()
             .execute(&statement)
@@ -834,10 +868,18 @@ impl<'a> SqlTarget<'a> {
     /// `timeout` when there is one (see `timeout` on the builders).
     pub(crate) async fn query_all_timed(
         &self,
-        statement: &Statement,
+        statement: Statement,
         timeout: Option<Duration>,
     ) -> Result<Vec<DbRow>, OrmError> {
-        match self.timed(TimedRead::All(statement), timeout).await? {
+        let Some(timeout) = timeout else {
+            return self
+                .query_all_db(navree_db::Statement::from(statement))
+                .await;
+        };
+        match self
+            .timed(TimedRead::All(&statement), Some(timeout))
+            .await?
+        {
             TimedRows::All(rows) => Ok(rows),
             TimedRows::One(row) => Ok(row.into_iter().collect()),
         }
@@ -847,10 +889,18 @@ impl<'a> SqlTarget<'a> {
     /// `timeout` when there is one.
     pub(crate) async fn query_one_timed(
         &self,
-        statement: &Statement,
+        statement: Statement,
         timeout: Option<Duration>,
     ) -> Result<Option<DbRow>, OrmError> {
-        match self.timed(TimedRead::One(statement), timeout).await? {
+        let Some(timeout) = timeout else {
+            return self
+                .query_one_db(navree_db::Statement::from(statement))
+                .await;
+        };
+        match self
+            .timed(TimedRead::One(&statement), Some(timeout))
+            .await?
+        {
             TimedRows::One(row) => Ok(row),
             TimedRows::All(rows) => Ok(rows.into_iter().next()),
         }
@@ -1143,16 +1193,18 @@ impl Executor for Db {
 }
 
 /// The syntax of `db`'s server: MariaDB's (its version asked once per
-/// pool), else its dialect's. Boxed, so the futures of every operation do
-/// not grow by the question's.
-fn syntax_of(db: &Db) -> BoxFuture<'_, Result<Syntax, OrmError>> {
-    Box::pin(async move {
-        let dialect = Dialect::from(DbExecutor::backend(db));
-        if dialect != Dialect::MySql {
-            return Ok(Syntax::from(dialect));
-        }
-        Ok(Syntax::of(dialect, db.mariadb_version().await?))
-    })
+/// pool), else its dialect's. Only the MySQL branch boxes its server
+/// version lookup, so PostgreSQL and SQLite pay no allocation.
+async fn syntax_of(db: &Db) -> Result<Syntax, OrmError> {
+    let dialect = Dialect::from(DbExecutor::backend(db));
+    if dialect != Dialect::MySql {
+        return Ok(Syntax::from(dialect));
+    }
+    mysql_syntax_of(db).await
+}
+
+fn mysql_syntax_of(db: &Db) -> BoxFuture<'_, Result<Syntax, OrmError>> {
+    Box::pin(async move { Ok(Syntax::of(Dialect::MySql, db.mariadb_version().await?)) })
 }
 
 impl Executor for Uow {

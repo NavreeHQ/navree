@@ -547,7 +547,7 @@ pub(crate) fn fetch_stream_on(
         ($driver:ident, $variant:ident) => {{
             let (sql, args) = $driver::statement(&sql, values)?;
             tokio::spawn(async move {
-                let DriverConn::$variant(conn) = guard.conn_mut() else {
+                let Some(DriverConn::$variant(conn)) = guard.conn_mut_opt() else {
                     return;
                 };
                 let mut rows = sqlx::query_with(AssertSqlSafe(sql), args).fetch(&mut **conn);
@@ -663,6 +663,22 @@ impl DriverRow {
             .iter()
             .map(sqlx::Column::name)
             .collect())
+    }
+
+    /// Column `index`'s name, without allocating a column list.
+    pub(crate) fn column_name(&self, index: usize) -> Option<&str> {
+        on_driver!(self, DriverRow, |row, _driver, _BACKEND| row
+            .columns()
+            .get(index)
+            .map(sqlx::Column::name))
+    }
+
+    /// The position of the first column named `name`, without allocating.
+    pub(crate) fn column_index(&self, name: &str) -> Option<usize> {
+        on_driver!(self, DriverRow, |row, _driver, _BACKEND| row
+            .columns()
+            .iter()
+            .position(|column| sqlx::Column::name(column) == name))
     }
 
     /// How many columns.

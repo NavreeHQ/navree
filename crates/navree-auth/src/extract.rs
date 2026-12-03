@@ -56,14 +56,24 @@ impl FromRequestParts for CurrentUser {
             .and_then(|state| state.0.as_ref())
             .map(|principal| principal.user_id)
             .ok_or_else(AppError::unauthenticated)?;
-        let ctx = parts
-            .extensions
-            .get::<AppContext>()
-            .cloned()
-            .ok_or_else(|| AppError::internal("CurrentUser used outside the navree pipeline"))?;
-        let auth = ctx.get::<AuthService>().await.map_err(|error| {
-            AppError::internal(format!("CurrentUser needs AuthModule in the app: {error}"))
-        })?;
+        let auth = match parts.extensions.get::<AppContext>() {
+            Some(ctx) => match ctx.try_get_ready::<AuthService>() {
+                Some(auth) => auth,
+                None => {
+                    let ctx = ctx.clone();
+                    ctx.get::<AuthService>().await.map_err(|error| {
+                        AppError::internal(format!(
+                            "CurrentUser needs AuthModule in the app: {error}"
+                        ))
+                    })?
+                }
+            },
+            None => {
+                return Err(AppError::internal(
+                    "CurrentUser used outside the navree pipeline",
+                ));
+            }
+        };
         let user = auth
             .find_user(user_id)
             .await

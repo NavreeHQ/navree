@@ -78,8 +78,12 @@ pub(crate) fn value(row: &SqliteRow, index: usize) -> Result<Value, DbError> {
             .unwrap_or_default();
         return Ok(Value::Null(kind_of(&declared)));
     }
-    let type_name = raw.type_info().name().to_owned();
-    decode(raw, &type_name).map_err(|error| {
+    let raw_info = row
+        .try_get_raw(index)
+        .map_err(|error| DbError::from_sqlx(error, Some(Backend::Sqlite)))?;
+    let info = raw_info.type_info();
+    let type_name = info.name();
+    decode(raw, type_name).map_err(|error| {
         let column = row.columns().get(index).map_or("?", sqlx::Column::name);
         DbError::new(
             crate::ErrorKind::Decode,

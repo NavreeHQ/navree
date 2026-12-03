@@ -232,6 +232,8 @@ pub(crate) struct Graph {
     /// The service locator's answer for every key it resolves to exactly
     /// one provider, built once at boot (see [`Graph::locate`]).
     located: HashMap<ProviderKey, usize>,
+    /// Keys that have multiple locator candidates with no unique export.
+    ambiguous: HashSet<ProviderKey>,
     /// Names of the plugins the kernel finds first-party (see
     /// [`Graph::check_plugins`]).
     pub(crate) first_party: HashSet<&'static str>,
@@ -318,7 +320,9 @@ impl Graph {
                 }
             }
         }
-        graph.located = graph.locator_map();
+        let (located, ambiguous) = graph.locator_map();
+        graph.located = located;
+        graph.ambiguous = ambiguous;
         Ok(graph)
     }
 
@@ -394,31 +398,39 @@ impl Graph {
     /// one candidate provider, or with several of which exactly one is exported
     /// (the rule of [`locate_by_scan`](Graph::locate_by_scan)). Unexported
     /// providers of community-plugin modules are excluded.
-    fn locator_map(&self) -> HashMap<ProviderKey, usize> {
+    fn locator_map(&self) -> (HashMap<ProviderKey, usize>, HashSet<ProviderKey>) {
         let mut candidates: HashMap<&ProviderKey, Vec<usize>> = HashMap::new();
         for (index, provider) in self.providers.iter().enumerate() {
             if self.is_locator_candidate(index) {
                 candidates.entry(&provider.def.key).or_default().push(index);
             }
         }
-        candidates
-            .into_iter()
-            .filter_map(|(key, providers)| {
-                let only = match providers.as_slice() {
-                    [only] => *only,
-                    _ => {
-                        let mut exported = providers.iter().copied().filter(|&p| {
-                            self.modules[self.providers[p].module].exports.contains(key)
-                        });
-                        match (exported.next(), exported.next()) {
-                            (Some(only), None) => only,
-                            _ => return None,
-                        }
+        let mut located = HashMap::with_capacity(candidates.len());
+        let mut ambiguous = HashSet::new();
+        for (key, providers) in candidates {
+            let only = match providers.as_slice() {
+                [only] => Some(*only),
+                _ => {
+                    let mut exported = providers
+                        .iter()
+                        .copied()
+                        .filter(|&p| self.modules[self.providers[p].module].exports.contains(key));
+                    match (exported.next(), exported.next()) {
+                        (Some(only), None) => Some(only),
+                        _ => None,
                     }
-                };
-                Some((key.clone(), only))
-            })
-            .collect()
+                }
+            };
+            match only {
+                Some(index) => {
+                    located.insert(key.clone(), index);
+                }
+                None => {
+                    ambiguous.insert(key.clone());
+                }
+            }
+        }
+        (located, ambiguous)
     }
 
     /// Replaces every unnamed, non-multi provider of each override's key; an
@@ -459,6 +471,22 @@ impl Graph {
             Some(&index) => Ok(index),
             None => self.locate_by_scan(key, required_by),
         }
+    }
+
+    /// Optional lookup without scanning or formatting a `MissingProvider`
+    /// error when `key` is simply absent from the graph.
+    pub(crate) fn try_locate(
+        &self,
+        key: &ProviderKey,
+        required_by: &str,
+    ) -> Result<Option<usize>, KernelError> {
+        if let Some(&index) = self.located.get(key) {
+            return Ok(Some(index));
+        }
+        if !self.ambiguous.is_empty() && self.ambiguous.contains(key) {
+            return self.locate_by_scan(key, required_by).map(Some);
+        }
+        Ok(None)
     }
 
     /// [`locate`](Graph::locate) by scanning every candidate provider.
@@ -1258,6 +1286,7 @@ fn assemble(walked: Vec<Registered>, errors: &mut Vec<KernelError>) -> Graph {
         order: Vec::new(),
         multi: HashMap::new(),
         located: HashMap::new(),
+        ambiguous: HashSet::new(),
         first_party: HashSet::new(),
         acts_for: Vec::new(),
     }

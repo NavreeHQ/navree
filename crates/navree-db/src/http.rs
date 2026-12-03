@@ -123,9 +123,12 @@ async fn unit_of_work<S>(
 where
     S: Service<Request, Response = Response, Error = Infallible>,
 {
-    let db = match db.get_or_try_init(|| ctx.get::<Db>()).await {
-        Ok(db) => db.clone(),
-        Err(error) => return AppError::internal(error).into_response(),
+    let db = match db.get() {
+        Some(db) => db.clone(),
+        None => match db.get_or_try_init(|| ctx.get::<Db>()).await {
+            Ok(db) => db.clone(),
+            Err(error) => return AppError::internal(error).into_response(),
+        },
     };
     let actor = request
         .extensions()
@@ -135,17 +138,14 @@ where
     let request_id = request
         .extensions()
         .get::<RequestId>()
-        .map(|id| id.as_str().to_owned());
-    let impersonator = request
-        .extensions()
-        .get::<Impersonator>()
-        .map(|impersonator| impersonator.0);
-    let uow = match (actor, impersonator) {
-        (Some(actor), Some(impersonator)) => {
-            db.impersonated_uow(actor, impersonator, request_id).await
-        }
-        _ => db.uow(actor, request_id).await,
-    };
+        .map(|id| id.as_arc_str().clone());
+    let impersonator = actor.and_then(|_| {
+        request
+            .extensions()
+            .get::<Impersonator>()
+            .map(|impersonator| impersonator.0)
+    });
+    let uow = Uow::impersonated((*db).clone(), actor, impersonator, request_id);
     request.extensions_mut().insert(uow.clone());
     let response = uow
         .scope(async move {
@@ -229,6 +229,9 @@ impl Drop for RunToCompletion {
 }
 
 async fn finish(uow: &Uow, response: Response) -> Response {
+    if uow.finish_if_idle() {
+        return response;
+    }
     if response.status().as_u16() < 400 {
         match uow.commit().await {
             Ok(()) => response,

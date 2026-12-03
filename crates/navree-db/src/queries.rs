@@ -281,6 +281,7 @@ pub struct RepeatedQuery {
 pub(crate) struct QueryCounter {
     statements: u64,
     total: Duration,
+    max_repeated: u64,
     by_sql: HashMap<String, u64>,
     /// The duration handlers that ran for this unit of work.
     handled: Vec<usize>,
@@ -293,10 +294,29 @@ impl QueryCounter {
         self.total += elapsed;
         if let Some(count) = self.by_sql.get_mut(sql) {
             *count += 1;
+            if *count > self.max_repeated {
+                self.max_repeated = *count;
+            }
         } else if self.by_sql.len() < DISTINCT_STATEMENTS {
             self.by_sql.insert(sql.to_owned(), 1);
+            if self.max_repeated == 0 {
+                self.max_repeated = 1;
+            }
         }
         self.total
+    }
+
+    pub(crate) fn log_if_needed(&self, request_id: Option<&str>) {
+        if self.statements == 0 {
+            return;
+        }
+        let debug_on = tracing::enabled!(target: "navree_db::uow", tracing::Level::DEBUG);
+        let warn_on = self.max_repeated >= REPEATED_WARNING
+            && tracing::enabled!(target: "navree_db::uow", tracing::Level::WARN);
+        if !debug_on && !warn_on {
+            return;
+        }
+        log_stats(&self.stats(), request_id);
     }
 
     pub(crate) fn total(&self) -> Duration {
