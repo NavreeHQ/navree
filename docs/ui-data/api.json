@@ -5499,6 +5499,24 @@
         "doc": "The icon box of an empty or state block (`--radius-empty-media`). Without it, `--radius`."
       },
       {
+        "name": "activity",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "An `ActivityCard` (`--radius-activity`). Without it, the card's corner."
+      },
+      {
+        "name": "activity_inset",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "The tinted and boxed blocks inside an activity card: a quote, a recording, file rows (`--radius-activity-inset`). Without it, `--radius`."
+      },
+      {
+        "name": "composer",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "A `Composer`'s frame (`--radius-composer`). Without it, the card's corner."
+      },
+      {
         "name": "is_empty",
         "generics": "",
         "args": "",
@@ -8847,6 +8865,12 @@
         "generics": "",
         "args": "button: Button",
         "doc": "Makes `button` the form's submit button, in the place of the one `submit` labels: its look, size, icon and width are yours. The form makes it submit, and a link it had is dropped."
+      },
+      {
+        "name": "composer",
+        "generics": "",
+        "args": "foot: crate::components::ComposerFoot",
+        "doc": "Draws the form in an activity composer's look, for a `Composer`'s open kind: its text boxes first, borderless and labelled for assistive technology only, then its other fields in a compact row, then `foot`, whose last part is the submit button, small and with a check unless `submit_button` gives one. A switch the foot names in `ComposerFoot::pin` is drawn in the foot as a \"Pin\" toggle button. A cancel link is not drawn."
       },
       {
         "name": "without_actions",
@@ -17097,6 +17121,18 @@
         "doc": "Filter chip colour roles, in place of any set before."
       },
       {
+        "name": "activity",
+        "generics": "",
+        "args": "activity: ActivityRoles",
+        "doc": "An activity stream's colour roles, in place of any set before."
+      },
+      {
+        "name": "composer",
+        "generics": "",
+        "args": "composer: ComposerRoles",
+        "doc": "A composer's colour roles, in place of any set before."
+      },
+      {
         "name": "tones",
         "generics": "",
         "args": "tones: Tones",
@@ -18051,9 +18087,22 @@
         "generics": "",
         "args": "",
         "doc": "A vertical line, in a row."
+      },
+      {
+        "name": "labelled",
+        "generics": "",
+        "args": "label: impl Into<String>",
+        "doc": "A line led by `label`, the line running on after it: \"Pinned\", \"Today\" between the groups of an `ActivityStream`. Add quieter words after the label with `meta`. The separator is named by its words for assistive technology. Its styles come with the activity stream's sheet."
       }
     ],
-    "methods": [],
+    "methods": [
+      {
+        "name": "meta",
+        "generics": "",
+        "args": "text: impl Into<String>",
+        "doc": "Quieter words after a labelled line's label, after a dot: a day's date, a count (\"Pinned · 1\"). A line with no label shows none."
+      }
+    ],
     "variants": [],
     "shared": []
   },
@@ -19224,6 +19273,18 @@
         "generics": "",
         "args": "px: u16",
         "doc": "The gap between a key and its value in a stacked key-value list, from 0 to 32 px (`--kv-stack-inner`). Without it: 2 px."
+      },
+      {
+        "name": "activity",
+        "generics": "",
+        "args": "activity: ActivitySizes",
+        "doc": "An activity stream's sizes, in place of any set before."
+      },
+      {
+        "name": "composer",
+        "generics": "",
+        "args": "composer: ComposerSizes",
+        "doc": "A composer's sizes, in place of any set before."
       },
       {
         "name": "is_empty",
@@ -24845,6 +24906,42 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "Input text on phones (`--text-touch-input-*`). Without it: 16 px."
+      },
+      {
+        "name": "activity",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The text of an activity card, its summary and its body (`--text-activity-*`). Without it: 14 px, line 20 px, weight 400."
+      },
+      {
+        "name": "activity_title",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "An activity card's title (`--text-activity-title-*`). Without it: 14 px, line 20 px, weight 600."
+      },
+      {
+        "name": "activity_meta",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "An activity card's facts, a call's outcome, a system row and a file row (`--text-activity-meta-*`). Without it: 13 px, line 18 px, weight 400."
+      },
+      {
+        "name": "activity_time",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "An activity card's time, pin and quote note, and a recording's time (`--text-activity-time-*`). Without it: 12 px, line 16 px, weight 400."
+      },
+      {
+        "name": "divider",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A labelled line's label (`--text-divider-*`). Without it: 12 px, line 16 px, weight 700."
+      },
+      {
+        "name": "composer_kind",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A `Composer`'s kinds (`--text-composer-kind-*`). Without it: 13 px, line 18 px, weight 600."
       },
       {
         "name": "is_empty",
