@@ -141,7 +141,8 @@ every `@navree/*` package carries the same version.
 - `Recording::new(src, duration, play_label)` (`navree-ui`) plays a recording in place: a
   `<audio preload="none">` with a play button, a track and the time, driven by the new
   `activity` module, one recording at a time. With no script the browser's `<audio controls>`
-  shows instead.
+  shows instead. The page policy refuses audio until the app allows its origin in
+  `ui.policy.allow.app.media_src` (`'self'` for its own).
 - `Composer` and `ComposerKind` (`navree-ui`): a framed card with a row of kinds to add (links,
   the current one with `aria-current`, a locked one with a lock and `aria-disabled`) and `.end`,
   over the open kind's form. `FormView::composer(ComposerFoot)` draws a form in its look: text

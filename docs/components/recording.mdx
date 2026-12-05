@@ -13,6 +13,17 @@ Recording::new("/calls/41/recording.mp3", "6:12", "Play recording")
 
 Put it in an [activity card](/docs/components/activity-stream/) with `.recording(...)`, or anywhere on its own. A page that draws one links the `activity` module and its `activity-styles` sheet, and no others.
 
+## Allowing the audio
+
+A page's [content security policy](/docs/ui/page-policy/) allows no audio until the app says where it may come from, so a recording plays only once the app allows its origin under `media_src`. For recordings served by the app itself:
+
+```toml title="config/ui.policy.toml"
+[allow.app]
+media_src = ["'self'"]   # call recordings, served by this app
+```
+
+Recordings kept on another origin, such as a storage bucket, list that origin (`https://...`) instead. Until one is allowed, the browser plays nothing and reports the refusal, with or without script.
+
 ## When to use it
 
 Use `Recording` for a short recording that belongs to an entry: a call, a voice note. It is not a media player: it has no seeking, speed or volume of its own. For a long recording that people seek through, link to the file or use the browser's `<audio controls>`.
