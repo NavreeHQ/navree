@@ -52,11 +52,12 @@ fn section(id: &'static str, title: &'static str, content: impl IntoNodes) -> El
         .children((Heading::h2(title), Stack::gap(4).children(content)))
 }
 
-fn shell() -> Shell {
+pub(crate) fn shell() -> Shell {
     Shell::new("Narmada").context("Record proof").groups([
         NavGroup::new("Sales")
             .item(NavItem::new("Overview", "/").icon(icons::LAYOUT_DASHBOARD))
-            .item(NavItem::new("Record", "/record").icon(icons::USERS)),
+            .item(NavItem::new("Record", "/record").icon(icons::USERS))
+            .item(NavItem::new("Lead record", "/record/lead").icon(icons::USER)),
         NavGroup::new("Views")
             .item(NavItem::new("Record, built-in theme", "/record/plain").icon(icons::PALETTE))
             .item(NavItem::new("Shell options", "/shell/options").icon(icons::PANEL_LEFT)),
