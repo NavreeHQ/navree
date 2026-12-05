@@ -770,11 +770,11 @@ mod tests {
     /// [`FORM_MOST`] or fail to serve.
     pub(crate) fn every_knob_theme() -> Theme {
         use crate::theme::{
-            ButtonFocusLook, CardLook, CardSizes, ChipSizes, ControlSizes, Corner, Corners,
-            Elevation, EmptyLook, EmptySizes, Face, FactLabelLook, FieldFocusLook, FieldSizes,
-            GroupLabelLook, Looks, NavCurrentLook, PageSizes, Rgb, Shadow, Shadows,
-            SidebarCountLook, SidebarSizes, Sizes, TableSizes, TextStyle, ToastActionLook,
-            ToastLook, TopbarSizes, TypeScale,
+            ActivitySizes, ButtonFocusLook, CardLook, CardSizes, ChipSizes, ComposerSizes,
+            ControlSizes, Corner, Corners, Elevation, EmptyLook, EmptySizes, Face, FactLabelLook,
+            FieldFocusLook, FieldSizes, GroupLabelLook, Looks, NavCurrentLook, PageSizes, Rgb,
+            Shadow, Shadows, SidebarCountLook, SidebarSizes, Sizes, TableSizes, TextStyle,
+            ToastActionLook, ToastLook, TopbarSizes, TypeScale,
         };
         use crate::theme::{RecordSizes, TabSizes};
 
@@ -840,7 +840,13 @@ mod tests {
             .step(style)
             .step_caption(style)
             .callout_title(style)
-            .radial(style);
+            .radial(style)
+            .activity(style)
+            .activity_title(style)
+            .activity_meta(style)
+            .activity_time(style)
+            .divider(style)
+            .composer_kind(style);
 
         let shape = Shape::new()
             .corners(
@@ -860,7 +866,10 @@ mod tests {
                     .count(Corner::Px(32))
                     .empty_media(Corner::Px(32))
                     .tab_count(Corner::Px(32))
-                    .tag(Corner::Px(32)),
+                    .tag(Corner::Px(32))
+                    .activity(Corner::Px(32))
+                    .activity_inset(Corner::Px(32))
+                    .composer(Corner::Px(32)),
             )
             .type_scale(type_scale)
             .sizes(
@@ -966,6 +975,29 @@ mod tests {
                             .line_inset(32)
                             .count_height(32)
                             .count_padding_x(16),
+                    )
+                    .activity(
+                        ActivitySizes::new()
+                            .padding(32)
+                            .compact_padding(32)
+                            .gap(32)
+                            .kind(48)
+                            .row_gap(24)
+                            .stream_gap(32)
+                            .inset_y(24)
+                            .inset_x(32)
+                            .track_height(12)
+                            .file_height(64)
+                            .divider_gap(32),
+                    )
+                    .composer(
+                        ComposerSizes::new()
+                            .kind_height(64)
+                            .kind_padding_x(32)
+                            .text_min_height(320)
+                            .padding_y(32)
+                            .padding_x(32)
+                            .foot_gap(32),
                     ),
             )
             .elevation(Elevation::Soft)

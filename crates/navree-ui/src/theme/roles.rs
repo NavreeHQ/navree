@@ -139,7 +139,7 @@ fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
 }
 
 /// How many grouped part roles live in the `-p` segment.
-const PART_ROLES: usize = 63;
+const PART_ROLES: usize = 86;
 
 /// Start index and length of each part-role group inside `Roles::parts`.
 const BUTTONS_AT: usize = 0;
@@ -153,7 +153,7 @@ const SHELL_LEN: usize = 7;
 const FEEDBACK_AT: usize = SHELL_AT + SHELL_LEN;
 const FEEDBACK_LEN: usize = 4;
 const CHIPS_AT: usize = FEEDBACK_AT + FEEDBACK_LEN;
-const CHIPS_LEN: usize = 7;
+const CHIPS_LEN: usize = 8;
 // A record page's parts and the tabs' (groups `h` and `q` of the short form).
 const RECORD_AT: usize = CHIPS_AT + CHIPS_LEN;
 const RECORD_LEN: usize = 7;
@@ -168,6 +168,11 @@ const TAB_COUNT: usize = TABS_AT + 5;
 const TAB_COUNT_FG: usize = TABS_AT + 6;
 const TAB_CURRENT_COUNT: usize = TABS_AT + 7;
 const TAB_CURRENT_COUNT_FG: usize = TABS_AT + 8;
+// The activity stream's parts and the composer's (groups `a` and `m` of the short form).
+const ACTIVITY_AT: usize = TABS_AT + TABS_LEN;
+const ACTIVITY_LEN: usize = 15;
+const COMPOSER_AT: usize = ACTIVITY_AT + ACTIVITY_LEN;
+const COMPOSER_LEN: usize = 7;
 
 /// Indices into [`PART_TABLE`] for declared contrast checks.
 const BTN_FILL: usize = BUTTONS_AT;
@@ -209,6 +214,25 @@ const CHIP_FG: usize = CHIPS_AT + 2;
 const CHIP_COUNT: usize = CHIPS_AT + 3;
 const CHIP_CURRENT: usize = CHIPS_AT + 4;
 const CHIP_CURRENT_COUNT: usize = CHIPS_AT + 6;
+const CHIP_CHECK: usize = CHIPS_AT + 7;
+
+const ACTIVITY_CARD: usize = ACTIVITY_AT;
+const ACTIVITY_ACTOR: usize = ACTIVITY_AT + 2;
+const ACTIVITY_TEXT: usize = ACTIVITY_AT + 3;
+const ACTIVITY_META: usize = ACTIVITY_AT + 4;
+const ACTIVITY_TIME: usize = ACTIVITY_AT + 5;
+const ACTIVITY_INSET: usize = ACTIVITY_AT + 6;
+const ACTIVITY_TRACK: usize = ACTIVITY_AT + 7;
+const ACTIVITY_TRACK_FILL: usize = ACTIVITY_AT + 8;
+const ACTIVITY_PLAY: usize = ACTIVITY_AT + 11;
+const ACTIVITY_PLAY_FG: usize = ACTIVITY_AT + 12;
+const DIVIDER_FG: usize = ACTIVITY_AT + 14;
+
+const COMPOSER_FILL: usize = COMPOSER_AT;
+const COMPOSER_KIND_FG: usize = COMPOSER_AT + 2;
+const COMPOSER_KIND_ICON: usize = COMPOSER_AT + 3;
+const COMPOSER_KIND_CURRENT: usize = COMPOSER_AT + 4;
+const COMPOSER_KIND_CURRENT_FG: usize = COMPOSER_AT + 5;
 
 /// One grouped part role in the `-p` segment.
 struct PartRole {
@@ -285,6 +309,7 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("chip-current", 'c', 'e', "current_fill"),
     part("chip-current-line", 'c', 'f', "current_line"),
     part("chip-current-count", 'c', 'g', "current_count"),
+    part("chip-check", 'c', 'h', "check"),
     // A record page (group 'h')
     part("avatar-ring", 'h', 'a', "avatar_ring"),
     part("success-mark", 'h', 'b', "success_mark"),
@@ -303,10 +328,34 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("tab-count-fg", 'q', 'g', "count_text"),
     part("tab-current-count", 'q', 'h', "current_count_fill"),
     part("tab-current-count-fg", 'q', 'i', "current_count_text"),
+    // Activity (group 'a')
+    part("activity-card", 'a', 'a', "card_fill"),
+    part("activity-card-line", 'a', 'b', "card_line"),
+    part("activity-actor", 'a', 'c', "actor"),
+    part("activity-text", 'a', 'd', "text"),
+    part("activity-meta", 'a', 'e', "meta"),
+    part("activity-time", 'a', 'f', "time"),
+    part("activity-inset", 'a', 'g', "inset_fill"),
+    part("activity-track", 'a', 'h', "track"),
+    part("activity-track-fill", 'a', 'i', "track_fill"),
+    part("activity-files-line", 'a', 'j', "files_line"),
+    part("activity-file-hover", 'a', 'k', "file_hover"),
+    part("activity-play", 'a', 'l', "play_fill"),
+    part("activity-play-fg", 'a', 'm', "play_text"),
+    part("divider-line", 'a', 'n', "divider_line"),
+    part("divider-fg", 'a', 'o', "divider_text"),
+    // Composer (group 'm')
+    part("composer", 'm', 'a', "fill"),
+    part("composer-line", 'm', 'b', "line"),
+    part("composer-kind-fg", 'm', 'c', "kind_text"),
+    part("composer-kind-icon", 'm', 'd', "kind_icon"),
+    part("composer-kind-current", 'm', 'e', "current_mark"),
+    part("composer-kind-current-fg", 'm', 'f', "current_text"),
+    part("composer-kind-locked-fg", 'm', 'g', "locked_text"),
 ];
 
 /// Each part-role group's slice in [`PART_TABLE`], Rust type name and [`Roles`] method.
-const PART_GROUPS: [(usize, usize, &str, &str); 8] = [
+const PART_GROUPS: [(usize, usize, &str, &str); 10] = [
     (BUTTONS_AT, BUTTONS_LEN, "ButtonRoles", "buttons"),
     (FIELDS_AT, FIELDS_LEN, "FieldRoles", "fields"),
     (TABLES_AT, TABLES_LEN, "TableRoles", "tables"),
@@ -315,6 +364,8 @@ const PART_GROUPS: [(usize, usize, &str, &str); 8] = [
     (CHIPS_AT, CHIPS_LEN, "ChipRoles", "chips"),
     (RECORD_AT, RECORD_LEN, "RecordRoles", "record"),
     (TABS_AT, TABS_LEN, "TabRoles", "tabs"),
+    (ACTIVITY_AT, ACTIVITY_LEN, "ActivityRoles", "activity"),
+    (COMPOSER_AT, COMPOSER_LEN, "ComposerRoles", "composer"),
 ];
 
 /// The colours of the inverse surface: a part of a page drawn on the theme's other palette,
@@ -810,6 +861,12 @@ impl ChipRoles {
         self.with(6, light, dark)
     }
 
+    /// The check before a selected chip's label, from [`FilterChip::check`](crate::FilterChip::check)
+    /// (`--chip-check`), checked at 3:1. Without it: the selected count's colour.
+    pub const fn check(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
     /// Whether no chip colour is set.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(Option::is_none)
@@ -964,6 +1021,191 @@ impl TabRoles {
     }
 
     /// Whether no tab colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// An activity stream's colour roles, given to [`Roles::activity`]: its
+/// [`ActivityCard`](crate::ActivityCard)s, a recording, file rows and the labelled lines. Each
+/// colour is given for light mode, then dark mode, and each text is checked against what it
+/// is drawn on.
+///
+/// ```
+/// use navree_ui::theme::{ActivityRoles, Rgb};
+///
+/// let activity = ActivityRoles::new()
+///     .card_fill(Rgb::hex(0xffffff), Rgb::hex(0x111827))
+///     .actor(Rgb::hex(0x111827), Rgb::hex(0xf9fafb));
+/// assert!(!activity.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct ActivityRoles([Option<Pair>; ACTIVITY_LEN]);
+
+impl ActivityRoles {
+    /// Every activity colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; ACTIVITY_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// A card's background (`--activity-card`). Without it: `card`, then `ink-1`.
+    pub const fn card_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// A card's border, and the line between file rows (`--activity-card-line`). Without it:
+    /// `line`.
+    pub const fn card_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Who did it and a card's title (`--activity-actor`). Without it: `fg`.
+    pub const fn actor(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// A card's text, a quote and the strong part of a fact (`--activity-text`). Without it:
+    /// `fg-1`.
+    pub const fn text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// A card's facts, its pin, a call's details, a system row and a file's size
+    /// (`--activity-meta`). Without it: `fg-2`.
+    pub const fn meta(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// The time, a quote's note, a recording's time and the quiet icons
+    /// (`--activity-time`). Without it: `fg-3`.
+    pub const fn time(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// The tinted block of a quote and a recording (`--activity-inset`). Without it: `ink-2`.
+    pub const fn inset_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// A recording's track (`--activity-track`). Without it: `line-2`.
+    pub const fn track(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
+    /// The played part of a recording's track (`--activity-track-fill`), checked at 3:1 on
+    /// the track. Without it: `accent`.
+    pub const fn track_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
+    }
+
+    /// The border around file rows (`--activity-files-line`). Without it: `line-2`.
+    pub const fn files_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(9, light, dark)
+    }
+
+    /// A file row under the pointer (`--activity-file-hover`). Without it: `ink-2`.
+    pub const fn file_hover(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(10, light, dark)
+    }
+
+    /// A recording's play button (`--activity-play`). Without it: the accent at 14%.
+    pub const fn play_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(11, light, dark)
+    }
+
+    /// A recording's play icon (`--activity-play-fg`), checked at 3:1 on its button. Without
+    /// it: `accent-text`.
+    pub const fn play_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(12, light, dark)
+    }
+
+    /// A labelled line's line (`--divider-line`). Without it: `line`.
+    pub const fn divider_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(13, light, dark)
+    }
+
+    /// A labelled line's label (`--divider-fg`), checked on the page. Without it: `fg-2`.
+    pub const fn divider_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(14, light, dark)
+    }
+
+    /// Whether no activity colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// A [`Composer`](crate::Composer)'s colour roles, given to [`Roles::composer`]. Each colour
+/// is given for light mode, then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{ComposerRoles, Rgb};
+///
+/// let composer = ComposerRoles::new()
+///     .fill(Rgb::hex(0xffffff), Rgb::hex(0x111827))
+///     .current_mark(Rgb::hex(0x0b5cad), Rgb::hex(0x93c5fd));
+/// assert!(!composer.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct ComposerRoles([Option<Pair>; COMPOSER_LEN]);
+
+impl ComposerRoles {
+    /// Every composer colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; COMPOSER_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// The frame's background (`--composer`). Without it: `card`, then `ink-1`.
+    pub const fn fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// The frame's border and the line under the kinds (`--composer-line`). Without it:
+    /// `line`.
+    pub const fn line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// A kind's label (`--composer-kind-fg`). Without it: `fg-1`.
+    pub const fn kind_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// A kind's icon (`--composer-kind-icon`), checked at 3:1. Without it: `fg-3`.
+    pub const fn kind_icon(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// The current kind's underline and icon (`--composer-kind-current`), checked at 3:1.
+    /// Without it: `accent`.
+    pub const fn current_mark(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// The current kind's label (`--composer-kind-current-fg`). Without it: `fg`.
+    pub const fn current_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// A locked kind's label and icons (`--composer-kind-locked-fg`): it can't be used, so
+    /// it is not held to a contrast. Without it: `fg-3`.
+    pub const fn locked_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// Whether no composer colour is set.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(Option::is_none)
     }
@@ -1146,6 +1388,16 @@ impl Roles {
     /// Tab colour roles, in place of any set before.
     pub const fn tabs(self, tabs: TabRoles) -> Self {
         self.put_parts(TABS_AT, tabs.0)
+    }
+
+    /// An activity stream's colour roles, in place of any set before.
+    pub const fn activity(self, activity: ActivityRoles) -> Self {
+        self.put_parts(ACTIVITY_AT, activity.0)
+    }
+
+    /// A composer's colour roles, in place of any set before.
+    pub const fn composer(self, composer: ComposerRoles) -> Self {
+        self.put_parts(COMPOSER_AT, composer.0)
     }
 
     /// Status and category tone colours and mappings, in place of any set before.
@@ -1675,6 +1927,21 @@ impl Roles {
             };
             check_declared_pair(owner, count, chip_current_bg, 4.5, side, out);
         }
+        if part(CHIP_CURRENT).is_some() || part(CHIP_CHECK).is_some() {
+            let check = match part(CHIP_CHECK) {
+                Some(c) => (c, "chip-check"),
+                None => match part(CHIP_CURRENT_COUNT) {
+                    Some(c) => (c, "chip-current-count"),
+                    None => link,
+                },
+            };
+            let owner = if part(CHIP_CHECK).is_some() {
+                "chip-check"
+            } else {
+                "chip-current"
+            };
+            check_declared_pair(owner, check, chip_current_bg, 3.0, side, out);
+        }
 
         // A record page: its facts' text on its card, and its steps' words on their strip. The
         // rest of its roles are marks beside words that say the same.
@@ -1729,6 +1996,68 @@ impl Roles {
                 "tab-current-count"
             };
             check_declared_pair(owner, text, bg, 3.0, side, out);
+        }
+
+        // The activity stream and the composer: each colour on what it is drawn on, checked
+        // when either is set, and owned by the first of the two the theme sets.
+        let named = |at: usize, default: (Rgb, &'static str)| match part(at) {
+            Some(c) => (c, PART_TABLE[at].name),
+            None => default,
+        };
+        let mut pair = |text_at: usize,
+                        text: (Rgb, &'static str),
+                        on_at: Option<usize>,
+                        on: (Rgb, &'static str),
+                        min: f64| {
+            let owner = if part(text_at).is_some() {
+                PART_TABLE[text_at].name
+            } else if let Some(at) = on_at.filter(|at| part(*at).is_some()) {
+                PART_TABLE[at].name
+            } else {
+                return;
+            };
+            let on = on_at.map_or(on, |at| named(at, on));
+            check_declared_pair(owner, named(text_at, text), on, min, side, out);
+        };
+        let fg1 = (palette.get(Token::Fg1), "fg-1");
+        let accent = (accent, "accent");
+        let accent_text = (palette.get(Token::AccentText), "accent-text");
+        let line2 = (palette.get(Token::Line2), "line-2");
+        let activity_inset = named(ACTIVITY_INSET, ink2);
+        for (text_at, text) in [
+            (ACTIVITY_ACTOR, fg),
+            (ACTIVITY_TEXT, fg1),
+            (ACTIVITY_META, fg2),
+            (ACTIVITY_TIME, fg3),
+        ] {
+            pair(text_at, text, Some(ACTIVITY_CARD), card, 4.5);
+        }
+        for (text_at, text) in [(ACTIVITY_TEXT, fg1), (ACTIVITY_TIME, fg3)] {
+            pair(text_at, text, Some(ACTIVITY_INSET), ink2, 4.5);
+        }
+        pair(
+            ACTIVITY_TRACK_FILL,
+            accent,
+            Some(ACTIVITY_TRACK),
+            line2,
+            3.0,
+        );
+        // The play button is a tint of the accent on the tinted block unless its fill is set.
+        pair(
+            ACTIVITY_PLAY_FG,
+            accent_text,
+            Some(ACTIVITY_PLAY),
+            activity_inset,
+            3.0,
+        );
+        pair(DIVIDER_FG, fg2, None, page, 4.5);
+        for (text_at, text, min) in [
+            (COMPOSER_KIND_FG, fg1, 4.5),
+            (COMPOSER_KIND_CURRENT_FG, fg, 4.5),
+            (COMPOSER_KIND_ICON, fg3, 3.0),
+            (COMPOSER_KIND_CURRENT, accent, 3.0),
+        ] {
+            pair(text_at, text, Some(COMPOSER_FILL), card, min);
         }
     }
 
@@ -2336,7 +2665,36 @@ pub(crate) mod tests {
                     .count(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
                     .current_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
                     .current_line(Rgb::hex(0xaeb6b2), Rgb::hex(0x3a4741))
-                    .current_count(light_accent, dark_accent),
+                    .current_count(light_accent, dark_accent)
+                    .check(light_accent, dark_accent),
+            )
+            .activity(
+                ActivityRoles::new()
+                    .card_fill(Rgb::hex(0xffffff), Rgb::hex(0x0f1411))
+                    .card_line(light_line, dark_line)
+                    .actor(light_fg, dark_fg)
+                    .text(Rgb::hex(0x1c2420), Rgb::hex(0xcfd8d3))
+                    .meta(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+                    .time(Rgb::hex(0x55615b), Rgb::hex(0x8a968f))
+                    .inset_fill(Rgb::hex(0xeff1f0), Rgb::hex(0x111714))
+                    .track(light_line, dark_line)
+                    .track_fill(light_accent, dark_accent)
+                    .files_line(light_line, dark_line)
+                    .file_hover(Rgb::hex(0xeff1f0), Rgb::hex(0x111714))
+                    .play_fill(Rgb::hex(0xdbeafe), Rgb::hex(0x172554))
+                    .play_text(light_accent, dark_accent)
+                    .divider_line(light_line, dark_line)
+                    .divider_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae)),
+            )
+            .composer(
+                ComposerRoles::new()
+                    .fill(Rgb::hex(0xffffff), Rgb::hex(0x0f1411))
+                    .line(light_line, dark_line)
+                    .kind_text(Rgb::hex(0x1c2420), Rgb::hex(0xcfd8d3))
+                    .kind_icon(Rgb::hex(0x55615b), Rgb::hex(0x8a968f))
+                    .current_mark(light_accent, dark_accent)
+                    .current_text(light_fg, dark_fg)
+                    .locked_text(Rgb::hex(0x8a968f), Rgb::hex(0x55615b)),
             )
             .record(
                 RecordRoles::new()

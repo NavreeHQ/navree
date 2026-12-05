@@ -64,6 +64,9 @@ pub use tones::{Hue, ToneColours, Tones};
 // A record page's parts and the tabs: their colours and sizes.
 pub use roles::{RecordRoles, TabRoles};
 pub use shape::{RecordSizes, TabSizes};
+// The activity stream's colours and sizes.
+pub use roles::{ActivityRoles, ComposerRoles};
+pub use shape::{ActivitySizes, ComposerSizes};
 
 pub(crate) use appearance::{read_setting, respond_setting};
 pub(crate) use css::respond as respond_sheet;
