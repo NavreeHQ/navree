@@ -386,6 +386,16 @@ impl Uses {
     /// [`Checks`](crate::Checks), [`ItemList`](crate::ItemList) and [`TagChips`](crate::TagChips)),
     /// linked on a page that draws one.
     pub const SIDE_PARTS: Self = Self(1 << 55);
+    /// The activity cards' stylesheet: no script, only the styles of an
+    /// [`ActivityStream`](crate::ActivityStream), its [`ActivityCard`](crate::ActivityCard)s
+    /// and [`SystemRow`](crate::SystemRow)s, [`FileRows`](crate::FileRows) and a
+    /// [labelled line](crate::Separator::labelled), linked on a page that draws one.
+    pub const ACTIVITY_CARDS: Self = Self(1 << 60);
+    /// The activity module and its stylesheet, linked on a page that draws a
+    /// [`Recording`](crate::Recording) or a [`Composer`](crate::Composer): it plays a recording
+    /// in place, and in a composer's form it puts an `@` at the caret and submits on
+    /// Ctrl+Enter.
+    pub const ACTIVITY: Self = Self(1 << 61);
 
     /// Both sets together.
     #[must_use]

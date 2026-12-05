@@ -143,6 +143,8 @@ const FILES = [
   ["parts", "js", "text/javascript; charset=utf-8", await js("parts.js")],
   ["genui", "js", "text/javascript; charset=utf-8", await js("genui.js")],
   ["extensions", "js", "text/javascript; charset=utf-8", await js("extensions.js")],
+  // The activity stream's module: a recording's player, and a composer's mention and Ctrl+Enter.
+  ["activity", "js", "text/javascript; charset=utf-8", await js("activity.js")],
   ["phone", "js", "text/javascript; charset=utf-8", await js("phone.js", { PHONE_DATA_FILE }), "phone"],
   // The numbering plans the phone module formats with, written by
   // crates/navree-phone/tools/metadata.mjs.
@@ -191,6 +193,10 @@ const FILES = [
   ["record-parts", "css", "text/css; charset=utf-8", await extraCss(["record-parts.css"])],
   // A record page's side parts: a callout, a radial, checks, an item list and tag chips. No script.
   ["side-parts", "css", "text/css; charset=utf-8", await extraCss(["side-parts.css"])],
+  // The activity stream: cards, system rows, file rows and labelled lines. No script.
+  ["activity-cards", "css", "text/css; charset=utf-8", await extraCss(["activity-cards.css"])],
+  // A recording's player and a composer, with the activity module.
+  ["activity-styles", "css", "text/css; charset=utf-8", await extraCss(["recording.css", "composer.css"])],
   // The blocks of a public site: header, hero, sections, pricing, questions, frames, footer. No script.
   ["marketing", "css", "text/css; charset=utf-8", await extraCss(["marketing.css"])],
 ];

@@ -1389,6 +1389,9 @@ pub struct FormView<T> {
     today: Option<navree_datetime::Date>,
     /// What goes before every id the form writes, from [`id_prefix`](Self::id_prefix).
     id_scope: Option<String>,
+    /// The foot that draws the form in an activity composer's look, from
+    /// [`composer`](Self::composer).
+    composer: Option<crate::components::ComposerFoot>,
     #[cfg(feature = "phone")]
     phone_region: Option<navree_phone::Region>,
     #[cfg(feature = "phone")]
@@ -1428,6 +1431,7 @@ impl<T: Form> FormView<T> {
             slider_labels: crate::flow::SliderLabels::default(),
             today: None,
             id_scope: None,
+            composer: None,
             #[cfg(feature = "phone")]
             phone_region: None,
             #[cfg(feature = "phone")]
@@ -1542,6 +1546,74 @@ impl<T: Form> FormView<T> {
     pub fn submit_button(mut self, button: Button) -> Self {
         self.actions = Actions::Own(Box::new(button));
         self
+    }
+
+    /// Draws the form in an activity composer's look, for a [`Composer`](crate::Composer)'s
+    /// open kind: its text boxes first, borderless and labelled for assistive technology only,
+    /// then its other fields in a compact row, then `foot`, whose last part is the submit
+    /// button, small and with a check unless [`submit_button`](Self::submit_button) gives one.
+    /// A switch the foot names in [`ComposerFoot::pin`](crate::ComposerFoot::pin) is drawn in
+    /// the foot as a "Pin" toggle button. A cancel link is not drawn.
+    ///
+    /// ```
+    /// # // In navree-ui's own examples the derive names the crate `crate`: these are its paths.
+    /// # use navree_ui::{InputKind, form};
+    /// use navree_ui::form::FormView;
+    /// use navree_ui::{ComposerFoot, Form, Validate, render};
+    /// use serde::Deserialize;
+    ///
+    /// #[derive(Deserialize, Validate, Form)]
+    /// struct NewNote {
+    ///     #[form(widget = textarea)]
+    ///     #[validate(length(min = 1))]
+    ///     note: String,
+    ///     #[form(widget = switch)]
+    ///     #[validate(skip)]
+    ///     pinned: bool,
+    /// }
+    ///
+    /// # fn main() {
+    /// let form = FormView::<NewNote>::new()
+    ///     .post("/leads/7/notes")
+    ///     .submit("Save note")
+    ///     .composer(ComposerFoot::new().pin("pinned", "Pin").hint(vec!["Ctrl", "Enter"], "to save"));
+    /// let html = render(&form.into());
+    /// assert!(html.contains(r#"<div data-slot="composer-text">"#));
+    /// assert!(html.contains(r#"<label data-slot="toggle" data-composer-pin data-size="xs">"#));
+    /// assert!(html.contains("Save note</button></div></form>"));
+    /// # }
+    /// ```
+    pub fn composer(mut self, foot: crate::components::ComposerFoot) -> Self {
+        self.composer = Some(foot);
+        self
+    }
+
+    /// A composer's fields: its text boxes, then the rest in a row, without the field its
+    /// foot draws as the pin toggle, after the errors no field can show.
+    fn composer_fields(&self, foot: &crate::components::ComposerFoot) -> Node {
+        let mut hidden = Vec::new();
+        let mut text = Vec::new();
+        let mut row = Vec::new();
+        for field in self.shape.fields {
+            if foot.pin_field() == Some(field.name) {
+                continue;
+            }
+            let Some(boxed) = self.field(field) else {
+                continue;
+            };
+            match field.widget {
+                Widget::Input(InputKind::Hidden) => hidden.push(boxed),
+                Widget::Textarea { .. } => text.push(boxed),
+                _ => row.push(boxed),
+            }
+        }
+        let whole: Vec<Alert> = self
+            .errors
+            .iter()
+            .filter(|(name, _)| !self.shape.fields.iter().any(|field| field.name == *name))
+            .map(|(_, messages)| Alert::new(AlertTone::Danger).title(messages.join(" ")))
+            .collect();
+        Node::list((whole, hidden, crate::components::composer_fields(text, row)))
     }
 
     /// Draws the form with no buttons: no submit button and no cancel link. A button elsewhere,
@@ -2735,8 +2807,16 @@ impl<T: Form> FormView<T> {
             .map(csrf_field)
     }
 
-    fn into_node(self) -> Node {
-        let fields = self.fields_node();
+    fn into_node(mut self) -> Node {
+        let composer = self.composer.take();
+        let fields = match &composer {
+            Some(foot) => self.composer_fields(foot),
+            None => self.fields_node(),
+        };
+        let pin_on = composer
+            .as_ref()
+            .and_then(crate::components::ComposerFoot::pin_field)
+            .is_some_and(|name| is_on(self.value_of(name)));
         let token = self.token_field();
         let id = self.scope();
         let inline = self.inline;
@@ -2764,18 +2844,44 @@ impl<T: Form> FormView<T> {
             .attr_opt("enctype", files.then_some("multipart/form-data"))
             .flag("data-ui-form", true)
             .flag("data-inline", inline)
+            .flag("data-composer", composer.is_some())
             .uses(if inline {
                 Uses::CORE.with(Uses::LOOKS)
             } else {
                 Uses::CORE
             })
+            .uses(if composer.is_some() {
+                Uses::ACTIVITY
+            } else {
+                Uses::NONE
+            })
             .children((
                 token,
                 hidden,
                 fields,
-                actions_of(self.actions, self.submit, self.cancel),
+                match composer {
+                    Some(foot) => {
+                        Some(foot.draw(pin_on, composer_submit(self.actions, self.submit)))
+                    }
+                    None => actions_of(self.actions, self.submit, self.cancel),
+                },
             ))
             .into()
+    }
+}
+
+/// A composer's submit button: small with a check, unless the app gave one of its own.
+fn composer_submit(actions: Actions, submit: Node) -> Option<Button> {
+    match actions {
+        Actions::Without => None,
+        Actions::Drawn(variant) => Some(
+            Button::new(submit)
+                .variant(variant)
+                .size(Size::Sm)
+                .icon(crate::icons::CHECK)
+                .submit(),
+        ),
+        Actions::Own(button) => Some(button.into_submit()),
     }
 }
 

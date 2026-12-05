@@ -96,6 +96,8 @@ fn modules() -> impl Iterator<Item = (Uses, &'static str)> {
         (Uses::COUNT_UP, COUNT_UP_URL),
         (Uses::EXTENSIONS, EXTENSIONS_URL),
         (Uses::ISLAND, ISLANDS_URL),
+        // The activity stream's module.
+        (Uses::ACTIVITY, ACTIVITY_URL),
         #[cfg(feature = "phone")]
         (Uses::PHONE, PHONE_URL),
     ]
@@ -136,6 +138,9 @@ fn sheet_modules() -> impl Iterator<Item = (Uses, &'static str)> {
         (Uses::FILTER_CHIPS, FILTER_CHIPS_URL),
         (Uses::RECORD_PARTS, RECORD_PARTS_URL),
         (Uses::SIDE_PARTS, SIDE_PARTS_URL),
+        // The activity stream's sheets.
+        (Uses::ACTIVITY_CARDS, ACTIVITY_CARDS_URL),
+        (Uses::ACTIVITY, ACTIVITY_STYLES_URL),
         (Uses::SHELL_PARTS, SHELL_PARTS_URL),
         (Uses::THEME_BUILDER, THEME_BUILDER_URL),
         (Uses::MARKDOWN, MARKDOWN_URL),

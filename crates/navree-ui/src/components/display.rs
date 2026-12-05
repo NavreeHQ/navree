@@ -1986,6 +1986,8 @@ fn fnv(element: &Element) -> u32 {
 #[must_use]
 pub struct Separator {
     el: Element,
+    /// A labelled line's label and the words after it, from [`labelled`](Self::labelled).
+    label: Option<(String, Option<String>)>,
 }
 
 impl Separator {
@@ -1993,6 +1995,7 @@ impl Separator {
     pub fn horizontal() -> Self {
         Self {
             el: el("hr").slot("separator"),
+            label: None,
         }
     }
 
@@ -2003,11 +2006,65 @@ impl Separator {
                 .slot("separator")
                 .attr("role", "separator")
                 .attr("aria-orientation", "vertical"),
+            label: None,
         }
     }
 
+    /// A line led by `label`, the line running on after it: "Pinned", "Today" between the
+    /// groups of an [`ActivityStream`](crate::ActivityStream). Add quieter words after the
+    /// label with [`meta`](Self::meta). The separator is named by its words for assistive
+    /// technology. Its styles come with the activity stream's sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Separator, render};
+    ///
+    /// let html = render(&Separator::labelled("Today").meta("23 Nov 2026").into());
+    /// assert_eq!(
+    ///     html,
+    ///     concat!(
+    ///         r#"<div data-slot="separator" data-variant="label" role="separator" aria-label="Today, 23 Nov 2026">"#,
+    ///         r#"<span data-slot="separator-label">Today <span data-slot="separator-meta">· 23 Nov 2026</span></span></div>"#,
+    ///     )
+    /// );
+    /// ```
+    pub fn labelled(label: impl Into<String>) -> Self {
+        Self {
+            el: el("div")
+                .slot("separator")
+                .attr("data-variant", "label")
+                .attr("role", "separator")
+                .uses(Uses::ACTIVITY_CARDS),
+            label: Some((label.into(), None)),
+        }
+    }
+
+    /// Quieter words after a labelled line's label, after a dot: a day's date, a count
+    /// ("Pinned · 1"). A line with no label shows none.
+    pub fn meta(mut self, text: impl Into<String>) -> Self {
+        if let Some((_, meta)) = &mut self.label {
+            *meta = Some(text.into());
+        }
+        self
+    }
+
     fn into_node(self) -> Node {
-        self.el.into()
+        let Some((label, meta)) = self.label else {
+            return self.el.into();
+        };
+        let name = match &meta {
+            Some(meta) => format!("{label}, {meta}"),
+            None => label.clone(),
+        };
+        let meta = meta.map(|meta| {
+            Node::list((
+                " ",
+                el("span").slot("separator-meta").child(format!("· {meta}")),
+            ))
+        });
+        self.el
+            .attr("aria-label", name)
+            .child(el("span").slot("separator-label").children((label, meta)))
+            .into()
     }
 }
 

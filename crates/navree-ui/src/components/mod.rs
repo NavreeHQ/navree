@@ -51,6 +51,11 @@ mod record_bar;
 mod select_menu;
 mod steps;
 mod tag_chips;
+// The activity stream's parts: cards, system rows, file rows, a recording and the composer.
+mod activity_card;
+mod composer;
+mod file_rows;
+mod recording;
 
 pub use actions::{Button, ButtonGroup, ButtonKind, ButtonVariant, Toggle, ToggleButton};
 pub use activity::{ActivityFeed, ActivityItem, ActivityRows, FeedHeight};
@@ -117,6 +122,12 @@ pub use record_bar::{Presence, RecordPager};
 pub use select_menu::SelectMenu;
 pub use steps::Steps;
 pub use tag_chips::TagChips;
+// The activity stream's parts.
+pub use activity_card::{ActivityCard, ActivityStream, SystemRow};
+pub(crate) use composer::composer_fields;
+pub use composer::{Composer, ComposerFoot, ComposerKind};
+pub use file_rows::FileRows;
+pub use recording::Recording;
 
 use crate::icons::Icon;
 use crate::node::{Node, el};
