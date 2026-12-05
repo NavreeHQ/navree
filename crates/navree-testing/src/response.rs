@@ -7,6 +7,8 @@ use http::{HeaderMap, StatusCode};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use crate::html::{self, Form, Link};
+
 /// Bodies longer than this are cut in assertion messages.
 const MAX_SHOWN_BODY: usize = 8 * 1024;
 
@@ -121,6 +123,75 @@ impl TestResponse {
     /// The body as text (invalid UTF-8 replaced).
     pub fn text(&self) -> String {
         String::from_utf8_lossy(&self.body).into_owned()
+    }
+
+    /// Every `<a href>` link in an HTML response body, in document order.
+    ///
+    /// Comments and `<script>`/`<style>` bodies are skipped, nested tags inside
+    /// `<a>` are dropped, whitespace in the link text is collapsed and HTML
+    /// character references are decoded. The scanner is written for well-formed
+    /// HTML, which is what Navree writes; it does not implement full browser
+    /// error recovery for malformed markup.
+    ///
+    /// ```
+    /// use bytes::Bytes;
+    /// use http::{HeaderMap, StatusCode};
+    /// use navree_testing::{Link, TestResponse};
+    ///
+    /// let response = TestResponse::from_parts(
+    ///     StatusCode::OK,
+    ///     HeaderMap::new(),
+    ///     Bytes::from_static(br#"<a href="/deals"><span>All</span>  deals</a>"#),
+    /// );
+    /// assert_eq!(
+    ///     response.links(),
+    ///     vec![Link {
+    ///         href: "/deals".into(),
+    ///         text: "All deals".into(),
+    ///     }]
+    /// );
+    /// ```
+    pub fn links(&self) -> Vec<Link> {
+        html::extract_links(&self.text())
+    }
+
+    /// Every `<form>` in an HTML response body, in document order.
+    ///
+    /// `method` is upper-cased (`GET` when absent) and `action` is kept as
+    /// written (empty when absent). `fields` lists `(name, value)` pairs in
+    /// document order for every named `input` (excluding unchecked checkboxes
+    /// and radios; checked ones without a `value` attribute default to `"on"`),
+    /// `select` (its selected option, else the first), `textarea`, and named
+    /// `button[type=submit]`.
+    ///
+    /// Comments and `<script>`/`<style>` bodies are skipped, and HTML
+    /// character references are decoded. The scanner is written for well-formed
+    /// HTML, which is what Navree writes; it does not implement full browser
+    /// error recovery for malformed markup.
+    ///
+    /// ```
+    /// use bytes::Bytes;
+    /// use http::{HeaderMap, StatusCode};
+    /// use navree_testing::{Form, TestResponse};
+    ///
+    /// let response = TestResponse::from_parts(
+    ///     StatusCode::OK,
+    ///     HeaderMap::new(),
+    ///     Bytes::from_static(
+    ///         br#"<form method="post" action="/deals"><input name="title" value="Agra"></form>"#,
+    ///     ),
+    /// );
+    /// assert_eq!(
+    ///     response.forms(),
+    ///     vec![Form {
+    ///         method: "POST".into(),
+    ///         action: "/deals".into(),
+    ///         fields: vec![("title".into(), "Agra".into())],
+    ///     }]
+    /// );
+    /// ```
+    pub fn forms(&self) -> Vec<Form> {
+        html::extract_forms(&self.text())
     }
 
     /// The body deserialized as JSON into `T`.
