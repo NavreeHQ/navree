@@ -252,9 +252,12 @@ impl ComposerFoot {
                     .child(parts),
             )
         });
+        // The space between the tools and the hint and submit button, which keeps the button at
+        // the end whether the hint shows or not (it hides on a phone and with no script).
+        let space = el("span").slot("composer-foot-space");
         el("div")
             .slot("composer-foot")
-            .children((attach, mention, pin, hint, submit))
+            .children((attach, mention, pin, space, hint, submit))
     }
 }
 

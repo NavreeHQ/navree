@@ -114,7 +114,11 @@ fn a_form_in_the_composers_look_draws_its_text_row_and_foot() {
         foot.contains(r#"<label data-slot="toggle" data-composer-pin="" data-size="xs"><input type="checkbox" name="pinned" checked><svg"#),
         "{foot}"
     );
-    assert!(foot.contains("</svg>Pin</label>"), "{foot}");
+    // A space keeps the hint and the submit button at the end, the hint shown or not.
+    assert!(
+        foot.contains(r#"</svg>Pin</label><span data-slot="composer-foot-space"></span><span data-script-only>"#),
+        "{foot}"
+    );
     assert!(
         foot.contains(concat!(
             r#"<span data-script-only><span data-slot="composer-hint" data-hint="keyboard">"#,
@@ -157,7 +161,9 @@ fn a_composer_foot_takes_the_apps_own_button_or_none_and_draws_no_cancel_link() 
             .into(),
     );
     assert!(
-        none.ends_with(r#"<div data-slot="composer-foot"></div></form>"#),
+        none.ends_with(
+            r#"<div data-slot="composer-foot"><span data-slot="composer-foot-space"></span></div></form>"#
+        ),
         "{none}"
     );
     // An unset pin field draws the toggle off.

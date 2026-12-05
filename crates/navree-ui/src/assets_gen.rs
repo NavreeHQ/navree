@@ -173,7 +173,7 @@ pub const FILTER_CHIPS_URL: &str = "/_navree/ui/filter-chips-9f34e8b6280f.css";
 pub const ACTIVITY_CARDS_URL: &str = "/_navree/ui/activity-cards-c0c83abd31ef.css";
 
 /// The URL of `activity-styles.css`.
-pub const ACTIVITY_STYLES_URL: &str = "/_navree/ui/activity-styles-f89d4b9fff4e.css";
+pub const ACTIVITY_STYLES_URL: &str = "/_navree/ui/activity-styles-ffa4b6eed722.css";
 
 /// The URL of `record-parts.css`.
 pub const RECORD_PARTS_URL: &str = "/_navree/ui/record-parts-5e27db3ee86a.css";
@@ -753,7 +753,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "activity-styles",
         ext: "css",
-        hash: "f89d4b9fff4e",
+        hash: "ffa4b6eed722",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/activity-styles.css"),
         gzip: Some(include_bytes!("../dist/activity-styles.css.gz")),

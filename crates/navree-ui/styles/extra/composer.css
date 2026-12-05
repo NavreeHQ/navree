@@ -32,10 +32,10 @@
   & > [data-slot=field]{flex:1 1 10rem}
 }
 [data-slot=composer-foot]{display:flex;flex-wrap:wrap;align-items:center;gap:var(--composer-foot-gap,8px);padding:6px 8px 8px var(--composer-pad-x,12px);
-  &:not(:has([data-slot=composer-hint])) > [data-slot=button]:last-child{margin-inline-start:auto}
   & [data-composer-pin]{border-color:transparent;color:var(--composer-kind-fg,var(--fg-1));& [data-slot=icon]{width:14px;height:14px}}
 }
-[data-slot=composer-hint]{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;color:var(--activity-meta,var(--fg-2));font-size:12px;font-weight:500;line-height:16px;
+[data-slot=composer-foot-space]{flex:1 1 0;min-width:0}
+[data-slot=composer-hint]{display:inline-flex;align-items:center;gap:4px;color:var(--activity-meta,var(--fg-2));font-size:12px;font-weight:500;line-height:16px;
   & [data-slot=kbd]{min-width:16px;height:16px;padding:0 4px;font-size:11px;line-height:14px}
 }
 [data-slot=composer-hint-sep]{font-size:11px;line-height:14px}
