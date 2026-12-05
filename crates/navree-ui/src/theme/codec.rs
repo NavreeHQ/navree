@@ -776,6 +776,7 @@ mod tests {
             SidebarCountLook, SidebarSizes, Sizes, TableSizes, TextStyle, ToastActionLook,
             ToastLook, TopbarSizes, TypeScale,
         };
+        use crate::theme::{RecordSizes, TabSizes};
 
         let style = TextStyle::px(72)
             .line(2.0)
@@ -831,7 +832,15 @@ mod tests {
             .toast_action(style)
             .detail_key(style)
             .detail_value(style)
-            .touch_input(style);
+            .touch_input(style)
+            .tab(style)
+            .tab_current(style)
+            .tab_count(style)
+            .record_meta(style)
+            .step(style)
+            .step_caption(style)
+            .callout_title(style)
+            .radial(style);
 
         let shape = Shape::new()
             .corners(
@@ -849,7 +858,9 @@ mod tests {
                     .toast(Corner::Px(32))
                     .chip(Corner::Px(32))
                     .count(Corner::Px(32))
-                    .empty_media(Corner::Px(32)),
+                    .empty_media(Corner::Px(32))
+                    .tab_count(Corner::Px(32))
+                    .tag(Corner::Px(32)),
             )
             .type_scale(type_scale)
             .sizes(
@@ -931,7 +942,31 @@ mod tests {
                             .gap(16),
                     )
                     .stack_gap(32)
-                    .stack_inner_gap(8),
+                    .stack_inner_gap(8)
+                    .record(
+                        RecordSizes::new()
+                            .gap(32)
+                            .fact_gap_x(48)
+                            .fact_gap_y(32)
+                            .fact_height(48)
+                            .step_mark(48)
+                            .select_menu_width(480)
+                            .pip(32)
+                            .callout_icon(64)
+                            .item_min_height(96)
+                            .check_height(64)
+                            .tag_height(48),
+                    )
+                    .tabs(
+                        TabSizes::new()
+                            .height(64)
+                            .padding_x(32)
+                            .gap(24)
+                            .list_gap(32)
+                            .line_inset(32)
+                            .count_height(32)
+                            .count_padding_x(16),
+                    ),
             )
             .elevation(Elevation::Soft)
             .shadows({
@@ -1005,6 +1040,10 @@ mod tests {
         assert!(rust.contains("ShellRoles::new()"), "{rust}");
         assert!(rust.contains("FeedbackRoles::new()"), "{rust}");
         assert!(rust.contains("ChipRoles::new()"), "{rust}");
+        assert!(rust.contains("RecordRoles::new()"), "{rust}");
+        assert!(rust.contains("TabRoles::new()"), "{rust}");
+        assert!(rust.contains(".record(RecordSizes::new()"), "{rust}");
+        assert!(rust.contains(".tabs(TabSizes::new()"), "{rust}");
         assert!(rust.contains("Tones::new()"), "{rust}");
     }
 }

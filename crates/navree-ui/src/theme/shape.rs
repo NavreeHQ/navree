@@ -59,7 +59,7 @@ impl Corner {
 }
 
 /// How many kinds of part take a corner of their own.
-const PARTS: usize = 14;
+const PARTS: usize = 16;
 
 /// The corners of each kind of part. A part you don't set keeps the theme's
 /// [`Radius`](super::Radius): its control corner for controls and rows, its surface corner
@@ -162,6 +162,17 @@ impl Corners {
     /// The icon box of an empty or state block (`--radius-empty-media`). Without it, `--radius`.
     pub const fn empty_media(self, corner: Corner) -> Self {
         self.with(13, corner)
+    }
+
+    /// The count on a tab (`--radius-tab-count`). Without it, the badges' corner.
+    pub const fn tab_count(self, corner: Corner) -> Self {
+        self.with(14, corner)
+    }
+
+    /// A record's tag chips ([`TagChips`](crate::TagChips), `--radius-tag`). Without it, the
+    /// badges' corner.
+    pub const fn tag(self, corner: Corner) -> Self {
+        self.with(15, corner)
     }
 
     /// The longest short-form segment this group can write.
@@ -318,11 +329,15 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 49;
+const STEPS: usize = 57;
 
 /// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
 /// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
 const FIRST_STEPS: usize = 24;
+
+/// Where the type scale's third group of the short form, `v`, starts: the second's keys `a` to
+/// `y` are taken. Its keys start at `a` again.
+const SECOND_STEPS: usize = 49;
 
 /// How many characters one text step's entry takes in the short form (key + 5 fields).
 const STEP_FORM: usize = 1
@@ -633,9 +648,56 @@ impl TypeScale {
         self.with(48, style)
     }
 
-    /// The longest short-form segments the type scale can write (`-t` and `-u`).
-    pub(crate) const FORM_MOST: usize =
-        (2 + FIRST_STEPS * STEP_FORM) + (2 + (STEPS - FIRST_STEPS) * STEP_FORM);
+    /// A tab's label (`--text-tab-*`). Without it: 14 px, line 1, weight 500.
+    pub const fn tab(self, style: TextStyle) -> Self {
+        self.with(49, style)
+    }
+
+    /// The open tab's label (`--text-tab-current-*`): only its weight is read, the rest being a
+    /// tab's. Without it: a tab's weight.
+    pub const fn tab_current(self, style: TextStyle) -> Self {
+        self.with(50, style)
+    }
+
+    /// The count on a tab (`--text-tab-count-*`). Without it: 12 px, weight 500.
+    pub const fn tab_count(self, style: TextStyle) -> Self {
+        self.with(51, style)
+    }
+
+    /// A record header's facts (`--text-record-meta-*`). Without it: 12 px, and the rest as the
+    /// header's text.
+    pub const fn record_meta(self, style: TextStyle) -> Self {
+        self.with(52, style)
+    }
+
+    /// The name of a step of [`Steps`](crate::Steps), and the number in its mark
+    /// (`--text-step-*`). Without it: 12 px, line 1.33, weight 600.
+    pub const fn step(self, style: TextStyle) -> Self {
+        self.with(53, style)
+    }
+
+    /// The caption under a step's name, such as its date (`--text-step-caption-*`). Without
+    /// it: 11 px, line 1.27.
+    pub const fn step_caption(self, style: TextStyle) -> Self {
+        self.with(54, style)
+    }
+
+    /// The title of a [`Callout`](crate::Callout) (`--text-callout-title-*`). Without it: 14 px,
+    /// line 1.43, weight 700.
+    pub const fn callout_title(self, style: TextStyle) -> Self {
+        self.with(55, style)
+    }
+
+    /// The figure inside a [`Radial`](crate::Radial) (`--text-radial-*`). Without it: 12 px,
+    /// line 1.33, weight 700.
+    pub const fn radial(self, style: TextStyle) -> Self {
+        self.with(56, style)
+    }
+
+    /// The longest short-form segments the type scale can write (`-t`, `-u` and `-v`).
+    pub(crate) const FORM_MOST: usize = (2 + FIRST_STEPS * STEP_FORM)
+        + (2 + (SECOND_STEPS - FIRST_STEPS) * STEP_FORM)
+        + (2 + (STEPS - SECOND_STEPS) * STEP_FORM);
 
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
@@ -697,6 +759,15 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-detail-key", 'w', "detail_key"),
     ("text-detail-value", 'x', "detail_value"),
     ("text-touch-input", 'y', "touch_input"),
+    // The steps from here on are in the third group, `v`, whose keys start again at `a`.
+    ("text-tab", 'a', "tab"),
+    ("text-tab-current", 'b', "tab_current"),
+    ("text-tab-count", 'c', "tab_count"),
+    ("text-record-meta", 'd', "record_meta"),
+    ("text-step", 'e', "step"),
+    ("text-step-caption", 'f', "step_caption"),
+    ("text-callout-title", 'g', "callout_title"),
+    ("text-radial", 'h', "radial"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
@@ -1229,6 +1300,172 @@ const MORE: usize = 20;
 /// How many sizes it can set in the third sizes group (`-b`).
 const EXTRA: usize = 22;
 
+/// How many sizes it can set in the group of a record page's parts and the tabs (`-d`).
+const RECORD: usize = 18;
+
+/// A record page's sizes, in px: its header's facts, its steps, its select menu, its pips, and
+/// the parts of its side column. Each is read where the part is drawn, behind the toolkit's own
+/// value, so a size you leave out keeps it.
+///
+/// ```
+/// use navree_ui::theme::RecordSizes;
+///
+/// let record = RecordSizes::new().fact_gap_x(16).step_mark(24).tag_height(22);
+/// assert_ne!(record, RecordSizes::new());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct RecordSizes([Option<i32>; 11]);
+
+impl RecordSizes {
+    /// Every size the toolkit's.
+    pub const fn new() -> Self {
+        Self([None; 11])
+    }
+
+    /// The space between a record header's title and its facts, from 0 to 32 px
+    /// (`--record-gap`). Without it: 6 px.
+    pub const fn gap(mut self, px: u16) -> Self {
+        self.0[0] = Some(px as i32);
+        self
+    }
+
+    /// The space between a record header's facts on one line, from 0 to 48 px
+    /// (`--record-meta-gap-x`). Without it: 14 px.
+    pub const fn fact_gap_x(mut self, px: u16) -> Self {
+        self.0[1] = Some(px as i32);
+        self
+    }
+
+    /// The space between the lines of a record header's facts, from 0 to 32 px
+    /// (`--record-meta-gap-y`). Without it: 4 px.
+    pub const fn fact_gap_y(mut self, px: u16) -> Self {
+        self.0[2] = Some(px as i32);
+        self
+    }
+
+    /// The least height of a record header's fact, from 12 to 48 px (`--record-fact-h`).
+    /// Without it: its text's.
+    pub const fn fact_height(mut self, px: u16) -> Self {
+        self.0[3] = Some(px as i32);
+        self
+    }
+
+    /// The mark of a step of [`Steps`](crate::Steps), from 12 to 48 px (`--step-mark`). Without
+    /// it: 24 px.
+    pub const fn step_mark(mut self, px: u16) -> Self {
+        self.0[4] = Some(px as i32);
+        self
+    }
+
+    /// The width of a [`SelectMenu`](crate::SelectMenu)'s box, from 64 to 480 px
+    /// (`--select-menu-w`). Without it: 144 px.
+    pub const fn select_menu_width(mut self, px: u16) -> Self {
+        self.0[5] = Some(px as i32);
+        self
+    }
+
+    /// A pip of [`Pips`](crate::Pips), from 8 to 32 px (`--pip`). Without it: 14 px.
+    pub const fn pip(mut self, px: u16) -> Self {
+        self.0[6] = Some(px as i32);
+        self
+    }
+
+    /// The circle of a [`Callout`](crate::Callout)'s icon, from 16 to 64 px (`--callout-icon`).
+    /// Without it: 32 px.
+    pub const fn callout_icon(mut self, px: u16) -> Self {
+        self.0[7] = Some(px as i32);
+        self
+    }
+
+    /// The least height of a row of an [`ItemList`](crate::ItemList), from 16 to 96 px
+    /// (`--item-min-h`). Without it: 36 px.
+    pub const fn item_min_height(mut self, px: u16) -> Self {
+        self.0[8] = Some(px as i32);
+        self
+    }
+
+    /// The least height of a row of [`Checks`](crate::Checks), from 16 to 64 px (`--check-h`).
+    /// Without it: 30 px.
+    pub const fn check_height(mut self, px: u16) -> Self {
+        self.0[9] = Some(px as i32);
+        self
+    }
+
+    /// The height of a tag of [`TagChips`](crate::TagChips), from 14 to 48 px (`--tag-h`).
+    /// Without it: 20 px.
+    pub const fn tag_height(mut self, px: u16) -> Self {
+        self.0[10] = Some(px as i32);
+        self
+    }
+}
+
+/// The sizes of tabs and their counts, in px. Each is read where the tabs are drawn, behind the
+/// toolkit's own value, so a size you leave out keeps it.
+///
+/// ```
+/// use navree_ui::theme::TabSizes;
+///
+/// let tabs = TabSizes::new().height(40).padding_x(4).gap(6).list_gap(20).line_inset(0);
+/// assert_ne!(tabs, TabSizes::new());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct TabSizes([Option<i32>; 7]);
+
+impl TabSizes {
+    /// Every size the toolkit's.
+    pub const fn new() -> Self {
+        Self([None; 7])
+    }
+
+    /// A tab's height, from 20 to 64 px (`--tab-h`). Without it: 36 px.
+    pub const fn height(mut self, px: u16) -> Self {
+        self.0[0] = Some(px as i32);
+        self
+    }
+
+    /// The padding at a tab's sides, from 0 to 32 px (`--tab-px`). Without it: 12 px.
+    pub const fn padding_x(mut self, px: u16) -> Self {
+        self.0[1] = Some(px as i32);
+        self
+    }
+
+    /// The space between a tab's icon, label and count, from 0 to 24 px (`--tab-gap`). Without
+    /// it: 8 px.
+    pub const fn gap(mut self, px: u16) -> Self {
+        self.0[2] = Some(px as i32);
+        self
+    }
+
+    /// The space between the tabs, from 0 to 32 px (`--tab-list-gap`). Without it: 2 px.
+    pub const fn list_gap(mut self, px: u16) -> Self {
+        self.0[3] = Some(px as i32);
+        self
+    }
+
+    /// How far in from a tab's sides the line under the open tab of underlined tabs stops,
+    /// from 0 to 32 px (`--tab-line-inset`). Without it: 12 px.
+    pub const fn line_inset(mut self, px: u16) -> Self {
+        self.0[4] = Some(px as i32);
+        self
+    }
+
+    /// The height of a tab's count, and its least width, from 12 to 32 px (`--tab-count-h`).
+    /// Without it: 18 px high, as wide as its figures.
+    pub const fn count_height(mut self, px: u16) -> Self {
+        self.0[5] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the sides of a tab's count, from 0 to 16 px (`--tab-count-px`). Without
+    /// it: 5 px.
+    pub const fn count_padding_x(mut self, px: u16) -> Self {
+        self.0[6] = Some(px as i32);
+        self
+    }
+}
+
 /// The sizes of controls, fields, badges, the shell, the page, cards, empty blocks and
 /// chips, in px. A size you don't set keeps the toolkit's, which follows the theme's density;
 /// one you set is the pixels you give, whatever the density.
@@ -1250,12 +1487,32 @@ pub struct Sizes(
     [Option<i32>; SIZES],
     [Option<i32>; MORE],
     [Option<i32>; EXTRA],
+    [Option<i32>; RECORD],
 );
 
 impl Sizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; SIZES], [None; MORE], [None; EXTRA])
+        Self([None; SIZES], [None; MORE], [None; EXTRA], [None; RECORD])
+    }
+
+    const fn put_record<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
+        let mut at = 0;
+        while at < N {
+            self.3[from + at] = part[at];
+            at += 1;
+        }
+        self
+    }
+
+    /// A record page's sizes, in place of any set before.
+    pub const fn record(self, record: RecordSizes) -> Self {
+        self.put_record(0, record.0)
+    }
+
+    /// The sizes of tabs and their counts, in place of any set before.
+    pub const fn tabs(self, tabs: TabSizes) -> Self {
+        self.put_record(11, tabs.0)
     }
 
     const fn put_more<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
@@ -1433,16 +1690,22 @@ impl Sizes {
     /// The longest short-form segments the third sizes group (`-b`) can write.
     pub(crate) const EXTRA_FORM_MOST: usize = 2 + EXTRA * (1 + Kind::Length(0, 0).width());
 
-    /// The longest short-form segments all sizes groups (`-s`, `-a`, `-b`) can write.
+    /// The longest short-form segment the group of a record page's parts and the tabs (`-d`)
+    /// can write.
+    pub(crate) const RECORD_FORM_MOST: usize = 2 + RECORD * (1 + Kind::Length(0, 0).width());
+
+    /// The longest short-form segments all sizes groups (`-s`, `-a`, `-b`, `-d`) can write.
     pub(crate) const FORM_MOST: usize = (2 + SIZES * (1 + Kind::Length(0, 0).width()))
         + (2 + (MORE - 1) * (1 + Kind::Length(0, 0).width()) + (1 + Kind::Stroke.width()))
-        + Self::EXTRA_FORM_MOST;
+        + Self::EXTRA_FORM_MOST
+        + Self::RECORD_FORM_MOST;
 
     /// Whether no size is set.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(Option::is_none)
             && self.1.iter().all(Option::is_none)
             && self.2.iter().all(Option::is_none)
+            && self.3.iter().all(Option::is_none)
     }
 }
 
@@ -1614,8 +1877,59 @@ const EXTRA_TABLE: [(&str, u16, u16, &str, &str, bool); EXTRA] = [
     ("kv-stack-inner", 0, 32, "", "stack_inner_gap", false),
 ];
 
+/// The sizes of a record page's parts and the tabs (`-d`), in the same columns as
+/// [`SIZE_TABLE`].
+const RECORD_TABLE: [(&str, u16, u16, &str, &str, bool); RECORD] = [
+    ("record-gap", 0, 32, "RecordSizes", "gap", false),
+    (
+        "record-meta-gap-x",
+        0,
+        48,
+        "RecordSizes",
+        "fact_gap_x",
+        false,
+    ),
+    (
+        "record-meta-gap-y",
+        0,
+        32,
+        "RecordSizes",
+        "fact_gap_y",
+        false,
+    ),
+    ("record-fact-h", 12, 48, "RecordSizes", "fact_height", false),
+    ("step-mark", 12, 48, "RecordSizes", "step_mark", false),
+    (
+        "select-menu-w",
+        64,
+        480,
+        "RecordSizes",
+        "select_menu_width",
+        false,
+    ),
+    ("pip", 8, 32, "RecordSizes", "pip", false),
+    ("callout-icon", 16, 64, "RecordSizes", "callout_icon", false),
+    (
+        "item-min-h",
+        16,
+        96,
+        "RecordSizes",
+        "item_min_height",
+        false,
+    ),
+    ("check-h", 16, 64, "RecordSizes", "check_height", false),
+    ("tag-h", 14, 48, "RecordSizes", "tag_height", false),
+    ("tab-h", 20, 64, "TabSizes", "height", false),
+    ("tab-px", 0, 32, "TabSizes", "padding_x", false),
+    ("tab-gap", 0, 24, "TabSizes", "gap", false),
+    ("tab-list-gap", 0, 32, "TabSizes", "list_gap", false),
+    ("tab-line-inset", 0, 32, "TabSizes", "line_inset", false),
+    ("tab-count-h", 12, 32, "TabSizes", "count_height", false),
+    ("tab-count-px", 0, 16, "TabSizes", "count_padding_x", false),
+];
+
 /// The method on [`Sizes`] that takes each builder.
-const SIZE_BUILDERS: [(&str, &str); 9] = [
+const SIZE_BUILDERS: [(&str, &str); 11] = [
     ("ControlSizes", "controls"),
     ("FieldSizes", "fields"),
     ("SidebarSizes", "sidebar"),
@@ -1625,6 +1939,8 @@ const SIZE_BUILDERS: [(&str, &str); 9] = [
     ("TableSizes", "tables"),
     ("EmptySizes", "empty"),
     ("ChipSizes", "chips"),
+    ("RecordSizes", "record"),
+    ("TabSizes", "tabs"),
 ];
 
 /// How raised and floating parts stand off the page. A part's shadow is derived from the
@@ -3270,6 +3586,8 @@ const CORNER_TABLE: [(&str, char, &str); PARTS] = [
     ("radius-chip", 'm', "chip"),
     ("radius-count", 'n', "count"),
     ("radius-empty-media", 'o', "empty_media"),
+    ("radius-tab-count", 'p', "tab_count"),
+    ("radius-tag", 'q', "tag"),
 ];
 
 /// Where the type scale's slots start.
@@ -3288,8 +3606,11 @@ const MORE_AT: usize = ELEVATION_AT + 1;
 /// Where the sizes of the third group (`-b`) start.
 const EXTRA_AT: usize = MORE_AT + MORE;
 
+/// Where the sizes of a record page's parts and the tabs (`-d`) start.
+const RECORD_AT: usize = EXTRA_AT + EXTRA;
+
 /// How many slots there are.
-const SLOT_COUNT: usize = EXTRA_AT + EXTRA;
+const SLOT_COUNT: usize = RECORD_AT + RECORD;
 
 /// Every value a shape can set in flat slots, in the order a sheet writes them: the corners,
 /// one slot a part, then the type scale, five slots a kind of text, then the sizes and the
@@ -3314,7 +3635,13 @@ fn slots() -> &'static [Slot] {
                     stem,
                     suffix,
                     kind,
-                    group: if at < FIRST_STEPS { 't' } else { 'u' },
+                    group: if at < FIRST_STEPS {
+                        't'
+                    } else if at < SECOND_STEPS {
+                        'u'
+                    } else {
+                        'v'
+                    },
                     key,
                     method,
                     layered: false,
@@ -3367,16 +3694,27 @@ fn slots() -> &'static [Slot] {
                 layered,
             });
         }
+        for (at, (stem, least, most, _, method, layered)) in RECORD_TABLE.into_iter().enumerate() {
+            slots.push(Slot {
+                stem,
+                suffix: "",
+                kind: Kind::Length(least, most),
+                group: 'd',
+                key: char::from(b'a' + u8::try_from(at).unwrap_or(0)),
+                method,
+                layered,
+            });
+        }
         slots
     });
     &SLOTS
 }
 
 /// The short form's flat-slot groups, in the order they are written.
-const SLOT_GROUPS: [char; 7] = ['c', 't', 'u', 's', 'e', 'a', 'b'];
+const SLOT_GROUPS: [char; 9] = ['c', 't', 'u', 'v', 's', 'e', 'a', 'b', 'd'];
 
 /// Every short form group [`Shape`] owns, in the order they are written.
-const GROUPS: [char; 9] = ['c', 't', 'u', 's', 'e', 'a', 'b', 'w', 'l'];
+const GROUPS: [char; 11] = ['c', 't', 'u', 'v', 's', 'e', 'a', 'b', 'd', 'w', 'l'];
 
 /// The stem of the focus ring's offset, which also sets the border a field keeps under it.
 const FOCUS_OFFSET: &str = "focus-offset";
@@ -3499,7 +3837,8 @@ impl Shape {
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT],
             ELEVATION_AT => self.elevation.value(),
             MORE_AT..EXTRA_AT => self.sizes.1[at - MORE_AT],
-            EXTRA_AT..SLOT_COUNT => self.sizes.2[at - EXTRA_AT],
+            EXTRA_AT..RECORD_AT => self.sizes.2[at - EXTRA_AT],
+            RECORD_AT..SLOT_COUNT => self.sizes.3[at - RECORD_AT],
             _ => None,
         }
     }
@@ -3515,7 +3854,8 @@ impl Shape {
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT] = Some(value),
             ELEVATION_AT if value == 1 => self.elevation = Elevation::Soft,
             MORE_AT..EXTRA_AT => self.sizes.1[at - MORE_AT] = Some(value),
-            EXTRA_AT..SLOT_COUNT => self.sizes.2[at - EXTRA_AT] = Some(value),
+            EXTRA_AT..RECORD_AT => self.sizes.2[at - EXTRA_AT] = Some(value),
+            RECORD_AT..SLOT_COUNT => self.sizes.3[at - RECORD_AT] = Some(value),
             _ => {}
         }
     }
@@ -3783,10 +4123,16 @@ impl Shape {
                         .zip(self.sizes.1),
                 )
                 .chain(
-                    slots()[EXTRA_AT..]
+                    slots()[EXTRA_AT..RECORD_AT]
                         .iter()
                         .zip(EXTRA_TABLE)
                         .zip(self.sizes.2),
+                )
+                .chain(
+                    slots()[RECORD_AT..]
+                        .iter()
+                        .zip(RECORD_TABLE)
+                        .zip(self.sizes.3),
                 );
             let mut groups: Vec<(&str, String)> = Vec::new();
             for ((slot, row), value) in sizes {
@@ -3840,6 +4186,7 @@ impl Shape {
                 .zip(self.sizes.0)
                 .chain(MORE_TABLE.iter().zip(self.sizes.1))
                 .chain(EXTRA_TABLE.iter().zip(self.sizes.2))
+                .chain(RECORD_TABLE.iter().zip(self.sizes.3))
                 .any(|(row, value)| row.3 == builder && value.is_some())
             {
                 names.push(builder);
