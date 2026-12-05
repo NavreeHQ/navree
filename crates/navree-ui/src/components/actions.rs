@@ -61,6 +61,7 @@ pub struct Button {
     start: Option<Icon>,
     end: Option<Icon>,
     href: Option<Href>,
+    post: Option<Href>,
     kind: ButtonKind,
     disabled: bool,
     block: bool,
@@ -81,6 +82,7 @@ impl Button {
             start: None,
             end: None,
             href: None,
+            post: None,
             kind: ButtonKind::Button,
             disabled: false,
             block: false,
@@ -149,6 +151,26 @@ impl Button {
     /// Makes this a link.
     pub fn href(mut self, href: impl Into<Href>) -> Self {
         self.href = Some(href.into());
+        self.post = None;
+        self
+    }
+
+    /// Makes this post to `action` when pressed, in place of linking: "Record walk-in", "Mark
+    /// done" or "Send receipt", an action that changes something. It is a submit button tied
+    /// to the page's one hidden post form (`form="ui-post"`), so it needs no form around it
+    /// and keeps its look, size and icons. A link it had is dropped. A
+    /// [disabled](Self::disabled) button names no post form, so it posts nothing.
+    ///
+    /// ```
+    /// use navree_ui::{Button, icons, render};
+    ///
+    /// let walk_in = Button::new("Record walk-in").icon(icons::PLUS).post("/leads/241/walk-ins");
+    /// let html = render(&walk_in.into());
+    /// assert!(html.contains(r#"type="submit" form="ui-post" formaction="/leads/241/walk-ins" formmethod="post""#));
+    /// ```
+    pub fn post(mut self, action: impl Into<Href>) -> Self {
+        self.post = Some(action.into());
+        self.href = None;
         self
     }
 
@@ -446,12 +468,19 @@ impl Button {
                 }
             }
             None => {
-                let kind = match self.kind {
-                    ButtonKind::Button => "button",
-                    ButtonKind::Submit => "submit",
-                    ButtonKind::Reset => "reset",
+                let kind = match (self.kind, &self.post) {
+                    (_, Some(_)) | (ButtonKind::Submit, None) => "submit",
+                    (ButtonKind::Button, None) => "button",
+                    (ButtonKind::Reset, None) => "reset",
                 };
-                root.attr("type", kind).flag("disabled", self.disabled)
+                let root = root.attr("type", kind).flag("disabled", self.disabled);
+                match self.post {
+                    Some(action) if !self.disabled => root
+                        .attr("form", POST_FORM)
+                        .attr("formaction", action)
+                        .attr("formmethod", "post"),
+                    _ => root,
+                }
             }
         };
         let content = (self.start.map(icon), self.label, self.end.map(icon));

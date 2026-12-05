@@ -75,8 +75,8 @@
 /* A raised card: the theme's soft shadow under it, none in a flat theme. */
 [data-slot=card][data-raised]{box-shadow:var(--shadow-card,var(--shadow-raised))}
 
-/* Text in the mono face with nothing behind it, at the size and colour of the text around it, and in the medium weight. */
-[data-slot=text][data-mono]{font-family:var(--font-mono)}[data-slot=text][data-strong]{font-weight:500}
+/* Text in the mono face with nothing behind it, at the size and colour of the text around it, in the medium weight, and masked: spaced, with figures of one width. */
+[data-slot=text][data-mono]{font-family:var(--font-mono)}[data-slot=text][data-strong]{font-weight:500}[data-slot=text][data-masked]{letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 /* An alert in the info colour; one with no icon; one drawn as a tint of its tone (the tone toward the text on a thin tint of itself, as a badge draws it); one with the title and the words on a line. */
 [data-slot=alert][data-tone=info]{border-color:color-mix(in oklab,var(--info) 32%,transparent);& > [data-slot=icon]{color:var(--info)}}

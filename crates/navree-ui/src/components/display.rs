@@ -2297,6 +2297,29 @@ impl Text {
         self
     }
 
+    /// Inline text that stands for a value the reader may not see, such as `•••••• 41` for a
+    /// passport number hidden by their role: its characters a little apart and its figures
+    /// all one width, so the dots and the digits read as one masked value. It links the looks
+    /// sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Text, render};
+    ///
+    /// assert_eq!(
+    ///     render(&Text::masked("•••••• 41").into()),
+    ///     r#"<span data-slot="text" data-masked>•••••• 41</span>"#
+    /// );
+    /// ```
+    pub fn masked(text: impl Into<Node>) -> Self {
+        Self {
+            el: el("span")
+                .slot("text")
+                .flag("data-masked", true)
+                .uses(Uses::LOOKS)
+                .child(text.into()),
+        }
+    }
+
     /// Draws it in the medium weight, 500, in the colour it already has: a figure or a name that
     /// leads a line, as a table's [`strong`](crate::table::Column::strong) column is. It links
     /// the looks sheet.
