@@ -12,6 +12,11 @@ use crate::node::{Element, Node, Uses, el, into_node};
 /// activity module plays and pauses it from the button, fills the track and counts the time;
 /// with no script the native `<audio controls>` shows in the row's place.
 ///
+/// Audio is a load the page policy ([`PAGE_CSP`](crate::PAGE_CSP)) refuses until the app allows
+/// where it comes from: an app that shows recordings lists their origin, `'self'` for its own,
+/// in `ui.policy.allow.app.media_src`. Until then the browser plays nothing and reports the
+/// refusal.
+///
 /// ```
 /// use navree_ui::{Recording, render};
 ///
