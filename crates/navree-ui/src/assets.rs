@@ -134,6 +134,8 @@ fn sheet_modules() -> impl Iterator<Item = (Uses, &'static str)> {
         (Uses::OPTION_CARDS, OPTION_CARDS_URL),
         (Uses::SEGMENTS, SEGMENTS_URL),
         (Uses::FILTER_CHIPS, FILTER_CHIPS_URL),
+        (Uses::RECORD_PARTS, RECORD_PARTS_URL),
+        (Uses::SIDE_PARTS, SIDE_PARTS_URL),
         (Uses::SHELL_PARTS, SHELL_PARTS_URL),
         (Uses::THEME_BUILDER, THEME_BUILDER_URL),
         (Uses::MARKDOWN, MARKDOWN_URL),

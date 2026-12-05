@@ -187,6 +187,10 @@ const FILES = [
   ["segments", "css", "text/css; charset=utf-8", await extraCss(["segments.css"])],
   // Filter chips: a row of filter links with optional tone dots, counts and a total. No script.
   ["filter-chips", "css", "text/css; charset=utf-8", await extraCss(["filter-chips.css"])],
+  // A record page's header and top bar parts: avatar ring and badge, facts, pips, steps, a select menu, presence and a pager. No script.
+  ["record-parts", "css", "text/css; charset=utf-8", await extraCss(["record-parts.css"])],
+  // A record page's side parts: a callout, a radial, checks, an item list and tag chips. No script.
+  ["side-parts", "css", "text/css; charset=utf-8", await extraCss(["side-parts.css"])],
   // The blocks of a public site: header, hero, sections, pricing, questions, frames, footer. No script.
   ["marketing", "css", "text/css; charset=utf-8", await extraCss(["marketing.css"])],
 ];

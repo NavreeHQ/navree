@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "e608c91cbbe6";
+pub const BUILD: &str = "c4a5f66b30c9";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-a6240825b94f.js";
@@ -98,7 +98,7 @@ pub const PHONE_URL: &str = "/_navree/ui/phone-e7a815361487.js";
 pub const PHONE_DATA_URL: &str = "/_navree/ui/phone-data-648e01c2d20f.json";
 
 /// The URL of `navree-ui.css`.
-pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-75e6dd83a1ab.css";
+pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-d35b2f1b5b41.css";
 
 /// The URL of `speculation.json`.
 pub const SPECULATION_URL: &str = "/_navree/ui/speculation-8769afc1b5fc.json";
@@ -166,6 +166,12 @@ pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 /// The URL of `filter-chips.css`.
 pub const FILTER_CHIPS_URL: &str = "/_navree/ui/filter-chips-6d2609ebd91b.css";
 
+/// The URL of `record-parts.css`.
+pub const RECORD_PARTS_URL: &str = "/_navree/ui/record-parts-5b2990c7ac82.css";
+
+/// The URL of `side-parts.css`.
+pub const SIDE_PARTS_URL: &str = "/_navree/ui/side-parts-c74cf22077d5.css";
+
 /// The URL of `marketing.css`.
 pub const MARKETING_URL: &str = "/_navree/ui/marketing-0aa8f6ab64e9.css";
 
@@ -183,7 +189,7 @@ pub const PHONE_STYLES_URL: &str = "/_navree/ui/phone-styles-18e4f3a13fc1.css";
 pub const SLIDER_STYLES_URL: &str = "/_navree/ui/slider-styles-a0f23cdddd22.css";
 
 /// The URL of `menus-styles.css`.
-pub const MENUS_STYLES_URL: &str = "/_navree/ui/menus-styles-8ab75f60ceb4.css";
+pub const MENUS_STYLES_URL: &str = "/_navree/ui/menus-styles-b65608f69c0d.css";
 
 /// The URL of `split-styles.css`.
 pub const SPLIT_STYLES_URL: &str = "/_navree/ui/split-styles-7cb3a5a9232d.css";
@@ -207,7 +213,7 @@ pub const TIME_STYLES_URL: &str = "/_navree/ui/time-styles-f4956f226981.css";
 pub const LOOKS_URL: &str = "/_navree/ui/looks-ed48a0da77ac.css";
 
 /// The URL of `shell-parts.css`.
-pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-33b6c13a44ee.css";
+pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-3836a88cdf2c.css";
 
 /// The URL of `geist.woff2`.
 pub const GEIST_URL: &str = "/_navree/ui/geist-685b571ab077.woff2";
@@ -495,7 +501,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "navree-ui",
         ext: "css",
-        hash: "75e6dd83a1ab",
+        hash: "d35b2f1b5b41",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/navree-ui.css"),
         gzip: Some(include_bytes!("../dist/navree-ui.css.gz")),
@@ -700,6 +706,24 @@ pub static FILES: &[Asset] = &[
         brotli: Some(include_bytes!("../dist/filter-chips.css.br")),
     },
     Asset {
+        name: "record-parts",
+        ext: "css",
+        hash: "5b2990c7ac82",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/record-parts.css"),
+        gzip: Some(include_bytes!("../dist/record-parts.css.gz")),
+        brotli: Some(include_bytes!("../dist/record-parts.css.br")),
+    },
+    Asset {
+        name: "side-parts",
+        ext: "css",
+        hash: "c74cf22077d5",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/side-parts.css"),
+        gzip: Some(include_bytes!("../dist/side-parts.css.gz")),
+        brotli: Some(include_bytes!("../dist/side-parts.css.br")),
+    },
+    Asset {
         name: "marketing",
         ext: "css",
         hash: "0aa8f6ab64e9",
@@ -748,7 +772,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "menus-styles",
         ext: "css",
-        hash: "8ab75f60ceb4",
+        hash: "b65608f69c0d",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/menus-styles.css"),
         gzip: Some(include_bytes!("../dist/menus-styles.css.gz")),
@@ -820,7 +844,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "shell-parts",
         ext: "css",
-        hash: "33b6c13a44ee",
+        hash: "3836a88cdf2c",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/shell-parts.css"),
         gzip: Some(include_bytes!("../dist/shell-parts.css.gz")),

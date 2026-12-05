@@ -375,6 +375,17 @@ impl Uses {
     /// The filter chips' stylesheet: no script, only the styles of
     /// [`FilterChips`](crate::FilterChips), linked on a page that draws one.
     pub const FILTER_CHIPS: Self = Self(1 << 53);
+    /// The record parts' stylesheet: no script, only the styles of the parts a record page
+    /// draws in its header and its top bar (an avatar's ring, badge and online dot, the facts'
+    /// copy, hidden and add items and a person, [`Pips`](crate::Pips), [`Steps`](crate::Steps),
+    /// a [`SelectMenu`](crate::SelectMenu), a [`Presence`](crate::Presence) and a
+    /// [`RecordPager`](crate::RecordPager)), linked on a page that draws one.
+    pub const RECORD_PARTS: Self = Self(1 << 54);
+    /// The side parts' stylesheet: no script, only the styles of the parts a record page draws
+    /// beside its main column ([`Callout`](crate::Callout), [`Radial`](crate::Radial),
+    /// [`Checks`](crate::Checks), [`ItemList`](crate::ItemList) and [`TagChips`](crate::TagChips)),
+    /// linked on a page that draws one.
+    pub const SIDE_PARTS: Self = Self(1 << 55);
 
     /// Both sets together.
     #[must_use]

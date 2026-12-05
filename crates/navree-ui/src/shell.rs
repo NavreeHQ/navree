@@ -17,7 +17,8 @@ use navree_http::response::{IntoResponse, Response};
 
 use crate::app_files::{AppFont, AppSheet};
 use crate::components::{
-    Avatar, Badge, Breadcrumb, Button, ButtonVariant, Meta, Separator, Size, Toast, Toaster, icon,
+    Avatar, Badge, Breadcrumb, Button, ButtonVariant, Meta, Presence, RecordPager, Separator, Size,
+    Steps, Toast, Toaster, icon,
 };
 use crate::form::csrf_field;
 use crate::html::Href;
@@ -1335,6 +1336,12 @@ pub struct AppPage {
     subtitle: Option<Node>,
     /// The face the title is drawn in, in place of the theme's.
     title_face: Option<Face>,
+    /// The journey drawn inside the record header, under a hairline.
+    steps: Option<Node>,
+    /// Who else has the record open, at the end of the top bar.
+    presence: Option<Node>,
+    /// Where the record stands in its list, at the end of the top bar.
+    pager: Option<Node>,
 }
 
 impl AppPage {
@@ -1381,8 +1388,67 @@ impl AppPage {
             title_aside: Vec::new(),
             subtitle: None,
             title_face: None,
+            steps: None,
+            presence: None,
+            pager: None,
             shell,
         }
+    }
+
+    /// Draws `steps` inside the page header, under a hairline across its width: the journey the
+    /// record has made, at the foot of its [record](Self::record) header, on a quieter ground.
+    ///
+    /// ```
+    /// use navree_ui::{Shell, Step, Steps};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Navdeep Gill", "/leads/241")
+    ///     .record()
+    ///     .steps(Steps::new("Journey").step(Step::new("Lead").done()).step(Step::new("Admission").current()))
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<div data-slot="steps"><ol data-slot="steps-track" aria-label="Journey">"#));
+    /// ```
+    pub fn steps(mut self, steps: Steps) -> Self {
+        self.steps = Some(steps.into());
+        self
+    }
+
+    /// Puts `presence` at the end of the top bar, before the [pager](Self::pager) and the
+    /// [actions](Self::topbar_actions), a thin line between each: who else has the record open.
+    ///
+    /// ```
+    /// use navree_ui::{Avatar, Presence, Shell, Size};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Navdeep Gill", "/leads/241")
+    ///     .presence(Presence::new(Avatar::initials("Tanvi Arora").size(Size::Xs).online(), "Tanvi Arora is viewing"))
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<span data-slot="presence">"#));
+    /// ```
+    pub fn presence(mut self, presence: Presence) -> Self {
+        self.presence = Some(presence.into());
+        self
+    }
+
+    /// Puts `pager` at the end of the top bar, after the [presence](Self::presence) and before
+    /// the [actions](Self::topbar_actions), a thin line between each: where the record stands in
+    /// the list it was opened from, and its keys to the one before and after.
+    ///
+    /// ```
+    /// use navree_ui::{RecordPager, Shell};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Navdeep Gill", "/leads/241")
+    ///     .pager(RecordPager::new("5 of 248 in All leads").next("/leads/242", "Next lead", "j"))
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<div data-slot="record-pager">"#));
+    /// ```
+    pub fn pager(mut self, pager: RecordPager) -> Self {
+        self.pager = Some(pager.into());
+        self
     }
 
     /// Puts `node` in the middle of the top bar for this page: what belongs to the page
@@ -1740,13 +1806,32 @@ impl AppPage {
             (!header).then(|| crumbs.clone()),
         ));
         let actions = std::mem::take(&mut self.topbar_actions);
-        let end = Node::list((
-            (!actions.is_empty()).then(|| {
+        let actions = (!actions.is_empty()).then(|| {
+            Node::from(
                 el("div")
                     .slot("topbar-actions")
                     .uses(Uses::SHELL_PARTS)
-                    .child(actions)
-            }),
+                    .child(actions),
+            )
+        });
+        // The presence, the pager and the actions, a thin line between each.
+        let mut record_end: Vec<Node> = Vec::new();
+        for part in [self.presence.take(), self.pager.take(), actions]
+            .into_iter()
+            .flatten()
+        {
+            if !record_end.is_empty() {
+                record_end.push(
+                    el("span")
+                        .slot("topbar-vsep")
+                        .attr("aria-hidden", "true")
+                        .into(),
+                );
+            }
+            record_end.push(part);
+        }
+        let end = Node::list((
+            record_end,
             shell.search.clone(),
             menu,
             user.filter(|_| header).map(|user| {
@@ -1835,6 +1920,7 @@ impl AppPage {
                         .slot("page-actions")
                         .child(std::mem::take(&mut self.actions))
                 }),
+                self.steps.take(),
             ));
         let main = el("main")
             .slot("page")

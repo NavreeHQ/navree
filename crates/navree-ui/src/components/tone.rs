@@ -3,10 +3,11 @@
 
 use std::borrow::Cow;
 
-use super::icon;
+use super::{Avatar, icon};
 use crate::cmd::Cmd;
+use crate::html::Href;
 use crate::icons::{self, Icon};
-use crate::node::{Node, el};
+use crate::node::{Node, Uses, el};
 
 /// What a dot, an icon or a badge means by its colour.
 ///
@@ -85,6 +86,14 @@ pub struct Meta {
     start: Option<Node>,
     text: Node,
     ltr: bool,
+    /// The value a copy button after the text copies, and the button's name.
+    copy: Option<(String, String)>,
+    /// The words after a lock: why the value is hidden.
+    hidden: Option<String>,
+    /// Where the item links to add the value it lacks.
+    add: Option<Href>,
+    /// The avatar before a person's name.
+    person: Option<Node>,
 }
 
 impl Meta {
@@ -94,7 +103,78 @@ impl Meta {
             start: None,
             text: text.into(),
             ltr: false,
+            copy: None,
+            hidden: None,
+            add: None,
+            person: None,
         }
+    }
+
+    /// A link that adds the value a record lacks, drawn in the link colour with a plus before
+    /// it: "+ Add email" where an email would stand. Put the icon of what it adds before it with
+    /// [`start`](Self::start). Its styles come with the record parts' sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Meta, icon, icons, render};
+    ///
+    /// let email = Meta::add("Add email", "/leads/241/edit#email").start(icon(icons::MAIL));
+    /// let html = render(&Meta::list([email]));
+    /// assert!(html.contains(r#"<a data-slot="meta-add" href="/leads/241/edit#email">"#));
+    /// ```
+    pub fn add(label: impl Into<Node>, href: impl Into<Href>) -> Self {
+        let mut meta = Self::new(label);
+        meta.add = Some(href.into());
+        meta
+    }
+
+    /// A person by name with their avatar before it: "Lead manager [IQ] Imran Qureshi". Put the
+    /// key before the avatar with [`start`](Self::start), which for a person is read out with the
+    /// name, not hidden as an icon is. The avatar is hidden from assistive technology: the name
+    /// says who it is. Its styles come with the record parts' sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Avatar, Meta, Size, Tone, render};
+    ///
+    /// let manager = Meta::person(
+    ///     Avatar::initials("Imran Qureshi").size(Size::Xs).tone(Tone::named("blue")),
+    ///     "Imran Qureshi",
+    /// )
+    /// .start("Lead manager");
+    /// let html = render(&Meta::list([manager]));
+    /// assert!(html.contains(r#"<span data-slot="meta-key">Lead manager</span>"#));
+    /// assert!(html.contains(r#"<span data-slot="meta-avatar" aria-hidden="true">"#));
+    /// ```
+    pub fn person(avatar: Avatar, name: impl Into<Node>) -> Self {
+        let mut meta = Self::new(name);
+        meta.person = Some(avatar.into());
+        meta
+    }
+
+    /// Puts a small copy button after the text that copies `value`, named `label` ("Copy the
+    /// phone number"): the copy the toolkit's [`CopyField`](crate::CopyField) does, which marks
+    /// the button copied for a moment. It needs the core runtime, and shows only where scripts
+    /// run. Its styles come with the record parts' sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Meta, icons, render};
+    ///
+    /// let phone = Meta::icon(icons::PHONE, "+919814483059")
+    ///     .ltr()
+    ///     .copy("+919814483059", "Copy the phone number");
+    /// let html = render(&Meta::list([phone]));
+    /// assert!(html.contains(r#"<button data-slot="meta-copy" type="button" aria-label="Copy the phone number" data-script-only"#));
+    /// ```
+    pub fn copy(mut self, value: impl Into<String>, label: impl Into<String>) -> Self {
+        self.copy = Some((value.into(), label.into()));
+        self
+    }
+
+    /// Puts a lock and `label` after the text, quieter: the value is hidden from this reader
+    /// ("Hidden by your role"), and the text shows what they may see of it ("+91 ••••• 83059").
+    /// Its styles come with the record parts' sheet.
+    pub fn hidden(mut self, label: impl Into<String>) -> Self {
+        self.hidden = Some(label.into());
+        self
     }
 
     /// An icon, then some text.
@@ -134,20 +214,58 @@ impl Meta {
     }
 
     pub(crate) fn into_item(self) -> Node {
+        let person = self.person.is_some();
+        let start = self.start.map(|start| {
+            if person {
+                el("span").slot("meta-key").child(start)
+            } else {
+                el("span")
+                    .slot("meta-start")
+                    .attr("aria-hidden", "true")
+                    .child(start)
+            }
+        });
+        let avatar = self.person.map(|avatar| {
+            el("span")
+                .slot("meta-avatar")
+                .attr("aria-hidden", "true")
+                .child(avatar)
+        });
+        let text = el("bdi").child(self.text);
+        let text = match self.add {
+            Some(href) => el("a")
+                .slot("meta-add")
+                .href(href)
+                .children((icon(icons::PLUS), text)),
+            None => el("span")
+                .slot("meta-text")
+                .attr_opt("dir", self.ltr.then_some("ltr"))
+                .child(text),
+        };
+        let copy = self.copy.map(|(value, label)| {
+            el("button")
+                .slot("meta-copy")
+                .attr("type", "button")
+                .attr("aria-label", label)
+                .flag("data-script-only", true)
+                .on_click_one(Cmd::copy(value))
+                .uses(Uses::CORE)
+                .child(icon(icons::COPY))
+        });
+        let hidden = self.hidden.map(|label| {
+            el("span")
+                .slot("meta-hidden")
+                .children((icon(icons::LOCK), label))
+        });
+        let record = person || copy.is_some() || hidden.is_some() || text.tag == "a";
         el("li")
             .slot("meta-item")
-            .children((
-                self.start.map(|start| {
-                    el("span")
-                        .slot("meta-start")
-                        .attr("aria-hidden", "true")
-                        .child(start)
-                }),
-                el("span")
-                    .slot("meta-text")
-                    .attr_opt("dir", self.ltr.then_some("ltr"))
-                    .child(el("bdi").child(self.text)),
-            ))
+            .uses(if record {
+                Uses::RECORD_PARTS
+            } else {
+                Uses::NONE
+            })
+            .children((start, avatar, text, copy, hidden))
             .into()
     }
 }
