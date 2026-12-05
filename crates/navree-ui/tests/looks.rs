@@ -635,9 +635,9 @@ fn a_raised_card_takes_the_themes_raised_shadow() {
             .starts_with(r#"<div data-slot="card" data-raised><div data-slot="card-header">"#)
     );
     keeps_the_contract("raised card", Card::new().raised().into());
-    assert!(
-        looks_source().contains("[data-slot=card][data-raised]{box-shadow:var(--shadow-raised)}")
-    );
+    assert!(looks_source().contains(
+        "[data-slot=card][data-raised]{box-shadow:var(--shadow-card,var(--shadow-raised))}"
+    ));
 }
 
 #[test]

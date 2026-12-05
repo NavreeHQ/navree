@@ -55,8 +55,10 @@ pub use roles::{
     ButtonRoles, ChipRoles, FeedbackRoles, FieldRoles, Inverse, Roles, ShellRoles, TableRoles,
 };
 pub use shape::{
-    CardSizes, ControlSizes, Corner, Corners, Elevation, Face, FieldSizes, PageSizes, Shape,
-    SidebarSizes, Sizes, TableSizes, TextStyle, TopbarSizes, TypeScale,
+    ButtonFocusLook, CardLook, CardSizes, ChipSizes, ControlSizes, Corner, Corners, Elevation,
+    EmptyLook, EmptySizes, Face, FactLabelLook, FieldFocusLook, FieldSizes, GroupLabelLook, Looks,
+    NavCurrentLook, PageSizes, Shadow, Shadows, Shape, SidebarCountLook, SidebarSizes, Sizes,
+    TableSizes, TextStyle, ToastActionLook, ToastLook, TopbarSizes, TypeScale,
 };
 pub use tones::{Hue, ToneColours, Tones};
 

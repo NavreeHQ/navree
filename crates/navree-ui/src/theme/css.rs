@@ -398,7 +398,20 @@ pub(crate) fn sheet_build() -> &'static str {
                             .button(super::Corner::Pill)
                             .card(super::Corner::Px(16)),
                     )
-                    .elevation(super::Elevation::Soft),
+                    .elevation(super::Elevation::Soft)
+                    .shadows(super::Shadows::new().card(super::Shadow::new().layer(
+                        0,
+                        1,
+                        2,
+                        0,
+                        (Rgb::BLACK, 6),
+                        (Rgb::BLACK, 35),
+                    )))
+                    .looks(
+                        super::Looks::new()
+                            .button_focus(super::ButtonFocusLook::Ring)
+                            .cards(super::CardLook::Raised),
+                    ),
                 roles: super::Roles::new()
                     .card(Rgb::WHITE, Rgb::BLACK)
                     .link(Rgb::hex(0x0b5cad), Rgb::hex(0x93c5fd))
