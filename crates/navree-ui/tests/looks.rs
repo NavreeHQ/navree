@@ -118,7 +118,7 @@ fn the_segmented_group_reads_the_segment_roles_toggle_corners_and_control_height
 
 /// The hooks the looks sheet's rules are keyed on: each a value a page writes only when it asks
 /// for that look, so none of them reaches a part drawn as it always was.
-const HOOKS: [&str; 28] = [
+const HOOKS: [&str; 29] = [
     "[data-slot=button-group][data-variant=segmented]",
     "[data-slot=button-group][data-block]",
     "[data-slot=button][data-variant=destructive-outline]",
@@ -131,6 +131,7 @@ const HOOKS: [&str; 28] = [
     "[data-slot=card][data-raised]",
     "[data-slot=text][data-mono]",
     "[data-slot=text][data-strong]",
+    "[data-slot=text][data-masked]",
     "[data-slot=alert][data-tone=info]",
     "[data-slot=alert][data-no-icon]",
     "[data-slot=alert][data-variant=tinted]",

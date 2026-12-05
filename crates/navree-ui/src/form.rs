@@ -1627,7 +1627,7 @@ impl<T: Form> FormView<T> {
     ///
     /// ```
     /// # // In navree-ui's own examples the derive names the crate `crate`: these are its paths.
-    /// # use navree_ui::{InputKind, form};
+    /// # use navree_ui::{InputKind, form, table};
     /// use navree_ui::form::FormView;
     /// use navree_ui::{Form, Money, Options, Validate, render};
     /// use serde::Deserialize;
