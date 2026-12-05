@@ -112,15 +112,10 @@ const PALETTE_DIGITS: usize = TOKEN_COUNT * 6;
 pub(crate) const FORM_LEN: usize =
     2 + 1 + 4 + 1 + 1 + 1 + 1 + 1 + PALETTE_DIGITS + 1 + PALETTE_DIGITS;
 
-/// Longest short-form text of the 1.8.1 [`Shape`] segments (`-c`, `-t`, `-u`, `-s`, `-e`, `-a`).
-/// Each segment is `2` bytes for `-<tag>` plus its entries at maximum width.
-const SHAPE_FORM_MOST: usize =
-    (2 + 10 * 2) + (2 + 24 * 9) + (2 + 12 * 9) + (2 + 25 * 4) + (2 + 2) + (2 + 19 * 4 + 3);
-
 /// The exact length of the longest short form a theme can have: the spec's plus every segment's
 /// maximum. Held equal to the every-knob fixture by a test, so no buildable theme is refused.
 pub(crate) const FORM_MOST: usize = FORM_LEN
-    + SHAPE_FORM_MOST
+    + Shape::FORM_MOST
     + Roles::PLAIN_FORM_MOST
     + Roles::PARTS_FORM_MOST
     + super::Tones::FORM_MOST;
@@ -775,8 +770,11 @@ mod tests {
     /// [`FORM_MOST`] or fail to serve.
     pub(crate) fn every_knob_theme() -> Theme {
         use crate::theme::{
-            CardSizes, ControlSizes, Corner, Corners, Elevation, Face, FieldSizes, PageSizes,
-            SidebarSizes, Sizes, TableSizes, TextStyle, TopbarSizes, TypeScale,
+            ButtonFocusLook, CardLook, CardSizes, ChipSizes, ControlSizes, Corner, Corners,
+            Elevation, EmptyLook, EmptySizes, Face, FactLabelLook, FieldFocusLook, FieldSizes,
+            GroupLabelLook, Looks, NavCurrentLook, PageSizes, Rgb, Shadow, Shadows,
+            SidebarCountLook, SidebarSizes, Sizes, TableSizes, TextStyle, ToastActionLook,
+            ToastLook, TopbarSizes, TypeScale,
         };
 
         let style = TextStyle::px(72)
@@ -820,7 +818,20 @@ mod tests {
             .auth_lead(style)
             .auth_input(style)
             .auth_link(style)
-            .stepper_value(style);
+            .stepper_value(style)
+            .record_title(style)
+            .toned(style)
+            .required(style)
+            .placeholder(style)
+            .nav_current(style)
+            .sidebar_count(style)
+            .chip(style)
+            .chip_count(style)
+            .inline_link(style)
+            .toast_action(style)
+            .detail_key(style)
+            .detail_value(style)
+            .touch_input(style);
 
         let shape = Shape::new()
             .corners(
@@ -834,13 +845,27 @@ mod tests {
                     .card(Corner::Px(32))
                     .panel(Corner::Px(32))
                     .overlay(Corner::Px(32))
-                    .sidebar_card(Corner::Px(32)),
+                    .sidebar_card(Corner::Px(32))
+                    .toast(Corner::Px(32))
+                    .chip(Corner::Px(32))
+                    .count(Corner::Px(32))
+                    .empty_media(Corner::Px(32)),
             )
             .type_scale(type_scale)
             .sizes(
                 Sizes::new()
                     .controls(ControlSizes::new().xs(64).sm(64).md(64).lg(64))
-                    .fields(FieldSizes::new().xs(64).sm(64).md(64).lg(64).padding_x(32))
+                    .fields(
+                        FieldSizes::new()
+                            .xs(64)
+                            .sm(64)
+                            .md(64)
+                            .lg(64)
+                            .padding_x(32)
+                            .label_gap(16)
+                            .textarea_min_height(160)
+                            .touch_height(64),
+                    )
                     .badge_height(40)
                     .avatar(64)
                     .badge_padding_x(16)
@@ -864,9 +889,13 @@ mod tests {
                             .user_height(96)
                             .user_padding_x(32)
                             .user_gap(32)
-                            .card_padding(64),
+                            .card_padding(64)
+                            .rail_width(96)
+                            .count_height(32)
+                            .rule_dot(8)
+                            .rule_gap(16),
                     )
-                    .topbar(TopbarSizes::new().height(96).inset_x(64))
+                    .topbar(TopbarSizes::new().height(96).inset_x(64).phone_height(96))
                     .page(
                         PageSizes::new()
                             .padding_top(96)
@@ -879,7 +908,9 @@ mod tests {
                         CardSizes::new()
                             .padding(64)
                             .stat_padding_y(64)
-                            .stat_padding_x(64),
+                            .stat_padding_x(64)
+                            .record_padding_y(32)
+                            .record_padding_x(32),
                     )
                     .tables(
                         TableSizes::new()
@@ -887,9 +918,41 @@ mod tests {
                             .head_height(96)
                             .padding_x(48)
                             .padding_y(48),
-                    ),
+                    )
+                    .focus_ring_gap(4)
+                    .focus_ring_width(4)
+                    .focus_halo(8)
+                    .empty(EmptySizes::new().padding_y(64).padding_x(64).media(64))
+                    .chips(
+                        ChipSizes::new()
+                            .height(40)
+                            .padding_start(16)
+                            .padding_end(16)
+                            .gap(16),
+                    )
+                    .stack_gap(32)
+                    .stack_inner_gap(8),
             )
-            .elevation(Elevation::Soft);
+            .elevation(Elevation::Soft)
+            .shadows({
+                let two = Shadow::new()
+                    .layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
+                    .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50));
+                Shadows::new().raised(two).floating(two).card(two)
+            })
+            .looks(
+                Looks::new()
+                    .button_focus(ButtonFocusLook::Halo)
+                    .field_focus(FieldFocusLook::Ring)
+                    .cards(CardLook::Raised)
+                    .toast(ToastLook::Floating)
+                    .toast_action(ToastActionLook::Link)
+                    .empty(EmptyLook::Plain)
+                    .group_label(GroupLabelLook::Rule)
+                    .sidebar_count(SidebarCountLook::Chip)
+                    .nav_current(NavCurrentLook::Flat)
+                    .fact_label(FactLabelLook::AsWritten),
+            );
 
         let roles = super::super::roles::tests::every_role_and_tone();
         Theme::NAVREE

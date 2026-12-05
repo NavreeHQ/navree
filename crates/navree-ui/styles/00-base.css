@@ -18,8 +18,8 @@ fieldset{border:0;min-width:0}
 a{color:inherit}
 img,svg{display:block;max-width:100%}
 input,button,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ring);outline-offset:var(--focus-offset,2px)}
-main:focus,main:focus-visible{outline:0}
+:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px);box-shadow:var(--btn-focus-shadow)}
+main:focus,main:focus-visible{outline:0;box-shadow:none}
 [hidden]:not([hidden=until-found]){display:none!important}
 /* What needs a script, and what stands in for it when there is none. */
 [data-script-only],[data-noscript-only]{display:contents}

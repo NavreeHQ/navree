@@ -3,23 +3,24 @@
    searchable list. The number is always written left to right. */
 [data-slot=phone-input]{position:relative;display:flex;align-items:stretch;height:var(--field-md,2rem);border:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius));background:var(--field,var(--ink-1));
   &:hover{border-color:var(--line-3)}
-  &:focus-within{outline:2px solid var(--ring);outline-offset:var(--focus-offset,-1px);border-color:var(--focus-border,transparent)}
+  &:focus-within{outline:var(--field-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,-1px);border-color:var(--field-focus-line,var(--field-focus-border,var(--focus-border,transparent)));box-shadow:var(--field-focus-shadow)}
+  &:has([aria-invalid=true]):focus-within{outline-color:var(--invalid-ring,var(--ring));box-shadow:var(--field-invalid-focus-shadow,var(--field-focus-shadow,none))}
   &:has([aria-invalid=true]){border-color:var(--invalid-line,var(--danger))}
   &[data-disabled]{opacity:var(--field-disabled-opacity,.5);background-color:var(--field-disabled,var(--field,var(--ink-1)));border-color:var(--field-disabled-line,var(--line-2));color:var(--field-disabled-fg,var(--fg));cursor:not-allowed}
   &:has([readonly]){background-color:var(--field-readonly,var(--ink-2))}
-  & > [data-slot=input]{flex:1;min-width:0;height:100%;border:0;background:transparent;font-variant-numeric:tabular-nums;&:focus{outline:0}}
+  & > [data-slot=input]{flex:1;min-width:0;height:100%;border:0;background:transparent;font-variant-numeric:tabular-nums;&:focus{outline:0;box-shadow:none}}
   &:dir(rtl) > [data-slot=input]{text-align:right}
   &[data-enhanced] > [data-slot=phone-country]{display:none}
   &:not([data-enhanced]) > [data-slot=phone-country-trigger]{display:none}
 }
 [data-slot=phone-country]{flex:none;width:10.5rem;max-width:50%;height:100%;padding:0 1.5rem 0 .5rem;border:0;border-inline-end:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius)) 0 0 var(--radius-field,var(--radius));background:transparent;color:var(--fg);font-size:13px;text-overflow:ellipsis;
   &:dir(rtl){border-radius:0 var(--radius-field,var(--radius)) var(--radius-field,var(--radius)) 0}
-  &:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+  &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:-2px;box-shadow:var(--btn-focus-shadow)}
   & option,& optgroup{background:var(--field,var(--ink-1));color:var(--fg)}
 }
 [data-slot=phone-country-trigger]{display:flex;flex:none;align-items:center;gap:.375rem;height:100%;padding-inline:.5rem .375rem;border:0;border-inline-end:1px solid var(--line-2);background:transparent;color:var(--fg);font:inherit;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;border-start-start-radius:var(--radius);border-end-start-radius:var(--radius);
   &:hover{background:var(--ink-2)}
-  &:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+  &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:-2px;box-shadow:var(--btn-focus-shadow)}
   &:disabled{cursor:not-allowed}
   & [data-slot=icon]{width:14px;height:14px;color:var(--fg-3)}
 }
@@ -36,7 +37,7 @@
 }
 [data-slot=phone-search]{display:block;width:100%;height:2.25rem;padding-inline:2.125rem .75rem;border:0;background:transparent;color:var(--fg);font:inherit;font-size:14px;
   &::placeholder{color:var(--placeholder,var(--fg-3))}
-  &:focus{outline:0}
+  &:focus{outline:0;box-shadow:none}
   &::-webkit-search-cancel-button{display:none}
 }
 [data-slot=phone-options]{flex:1;width:100%;min-height:0;margin:0;padding:.25rem;overflow-y:auto;overscroll-behavior:contain;list-style:none}
@@ -48,4 +49,5 @@
 [data-slot=phone-option-name]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-slot=phone-option-code]{display:inline-flex;flex:1;align-items:center;color:var(--fg-3);font-size:13px;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
 [data-slot=phone-empty]{margin:0;padding:1.5rem .75rem;color:var(--fg-3);font-size:13px;text-align:center}
+@media (max-width:767px){[data-slot=phone-input]{height:var(--field-touch-h,var(--field-md,2rem))}}
 @media (forced-colors:active){[data-slot=phone-input]{border:1px solid ButtonText}[data-slot=phone-options] [role=option][data-active]{forced-color-adjust:none;background:Highlight;color:HighlightText}}

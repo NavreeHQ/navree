@@ -4,8 +4,8 @@
 //! value of its own that a theme of your own carries beside its spec
 //! ([`Theme::with_shape`](super::Theme::with_shape)): the corners of each kind of part
 //! ([`Corners`]), the type scale ([`TypeScale`]), the sizes of controls, the shell and the
-//! page ([`Sizes`]), and how raised parts stand off the page ([`Elevation`]). Each value is a
-//! CSS custom property that
+//! page ([`Sizes`]), how raised parts stand off the page ([`Elevation`] and [`Shadows`]),
+//! and discrete style choices ([`Looks`]). Each value is a CSS custom property that
 //! the stylesheet reads with today's value as its fallback
 //! (`var(--radius-button,var(--radius))`), and a theme's stylesheet writes it only when the
 //! shape sets it. So a theme with the default shape, and every
@@ -19,6 +19,8 @@ use std::fmt::Write as _;
 use std::sync::LazyLock;
 
 use serde_json::{Map, Value};
+
+use super::Rgb;
 
 /// A corner: a length, or round ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -57,7 +59,7 @@ impl Corner {
 }
 
 /// How many kinds of part take a corner of their own.
-const PARTS: usize = 10;
+const PARTS: usize = 14;
 
 /// The corners of each kind of part. A part you don't set keeps the theme's
 /// [`Radius`](super::Radius): its control corner for controls and rows, its surface corner
@@ -141,6 +143,29 @@ impl Corners {
     pub const fn sidebar_card(self, corner: Corner) -> Self {
         self.with(9, corner)
     }
+
+    /// Toasts (`--radius-toast`). Without it, `--radius-lg`.
+    pub const fn toast(self, corner: Corner) -> Self {
+        self.with(10, corner)
+    }
+
+    /// Filter chips (`--radius-chip`). Without it, a pill.
+    pub const fn chip(self, corner: Corner) -> Self {
+        self.with(11, corner)
+    }
+
+    /// A sidebar link's count when drawn as a chip (`--radius-count`). Without it, `--radius`.
+    pub const fn count(self, corner: Corner) -> Self {
+        self.with(12, corner)
+    }
+
+    /// The icon box of an empty or state block (`--radius-empty-media`). Without it, `--radius`.
+    pub const fn empty_media(self, corner: Corner) -> Self {
+        self.with(13, corner)
+    }
+
+    /// The longest short-form segment this group can write.
+    pub(crate) const FORM_MOST: usize = 2 + PARTS * (1 + Kind::Corner.width());
 
     /// Whether no part has a corner of its own.
     pub fn is_empty(&self) -> bool {
@@ -293,11 +318,19 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 36;
+const STEPS: usize = 49;
 
 /// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
 /// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
 const FIRST_STEPS: usize = 24;
+
+/// How many characters one text step's entry takes in the short form (key + 5 fields).
+const STEP_FORM: usize = 1
+    + Kind::Size.width()
+    + Kind::Line.width()
+    + Kind::Weight.width()
+    + Kind::Tracking.width()
+    + Kind::Face.width();
 
 /// The type scale: a [`TextStyle`] for each kind of text the toolkit draws that a design sets
 /// apart. A kind you don't set keeps the toolkit's. Sizes are pixels, so text keeps its size
@@ -533,6 +566,77 @@ impl TypeScale {
         self.with(35, style)
     }
 
+    /// The title of a record page header (`--text-record-title-*`). Without it: the page title's.
+    pub const fn record_title(self, style: TextStyle) -> Self {
+        self.with(36, style)
+    }
+
+    /// Toned text (`--text-toned-*`). Without it: inherits (weight is read).
+    pub const fn toned(self, style: TextStyle) -> Self {
+        self.with(37, style)
+    }
+
+    /// The required-field marker (`--text-required-*`). Without it: inherits (weight is read).
+    pub const fn required(self, style: TextStyle) -> Self {
+        self.with(38, style)
+    }
+
+    /// A field's placeholder text (`--text-placeholder-*`). Without it: inherits (weight is read).
+    pub const fn placeholder(self, style: TextStyle) -> Self {
+        self.with(39, style)
+    }
+
+    /// The sidebar's current link (`--text-nav-current-*`). Without it: weight 500.
+    pub const fn nav_current(self, style: TextStyle) -> Self {
+        self.with(40, style)
+    }
+
+    /// A sidebar link's count (`--text-sidebar-count-*`). Without it: 400, 12 px, mono.
+    pub const fn sidebar_count(self, style: TextStyle) -> Self {
+        self.with(41, style)
+    }
+
+    /// A filter chip's label (`--text-chip-*`). Without it: 12 px, line 1.33, weight 500.
+    pub const fn chip(self, style: TextStyle) -> Self {
+        self.with(42, style)
+    }
+
+    /// The count inside a filter chip (`--text-chip-count-*`). Without it: weight 600.
+    pub const fn chip_count(self, style: TextStyle) -> Self {
+        self.with(43, style)
+    }
+
+    /// An inline link button (`--text-inline-link-*`). Without it: inherits.
+    pub const fn inline_link(self, style: TextStyle) -> Self {
+        self.with(44, style)
+    }
+
+    /// A toast's action (`--text-toast-action-*`). Without it: inherits when drawn as a link,
+    /// 13 px, 500, line 1 as a button.
+    pub const fn toast_action(self, style: TextStyle) -> Self {
+        self.with(45, style)
+    }
+
+    /// A stacked key-value list's key (`--text-detail-key-*`). Without it: the caption step's.
+    pub const fn detail_key(self, style: TextStyle) -> Self {
+        self.with(46, style)
+    }
+
+    /// A stacked key-value list's value (`--text-detail-value-*`). Without it: 14 px, line 20 px,
+    /// weight 500.
+    pub const fn detail_value(self, style: TextStyle) -> Self {
+        self.with(47, style)
+    }
+
+    /// Input text on phones (`--text-touch-input-*`). Without it: 16 px.
+    pub const fn touch_input(self, style: TextStyle) -> Self {
+        self.with(48, style)
+    }
+
+    /// The longest short-form segments the type scale can write (`-t` and `-u`).
+    pub(crate) const FORM_MOST: usize =
+        (2 + FIRST_STEPS * STEP_FORM) + (2 + (STEPS - FIRST_STEPS) * STEP_FORM);
+
     /// Whether no kind of text has a style of its own.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|style| *style == TextStyle::new())
@@ -580,6 +684,19 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-auth-input", 'j', "auth_input"),
     ("text-auth-link", 'k', "auth_link"),
     ("text-stepper-value", 'l', "stepper_value"),
+    ("text-record-title", 'm', "record_title"),
+    ("text-toned", 'n', "toned"),
+    ("text-required", 'o', "required"),
+    ("text-placeholder", 'p', "placeholder"),
+    ("text-nav-current", 'q', "nav_current"),
+    ("text-sidebar-count", 'r', "sidebar_count"),
+    ("text-chip", 's', "chip"),
+    ("text-chip-count", 't', "chip_count"),
+    ("text-inline-link", 'u', "inline_link"),
+    ("text-toast-action", 'v', "toast_action"),
+    ("text-detail-key", 'w', "detail_key"),
+    ("text-detail-value", 'x', "detail_value"),
+    ("text-touch-input", 'y', "touch_input"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
@@ -654,25 +771,26 @@ impl ControlSizes {
     }
 }
 
-/// Field heights in px by [`Size`](crate::Size) step, and their inner padding: inputs, input
-/// groups, native selects, the select and combobox controls and the phone input. A field takes
-/// a step with `Input::size`, so one page can draw 44 px fields and the rest 36 px. Without
-/// them: the control heights, and 10 px of padding.
+/// Field heights in px by [`Size`](crate::Size) step, inner padding, label gap, textarea
+/// minimum height and touch height: inputs, input groups, native selects, the select and
+/// combobox controls and the phone input. A field takes a step with `Input::size`, so one
+/// page can draw 44 px fields and the rest 36 px. Without them: the control heights, 10 px
+/// of padding, 6 px between a label and its field, and a 72 px minimum textarea height.
 ///
 /// ```
 /// use navree_ui::theme::FieldSizes;
 ///
-/// let fields = FieldSizes::new().md(40).lg(44).padding_x(14);
+/// let fields = FieldSizes::new().md(40).lg(44).padding_x(14).label_gap(8);
 /// assert_ne!(fields, FieldSizes::new());
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct FieldSizes([Option<i32>; 5]);
+pub struct FieldSizes([Option<i32>; 5], [Option<i32>; 3]);
 
 impl FieldSizes {
     /// Every step the toolkit's.
     pub const fn new() -> Self {
-        Self([None; 5])
+        Self([None; 5], [None; 3])
     }
 
     /// `Size::Xs`, from 16 to 64 px.
@@ -704,10 +822,31 @@ impl FieldSizes {
         self.0[4] = Some(px as i32);
         self
     }
+
+    /// The space between a field's label, control and hint, from 0 to 32 px (`--field-gap`).
+    /// Without it: 6 px.
+    pub const fn label_gap(mut self, px: u16) -> Self {
+        self.1[0] = Some(px as i32);
+        self
+    }
+
+    /// The least height of a text area, from 32 to 320 px (`--textarea-min-h`). Without it:
+    /// 72 px.
+    pub const fn textarea_min_height(mut self, px: u16) -> Self {
+        self.1[1] = Some(px as i32);
+        self
+    }
+
+    /// A field's height on phones, from 24 to 72 px (`--field-touch-h`). Without it: the
+    /// field's own height.
+    pub const fn touch_height(mut self, px: u16) -> Self {
+        self.1[2] = Some(px as i32);
+        self
+    }
 }
 
-/// The sidebar's sizes in px. Without them: 256 px wide, 8 px insets, 8 px between its blocks
-/// and 32 px items.
+/// The sidebar's sizes in px. Without them: 256 px wide, 48 px collapsed to icons, 8 px
+/// insets, 8 px between its blocks and 32 px items.
 ///
 /// ```
 /// use navree_ui::theme::SidebarSizes;
@@ -717,12 +856,12 @@ impl FieldSizes {
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct SidebarSizes([Option<i32>; 5], [Option<i32>; 8]);
+pub struct SidebarSizes([Option<i32>; 5], [Option<i32>; 8], [Option<i32>; 4]);
 
 impl SidebarSizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; 5], [None; 8])
+        Self([None; 5], [None; 8], [None; 4])
     }
 
     /// Its width open, from 160 to 400 px (`--sidebar-w`).
@@ -807,17 +946,44 @@ impl SidebarSizes {
         self.1[7] = Some(px as i32);
         self
     }
+
+    /// Its width collapsed to icons, from 32 to 96 px (`--sidebar-w-icon`). Without it: 48 px.
+    pub const fn rail_width(mut self, px: u16) -> Self {
+        self.2[0] = Some(px as i32);
+        self
+    }
+
+    /// The height of a link's count when drawn as a chip, from 12 to 32 px
+    /// (`--sidebar-count-h`). Without it: 16 px.
+    pub const fn count_height(mut self, px: u16) -> Self {
+        self.2[1] = Some(px as i32);
+        self
+    }
+
+    /// The dot width of a dotted group label rule, from 1 to 8 px (`--sidebar-rule-dot`).
+    /// Without it: 1 px.
+    pub const fn rule_dot(mut self, px: u16) -> Self {
+        self.2[2] = Some(px as i32);
+        self
+    }
+
+    /// The gap between dots of a dotted group label rule, from 1 to 16 px
+    /// (`--sidebar-rule-gap`). Without it: 4 px.
+    pub const fn rule_gap(mut self, px: u16) -> Self {
+        self.2[3] = Some(px as i32);
+        self
+    }
 }
 
 /// The top bar's sizes in px. Without them: 48 px high, 12 px at its sides.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct TopbarSizes([Option<i32>; 2]);
+pub struct TopbarSizes([Option<i32>; 2], [Option<i32>; 1]);
 
 impl TopbarSizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; 2])
+        Self([None; 2], [None; 1])
     }
 
     /// Its height, from 32 to 96 px (`--topbar-h`).
@@ -829,6 +995,12 @@ impl TopbarSizes {
     /// The space at its sides, from 0 to 64 px.
     pub const fn inset_x(mut self, px: u16) -> Self {
         self.0[1] = Some(px as i32);
+        self
+    }
+
+    /// Its height on phones, from 32 to 96 px (`--topbar-h-phone`). Without it: its height.
+    pub const fn phone_height(mut self, px: u16) -> Self {
+        self.1[0] = Some(px as i32);
         self
     }
 }
@@ -877,15 +1049,16 @@ impl PageSizes {
     }
 }
 
-/// The padding of cards and stats in px. Without them: 16 px.
+/// The padding of cards, stats and record headers in px. Without them: 16 px for cards and
+/// stats, 12 px and 16 px for a record header.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct CardSizes([Option<i32>; 3]);
+pub struct CardSizes([Option<i32>; 3], [Option<i32>; 2]);
 
 impl CardSizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; 3])
+        Self([None; 3], [None; 2])
     }
 
     /// A card's padding, around its header, its content and its footer, from 0 to 64 px.
@@ -903,6 +1076,104 @@ impl CardSizes {
     /// A stat's padding at its sides, from 0 to 64 px.
     pub const fn stat_padding_x(mut self, px: u16) -> Self {
         self.0[2] = Some(px as i32);
+        self
+    }
+
+    /// A record header's padding above and below, from 0 to 64 px (`--record-py`). Without
+    /// it: 12 px.
+    pub const fn record_padding_y(mut self, px: u16) -> Self {
+        self.1[0] = Some(px as i32);
+        self
+    }
+
+    /// A record header's padding at its sides, from 0 to 64 px (`--record-px`). Without it:
+    /// 16 px.
+    pub const fn record_padding_x(mut self, px: u16) -> Self {
+        self.1[1] = Some(px as i32);
+        self
+    }
+}
+
+/// An empty or state block's sizes in px. Without them: 32 px above and below, 24 px at the
+/// sides, and a 32 px icon box (40 px on a state block).
+///
+/// ```
+/// use navree_ui::theme::EmptySizes;
+///
+/// let empty = EmptySizes::new().padding_y(40).padding_x(24).media(44);
+/// assert_ne!(empty, EmptySizes::new());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct EmptySizes([Option<i32>; 3]);
+
+impl EmptySizes {
+    /// Every size the toolkit's.
+    pub const fn new() -> Self {
+        Self([None; 3])
+    }
+
+    /// The padding above and below, from 0 to 128 px (`--empty-py`). Without it: 32 px.
+    pub const fn padding_y(mut self, px: u16) -> Self {
+        self.0[0] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the sides, from 0 to 128 px (`--empty-px`). Without it: 24 px.
+    pub const fn padding_x(mut self, px: u16) -> Self {
+        self.0[1] = Some(px as i32);
+        self
+    }
+
+    /// The side of the icon box, from 16 to 96 px (`--empty-media-size`). Without it: 32 px
+    /// on an empty block, 40 px on a state block.
+    pub const fn media(mut self, px: u16) -> Self {
+        self.0[2] = Some(px as i32);
+        self
+    }
+}
+
+/// Filter chips' sizes in px. Without them: the xs control height, 8 px start padding, 10 px
+/// end padding and 6 px between items inside a chip.
+///
+/// ```
+/// use navree_ui::theme::ChipSizes;
+///
+/// let chips = ChipSizes::new().height(28).padding_start(10).padding_end(12).gap(6);
+/// assert_ne!(chips, ChipSizes::new());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct ChipSizes([Option<i32>; 4]);
+
+impl ChipSizes {
+    /// Every size the toolkit's.
+    pub const fn new() -> Self {
+        Self([None; 4])
+    }
+
+    /// A chip's height, from 16 to 64 px (`--chip-h`). Without it: `--control-xs` (24 px).
+    pub const fn height(mut self, px: u16) -> Self {
+        self.0[0] = Some(px as i32);
+        self
+    }
+
+    /// The padding at a chip's start, from 0 to 32 px (`--chip-ps`). Without it: 8 px.
+    pub const fn padding_start(mut self, px: u16) -> Self {
+        self.0[1] = Some(px as i32);
+        self
+    }
+
+    /// The padding at a chip's end, from 0 to 32 px (`--chip-pe`). Without it: 10 px.
+    pub const fn padding_end(mut self, px: u16) -> Self {
+        self.0[2] = Some(px as i32);
+        self
+    }
+
+    /// The space between a chip's dot, label and count, from 0 to 32 px (`--chip-gap`).
+    /// Without it: 6 px.
+    pub const fn gap(mut self, px: u16) -> Self {
+        self.0[3] = Some(px as i32);
         self
     }
 }
@@ -955,9 +1226,12 @@ const SIZES: usize = 25;
 /// has no room beside.
 const MORE: usize = 20;
 
-/// The sizes of controls, fields, badges, the shell, the page and cards, in px. A size you
-/// don't set keeps the toolkit's, which follows the theme's density; one you set is the
-/// pixels you give, whatever the density.
+/// How many sizes it can set in the third sizes group (`-b`).
+const EXTRA: usize = 22;
+
+/// The sizes of controls, fields, badges, the shell, the page, cards, empty blocks and
+/// chips, in px. A size you don't set keeps the toolkit's, which follows the theme's density;
+/// one you set is the pixels you give, whatever the density.
 ///
 /// ```
 /// use navree_ui::theme::{ControlSizes, FieldSizes, PageSizes, SidebarSizes, Sizes, TopbarSizes};
@@ -972,18 +1246,31 @@ const MORE: usize = 20;
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct Sizes([Option<i32>; SIZES], [Option<i32>; MORE]);
+pub struct Sizes(
+    [Option<i32>; SIZES],
+    [Option<i32>; MORE],
+    [Option<i32>; EXTRA],
+);
 
 impl Sizes {
     /// Every size the toolkit's.
     pub const fn new() -> Self {
-        Self([None; SIZES], [None; MORE])
+        Self([None; SIZES], [None; MORE], [None; EXTRA])
     }
 
     const fn put_more<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
         let mut at = 0;
         while at < N {
             self.1[from + at] = part[at];
+            at += 1;
+        }
+        self
+    }
+
+    const fn put_extra<const N: usize>(mut self, from: usize, part: [Option<i32>; N]) -> Self {
+        let mut at = 0;
+        while at < N {
+            self.2[from + at] = part[at];
             at += 1;
         }
         self
@@ -1003,9 +1290,9 @@ impl Sizes {
         self.put(0, controls.0)
     }
 
-    /// The fields' heights and padding, in place of any set before.
+    /// The fields' heights, padding and gaps, in place of any set before.
     pub const fn fields(self, fields: FieldSizes) -> Self {
-        self.put(4, fields.0)
+        self.put(4, fields.0).put_extra(4, fields.1)
     }
 
     /// A badge's height, from 14 to 40 px. Without it: 20 px.
@@ -1049,6 +1336,27 @@ impl Sizes {
         self
     }
 
+    /// The gap between a focused control and its outer ring when a ring focus look is chosen,
+    /// from 0 to 8 px (`--focus-ring-gap`). Without it: 2 px.
+    pub const fn focus_ring_gap(mut self, px: u16) -> Self {
+        self.2[8] = Some(px as i32);
+        self
+    }
+
+    /// The thickness of the outer focus ring when a ring focus look is chosen, from 1 to 8 px
+    /// (`--focus-ring-w`). Without it: 2 px.
+    pub const fn focus_ring_width(mut self, px: u16) -> Self {
+        self.2[9] = Some(px as i32);
+        self
+    }
+
+    /// The spread of the focus halo when a halo focus look is chosen, from 1 to 12 px
+    /// (`--focus-halo-w`). Without it: 3 px.
+    pub const fn focus_halo(mut self, px: u16) -> Self {
+        self.2[10] = Some(px as i32);
+        self
+    }
+
     /// The width of the stroke of an icon, from 1 to 3 px, to two places: the toolkit's icons
     /// are drawn with a line of one width, which a design may set a little thicker or thinner.
     /// Without it: 1.75 px.
@@ -1064,7 +1372,9 @@ impl Sizes {
 
     /// The sidebar's sizes, in place of any set before.
     pub const fn sidebar(self, sidebar: SidebarSizes) -> Self {
-        self.put(10, sidebar.0).put_more(10, sidebar.1)
+        self.put(10, sidebar.0)
+            .put_more(10, sidebar.1)
+            .put_extra(0, sidebar.2)
     }
 
     /// The height of a [segmented button group](crate::ButtonGroup::segmented)'s track, from 24
@@ -1083,7 +1393,7 @@ impl Sizes {
 
     /// The top bar's sizes, in place of any set before.
     pub const fn topbar(self, topbar: TopbarSizes) -> Self {
-        self.put(15, topbar.0)
+        self.put(15, topbar.0).put_extra(7, topbar.1)
     }
 
     /// The page's sizes, in place of any set before.
@@ -1091,14 +1401,48 @@ impl Sizes {
         self.put(17, page.0)
     }
 
-    /// The padding of cards and stats, in place of any set before.
+    /// The padding of cards, stats and record headers, in place of any set before.
     pub const fn cards(self, cards: CardSizes) -> Self {
-        self.put(22, cards.0)
+        self.put(22, cards.0).put_extra(11, cards.1)
     }
+
+    /// Empty and state blocks' sizes, in place of any set before.
+    pub const fn empty(self, empty: EmptySizes) -> Self {
+        self.put_extra(13, empty.0)
+    }
+
+    /// Filter chips' sizes, in place of any set before.
+    pub const fn chips(self, chips: ChipSizes) -> Self {
+        self.put_extra(16, chips.0)
+    }
+
+    /// The gap between pairs of a stacked key-value list, from 0 to 64 px (`--kv-stack-gap`).
+    /// Without it: 12 px.
+    pub const fn stack_gap(mut self, px: u16) -> Self {
+        self.2[20] = Some(px as i32);
+        self
+    }
+
+    /// The gap between a key and its value in a stacked key-value list, from 0 to 32 px
+    /// (`--kv-stack-inner`). Without it: 2 px.
+    pub const fn stack_inner_gap(mut self, px: u16) -> Self {
+        self.2[21] = Some(px as i32);
+        self
+    }
+
+    /// The longest short-form segments the third sizes group (`-b`) can write.
+    pub(crate) const EXTRA_FORM_MOST: usize = 2 + EXTRA * (1 + Kind::Length(0, 0).width());
+
+    /// The longest short-form segments all sizes groups (`-s`, `-a`, `-b`) can write.
+    pub(crate) const FORM_MOST: usize = (2 + SIZES * (1 + Kind::Length(0, 0).width()))
+        + (2 + (MORE - 1) * (1 + Kind::Length(0, 0).width()) + (1 + Kind::Stroke.width()))
+        + Self::EXTRA_FORM_MOST;
 
     /// Whether no size is set.
     pub fn is_empty(&self) -> bool {
-        self.0.iter().all(Option::is_none) && self.1.iter().all(Option::is_none)
+        self.0.iter().all(Option::is_none)
+            && self.1.iter().all(Option::is_none)
+            && self.2.iter().all(Option::is_none)
     }
 }
 
@@ -1223,8 +1567,55 @@ const MORE_TABLE: [(&str, u16, u16, &str, &str, bool); MORE] = [
     ("timeline-time-w", 32, 160, "", "timeline_time_width", false),
 ];
 
+/// The sizes of the third group (`-b`), in the same columns as [`SIZE_TABLE`].
+const EXTRA_TABLE: [(&str, u16, u16, &str, &str, bool); EXTRA] = [
+    ("sidebar-w-icon", 32, 96, "SidebarSizes", "rail_width", true),
+    (
+        "sidebar-count-h",
+        12,
+        32,
+        "SidebarSizes",
+        "count_height",
+        false,
+    ),
+    ("sidebar-rule-dot", 1, 8, "SidebarSizes", "rule_dot", false),
+    ("sidebar-rule-gap", 1, 16, "SidebarSizes", "rule_gap", false),
+    ("field-gap", 0, 32, "FieldSizes", "label_gap", false),
+    (
+        "textarea-min-h",
+        32,
+        320,
+        "FieldSizes",
+        "textarea_min_height",
+        false,
+    ),
+    ("field-touch-h", 24, 72, "FieldSizes", "touch_height", false),
+    (
+        "topbar-h-phone",
+        32,
+        96,
+        "TopbarSizes",
+        "phone_height",
+        false,
+    ),
+    ("focus-ring-gap", 0, 8, "", "focus_ring_gap", false),
+    ("focus-ring-w", 1, 8, "", "focus_ring_width", false),
+    ("focus-halo-w", 1, 12, "", "focus_halo", false),
+    ("record-py", 0, 64, "CardSizes", "record_padding_y", false),
+    ("record-px", 0, 64, "CardSizes", "record_padding_x", false),
+    ("empty-py", 0, 128, "EmptySizes", "padding_y", false),
+    ("empty-px", 0, 128, "EmptySizes", "padding_x", false),
+    ("empty-media-size", 16, 96, "EmptySizes", "media", false),
+    ("chip-h", 16, 64, "ChipSizes", "height", false),
+    ("chip-ps", 0, 32, "ChipSizes", "padding_start", false),
+    ("chip-pe", 0, 32, "ChipSizes", "padding_end", false),
+    ("chip-gap", 0, 32, "ChipSizes", "gap", false),
+    ("kv-stack-gap", 0, 64, "", "stack_gap", false),
+    ("kv-stack-inner", 0, 32, "", "stack_inner_gap", false),
+];
+
 /// The method on [`Sizes`] that takes each builder.
-const SIZE_BUILDERS: [(&str, &str); 7] = [
+const SIZE_BUILDERS: [(&str, &str); 9] = [
     ("ControlSizes", "controls"),
     ("FieldSizes", "fields"),
     ("SidebarSizes", "sidebar"),
@@ -1232,6 +1623,8 @@ const SIZE_BUILDERS: [(&str, &str); 7] = [
     ("PageSizes", "page"),
     ("CardSizes", "cards"),
     ("TableSizes", "tables"),
+    ("EmptySizes", "empty"),
+    ("ChipSizes", "chips"),
 ];
 
 /// How raised and floating parts stand off the page. A part's shadow is derived from the
@@ -1249,6 +1642,9 @@ pub enum Elevation {
 }
 
 impl Elevation {
+    /// The longest short-form segment this group can write (`-ea1`).
+    pub(crate) const FORM_MOST: usize = 2 + 1 + Kind::Elevation.width();
+
     const fn value(self) -> Option<i32> {
         match self {
             Self::Flat => None,
@@ -1257,24 +1653,1327 @@ impl Elevation {
     }
 }
 
-/// The two shadows of [`Elevation::Soft`]: `;--shadow-raised:...;--shadow-floating:...`,
-/// each colour `light-dark()` of the light palette's text at a low alpha and black at a higher
-/// one.
-fn shadows(spec: &super::ThemeSpec, out: &mut String) {
+/// The raised shadow of [`Elevation::Soft`]: `;--shadow-raised:...`.
+fn elevation_raised(spec: &super::ThemeSpec, out: &mut String) {
     let fg = spec.light.get(super::Token::Fg);
-    let shade = |out: &mut String, light: &str, dark: &str| {
+    let _ = write!(
+        out,
+        ";--shadow-raised:0 1px 2px light-dark(rgb({} {} {}/.08),rgb(0 0 0/.4))",
+        fg.r, fg.g, fg.b
+    );
+}
+
+/// The floating shadow of [`Elevation::Soft`]: `;--shadow-floating:...`.
+fn elevation_floating(spec: &super::ThemeSpec, out: &mut String) {
+    let fg = spec.light.get(super::Token::Fg);
+    let _ = write!(
+        out,
+        ";--shadow-floating:0 1px 2px light-dark(rgb({0} {1} {2}/.04),rgb(0 0 0/.3)),0 16px 40px -16px light-dark(rgb({0} {1} {2}/.14),rgb(0 0 0/.55))",
+        fg.r, fg.g, fg.b
+    );
+}
+
+/// One layer of a [`Shadow`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct ShadowLayer {
+    x: i16,
+    y: i16,
+    blur: u16,
+    spread: i16,
+    light: (Rgb, u8),
+    dark: (Rgb, u8),
+}
+
+/// The shadow offset range in px, along x.
+const SHADOW_X_MIN: i16 = -32;
+const SHADOW_X_MAX: i16 = 32;
+/// The shadow offset range in px, along y.
+const SHADOW_Y_MIN: i16 = -32;
+const SHADOW_Y_MAX: i16 = 64;
+/// The largest blur in px.
+const SHADOW_BLUR_MAX: u16 = 96;
+/// The shadow spread range in px.
+const SHADOW_SPREAD_MIN: i16 = -32;
+const SHADOW_SPREAD_MAX: i16 = 32;
+/// The largest alpha, in percent.
+const SHADOW_ALPHA_MAX: u8 = 100;
+/// Added to signed shadow lengths so they encode non-negative in the short form.
+const SHADOW_OFFSET: i16 = 32;
+/// How many characters one shadow layer takes in the short form.
+const SHADOW_LAYER_FORM: usize = 2 + 2 + 2 + 2 + 6 + 2 + 6 + 2;
+
+impl ShadowLayer {
+    fn check(self, name: &str, out: &mut Vec<(String, String)>) {
+        if !(SHADOW_X_MIN..=SHADOW_X_MAX).contains(&self.x) {
+            out.push((
+                name.to_owned(),
+                format!("A shadow's x offset takes {SHADOW_X_MIN} to {SHADOW_X_MAX} px."),
+            ));
+        }
+        if !(SHADOW_Y_MIN..=SHADOW_Y_MAX).contains(&self.y) {
+            out.push((
+                name.to_owned(),
+                format!("A shadow's y offset takes {SHADOW_Y_MIN} to {SHADOW_Y_MAX} px."),
+            ));
+        }
+        if self.blur > SHADOW_BLUR_MAX {
+            out.push((
+                name.to_owned(),
+                format!("A shadow's blur takes 0 to {SHADOW_BLUR_MAX} px."),
+            ));
+        }
+        if !(SHADOW_SPREAD_MIN..=SHADOW_SPREAD_MAX).contains(&self.spread) {
+            out.push((
+                name.to_owned(),
+                format!("A shadow's spread takes {SHADOW_SPREAD_MIN} to {SHADOW_SPREAD_MAX} px."),
+            ));
+        }
+        if self.light.1 > SHADOW_ALPHA_MAX || self.dark.1 > SHADOW_ALPHA_MAX {
+            out.push((
+                name.to_owned(),
+                format!("A shadow's alpha takes 0 to {SHADOW_ALPHA_MAX}."),
+            ));
+        }
+    }
+
+    fn css(self, out: &mut String) {
+        fn px(value: i32, out: &mut String) {
+            if value == 0 {
+                out.push('0');
+            } else {
+                let _ = write!(out, "{value}px");
+            }
+        }
+        fn shade((colour, alpha): (Rgb, u8), out: &mut String) {
+            let _ = write!(out, "rgb({} {} {}/{alpha}%)", colour.r, colour.g, colour.b);
+        }
+        px(i32::from(self.x), out);
+        out.push(' ');
+        px(i32::from(self.y), out);
+        out.push(' ');
+        px(i32::from(self.blur), out);
+        if self.spread != 0 {
+            out.push(' ');
+            px(i32::from(self.spread), out);
+        }
+        out.push(' ');
+        if self.light == self.dark {
+            shade(self.light, out);
+        } else {
+            out.push_str("light-dark(");
+            shade(self.light, out);
+            out.push(',');
+            shade(self.dark, out);
+            out.push(')');
+        }
+    }
+
+    fn encode(self, out: &mut String) {
+        let two = |n: u32, out: &mut String| {
+            out.push(char::from_digit((n / 36) % 36, 36).unwrap_or(UNSET));
+            out.push(char::from_digit(n % 36, 36).unwrap_or(UNSET));
+        };
+        two(u32::try_from(self.x + SHADOW_OFFSET).unwrap_or(0), out);
+        two(u32::try_from(self.y + SHADOW_OFFSET).unwrap_or(0), out);
+        two(u32::from(self.blur), out);
+        two(u32::try_from(self.spread + SHADOW_OFFSET).unwrap_or(0), out);
+        self.light.0.write_digits(out);
+        two(u32::from(self.light.1), out);
+        self.dark.0.write_digits(out);
+        two(u32::from(self.dark.1), out);
+    }
+
+    fn decode(text: &str) -> Option<Self> {
+        if text.len() != SHADOW_LAYER_FORM {
+            return None;
+        }
+        let b36 = |part: &str| -> Option<i32> {
+            if !part
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
+            {
+                return None;
+            }
+            i32::try_from(u32::from_str_radix(part, 36).ok()?).ok()
+        };
+        let hex = |part: &str| -> Option<Rgb> {
+            if !part
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return None;
+            }
+            Some(Rgb::hex(u32::from_str_radix(part, 16).ok()?))
+        };
+        let x = i16::try_from(b36(&text[0..2])?).ok()? - SHADOW_OFFSET;
+        let y = i16::try_from(b36(&text[2..4])?).ok()? - SHADOW_OFFSET;
+        let blur = u16::try_from(b36(&text[4..6])?).ok()?;
+        let spread = i16::try_from(b36(&text[6..8])?).ok()? - SHADOW_OFFSET;
+        let light_rgb = hex(&text[8..14])?;
+        let light_a = u8::try_from(b36(&text[14..16])?).ok()?;
+        let dark_rgb = hex(&text[16..22])?;
+        let dark_a = u8::try_from(b36(&text[22..24])?).ok()?;
+        if !(SHADOW_X_MIN..=SHADOW_X_MAX).contains(&x)
+            || !(SHADOW_Y_MIN..=SHADOW_Y_MAX).contains(&y)
+            || blur > SHADOW_BLUR_MAX
+            || !(SHADOW_SPREAD_MIN..=SHADOW_SPREAD_MAX).contains(&spread)
+            || light_a > SHADOW_ALPHA_MAX
+            || dark_a > SHADOW_ALPHA_MAX
+        {
+            return None;
+        }
+        Some(Self {
+            x,
+            y,
+            blur,
+            spread,
+            light: (light_rgb, light_a),
+            dark: (dark_rgb, dark_a),
+        })
+    }
+
+    fn json(self) -> Value {
+        let side = |(colour, alpha): (Rgb, u8)| {
+            let mut map = Map::new();
+            map.insert("colour".to_owned(), Value::String(colour.to_hex()));
+            map.insert("alpha".to_owned(), Value::from(alpha));
+            Value::Object(map)
+        };
+        let mut map = Map::new();
+        map.insert("x".to_owned(), Value::from(self.x));
+        map.insert("y".to_owned(), Value::from(self.y));
+        map.insert("blur".to_owned(), Value::from(self.blur));
+        map.insert("spread".to_owned(), Value::from(self.spread));
+        map.insert("light".to_owned(), side(self.light));
+        map.insert("dark".to_owned(), side(self.dark));
+        Value::Object(map)
+    }
+
+    fn from_json(value: &Value, at: &str, errors: &mut Vec<(String, String)>) -> Option<Self> {
+        let Value::Object(map) = value else {
+            errors.push((
+                at.to_owned(),
+                "Give a shadow layer with x, y, blur, spread, light and dark.".to_owned(),
+            ));
+            return None;
+        };
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "x" | "y" | "blur" | "spread" | "light" | "dark"
+            ) {
+                errors.push((
+                    format!("{at}.{}", super::codec::clip(key)),
+                    "This field is not part of a shadow layer.".to_owned(),
+                ));
+            }
+        }
+        let int = |key: &str| map.get(key).and_then(Value::as_i64);
+        let x = int("x").and_then(|n| i16::try_from(n).ok());
+        let y = int("y").and_then(|n| i16::try_from(n).ok());
+        let blur = int("blur").and_then(|n| u16::try_from(n).ok());
+        let spread = int("spread").and_then(|n| i16::try_from(n).ok());
+        if !x.is_some_and(|v| (SHADOW_X_MIN..=SHADOW_X_MAX).contains(&v)) {
+            errors.push((
+                format!("{at}.x"),
+                format!("A shadow's x offset takes {SHADOW_X_MIN} to {SHADOW_X_MAX} px."),
+            ));
+        }
+        if !y.is_some_and(|v| (SHADOW_Y_MIN..=SHADOW_Y_MAX).contains(&v)) {
+            errors.push((
+                format!("{at}.y"),
+                format!("A shadow's y offset takes {SHADOW_Y_MIN} to {SHADOW_Y_MAX} px."),
+            ));
+        }
+        if !blur.is_some_and(|v| v <= SHADOW_BLUR_MAX) {
+            errors.push((
+                format!("{at}.blur"),
+                format!("A shadow's blur takes 0 to {SHADOW_BLUR_MAX} px."),
+            ));
+        }
+        if !spread.is_some_and(|v| (SHADOW_SPREAD_MIN..=SHADOW_SPREAD_MAX).contains(&v)) {
+            errors.push((
+                format!("{at}.spread"),
+                format!("A shadow's spread takes {SHADOW_SPREAD_MIN} to {SHADOW_SPREAD_MAX} px."),
+            ));
+        }
+        let mut parse_side = |key: &str| -> Option<(Rgb, u8)> {
+            let side_at = format!("{at}.{key}");
+            let Some(Value::Object(obj)) = map.get(key) else {
+                errors.push((
+                    side_at,
+                    "Give a colour and an alpha from 0 to 100.".to_owned(),
+                ));
+                return None;
+            };
+            for field in obj.keys() {
+                if !matches!(field.as_str(), "colour" | "alpha") {
+                    errors.push((
+                        format!("{side_at}.{}", super::codec::clip(field)),
+                        "This field is not part of a shadow colour.".to_owned(),
+                    ));
+                }
+            }
+            let colour = match obj.get("colour").and_then(Value::as_str) {
+                Some(text) => match Rgb::parse(text) {
+                    Ok(c) => Some(c),
+                    Err(why) => {
+                        errors.push((format!("{side_at}.colour"), why.to_string()));
+                        None
+                    }
+                },
+                None => {
+                    errors.push((
+                        format!("{side_at}.colour"),
+                        "Give a hex colour such as #000000.".to_owned(),
+                    ));
+                    None
+                }
+            };
+            let alpha = obj
+                .get("alpha")
+                .and_then(Value::as_u64)
+                .and_then(|n| u8::try_from(n).ok())
+                .filter(|n| *n <= SHADOW_ALPHA_MAX);
+            if alpha.is_none() {
+                errors.push((
+                    format!("{side_at}.alpha"),
+                    format!("A shadow's alpha takes 0 to {SHADOW_ALPHA_MAX}."),
+                ));
+            }
+            Some((colour?, alpha?))
+        };
+        let light = parse_side("light");
+        let dark = parse_side("dark");
+        let (Some(x), Some(y), Some(blur), Some(spread), Some(light), Some(dark)) =
+            (x, y, blur, spread, light, dark)
+        else {
+            return None;
+        };
+        if !(SHADOW_X_MIN..=SHADOW_X_MAX).contains(&x)
+            || !(SHADOW_Y_MIN..=SHADOW_Y_MAX).contains(&y)
+            || blur > SHADOW_BLUR_MAX
+            || !(SHADOW_SPREAD_MIN..=SHADOW_SPREAD_MAX).contains(&spread)
+        {
+            return None;
+        }
+        Some(Self {
+            x,
+            y,
+            blur,
+            spread,
+            light,
+            dark,
+        })
+    }
+
+    fn rust(self, out: &mut String) {
         let _ = write!(
             out,
-            "light-dark(rgb({} {} {}/{light}),rgb(0 0 0/{dark}))",
-            fg.r, fg.g, fg.b
+            ".layer({}, {}, {}, {}, (rgb(0x{:06x}), {}), (rgb(0x{:06x}), {}))",
+            self.x,
+            self.y,
+            self.blur,
+            self.spread,
+            self.light.0.to_u32(),
+            self.light.1,
+            self.dark.0.to_u32(),
+            self.dark.1
         );
-    };
-    out.push_str(";--shadow-raised:0 1px 2px ");
-    shade(out, ".08", ".4");
-    out.push_str(";--shadow-floating:0 1px 2px ");
-    shade(out, ".04", ".3");
-    out.push_str(",0 16px 40px -16px ");
-    shade(out, ".14", ".55");
+    }
+}
+
+/// A typed box shadow of up to two layers, with its colour and alpha (0 to 100) in light and
+/// dark mode.
+///
+/// ```
+/// use navree_ui::theme::{Rgb, Shadow};
+///
+/// let card = Shadow::new()
+///     .layer(0, 1, 2, 0, (Rgb::BLACK, 6), (Rgb::BLACK, 35))
+///     .layer(0, 4, 12, -2, (Rgb::BLACK, 8), (Rgb::BLACK, 45));
+/// assert!(!card.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct Shadow {
+    layers: [Option<ShadowLayer>; 2],
+    overflow: bool,
+}
+
+impl Shadow {
+    /// No layers: leaves the shadow unset.
+    pub const fn new() -> Self {
+        Self {
+            layers: [None, None],
+            overflow: false,
+        }
+    }
+
+    /// Adds a shadow layer (up to two). `x` takes -32 to 32 px, `y` takes -32 to 64 px,
+    /// `blur` takes 0 to 96 px, `spread` takes -32 to 32 px, and each alpha takes 0 to 100.
+    pub const fn layer(
+        mut self,
+        x: i16,
+        y: i16,
+        blur: u16,
+        spread: i16,
+        light: (Rgb, u8),
+        dark: (Rgb, u8),
+    ) -> Self {
+        let layer = ShadowLayer {
+            x,
+            y,
+            blur,
+            spread,
+            light,
+            dark,
+        };
+        if self.layers[0].is_none() {
+            self.layers[0] = Some(layer);
+        } else if self.layers[1].is_none() {
+            self.layers[1] = Some(layer);
+        } else {
+            self.overflow = true;
+        }
+        self
+    }
+
+    /// Whether no layer has been added.
+    pub fn is_empty(&self) -> bool {
+        self.layers[0].is_none() && !self.overflow
+    }
+
+    fn count(&self) -> usize {
+        usize::from(self.layers[0].is_some()) + usize::from(self.layers[1].is_some())
+    }
+
+    fn check(&self, name: &str, out: &mut Vec<(String, String)>) {
+        if self.overflow {
+            out.push((
+                name.to_owned(),
+                "A shadow takes at most two layers.".to_owned(),
+            ));
+        }
+        for layer in self.layers.into_iter().flatten() {
+            layer.check(name, out);
+        }
+    }
+
+    fn css(&self, out: &mut String) {
+        for (at, layer) in self.layers.into_iter().flatten().enumerate() {
+            if at > 0 {
+                out.push(',');
+            }
+            layer.css(out);
+        }
+    }
+
+    fn encode(&self, out: &mut String) {
+        out.push(if self.count() == 2 { '2' } else { '1' });
+        for layer in self.layers.into_iter().flatten() {
+            layer.encode(out);
+        }
+    }
+
+    fn json(&self) -> Value {
+        Value::Array(
+            self.layers
+                .into_iter()
+                .flatten()
+                .map(ShadowLayer::json)
+                .collect(),
+        )
+    }
+
+    fn from_json(value: &Value, at: &str, errors: &mut Vec<(String, String)>) -> Self {
+        let Value::Array(items) = value else {
+            errors.push((
+                at.to_owned(),
+                "Give one or two shadow layers as an array.".to_owned(),
+            ));
+            return Self::new();
+        };
+        if items.is_empty() || items.len() > 2 {
+            errors.push((
+                at.to_owned(),
+                "A shadow takes one or two layers.".to_owned(),
+            ));
+            return Self::new();
+        }
+        let mut shadow = Self::new();
+        for (i, item) in items.iter().enumerate() {
+            if let Some(layer) = ShadowLayer::from_json(item, &format!("{at}[{i}]"), errors) {
+                shadow.layers[i] = Some(layer);
+            }
+        }
+        shadow
+    }
+
+    fn rust(&self, out: &mut String) {
+        out.push_str("Shadow::new()");
+        for layer in self.layers.into_iter().flatten() {
+            layer.rust(out);
+        }
+    }
+}
+
+/// Custom shadows for raised controls, floating overlays and raised cards. Any shadow set
+/// here writes `--shadow-raised`, `--shadow-floating` or `--shadow-card`, overriding what
+/// [`Elevation::Soft`] would write for that slot.
+///
+/// ```
+/// use navree_ui::theme::{Rgb, Shadow, Shadows};
+///
+/// let shadows = Shadows::new()
+///     .raised(Shadow::new().layer(0, 1, 2, 0, (Rgb::BLACK, 8), (Rgb::BLACK, 40)))
+///     .card(Shadow::new().layer(0, 2, 6, 0, (Rgb::BLACK, 6), (Rgb::BLACK, 36)));
+/// assert!(!shadows.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct Shadows {
+    raised: Shadow,
+    floating: Shadow,
+    card: Shadow,
+}
+
+/// Each shadow slot: its custom property name, its short-form key and its builder method.
+const SHADOW_TABLE: [(&str, char, &str); 3] = [
+    ("shadow-raised", 'a', "raised"),
+    ("shadow-floating", 'b', "floating"),
+    ("shadow-card", 'c', "card"),
+];
+
+impl Shadows {
+    /// No custom shadows.
+    pub const fn new() -> Self {
+        Self {
+            raised: Shadow::new(),
+            floating: Shadow::new(),
+            card: Shadow::new(),
+        }
+    }
+
+    /// The shadow under raised controls (`--shadow-raised`).
+    pub const fn raised(mut self, shadow: Shadow) -> Self {
+        self.raised = shadow;
+        self
+    }
+
+    /// The shadow under floating overlays and floating toasts (`--shadow-floating`).
+    pub const fn floating(mut self, shadow: Shadow) -> Self {
+        self.floating = shadow;
+        self
+    }
+
+    /// The shadow under raised cards, stats, fact cards and table containers
+    /// (`--shadow-card`). Without it: `--shadow-raised`.
+    pub const fn card(mut self, shadow: Shadow) -> Self {
+        self.card = shadow;
+        self
+    }
+
+    /// The longest short-form segment this group can write (`-w...`).
+    pub(crate) const FORM_MOST: usize = 2 + 3 * (2 + 2 * SHADOW_LAYER_FORM);
+
+    /// Whether no shadow is set.
+    pub fn is_empty(&self) -> bool {
+        self.raised.is_empty() && self.floating.is_empty() && self.card.is_empty()
+    }
+
+    fn slot(&self, at: usize) -> &Shadow {
+        match at {
+            0 => &self.raised,
+            1 => &self.floating,
+            _ => &self.card,
+        }
+    }
+
+    fn slot_mut(&mut self, at: usize) -> &mut Shadow {
+        match at {
+            0 => &mut self.raised,
+            1 => &mut self.floating,
+            _ => &mut self.card,
+        }
+    }
+
+    fn errors(&self, out: &mut Vec<(String, String)>) {
+        for (at, (name, _, _)) in SHADOW_TABLE.iter().enumerate() {
+            self.slot(at).check(name, out);
+        }
+    }
+
+    fn css(&self, out: &mut String) {
+        for (at, (name, _, _)) in SHADOW_TABLE.iter().enumerate() {
+            let shadow = self.slot(at);
+            if !shadow.is_empty() {
+                let _ = write!(out, ";--{name}:");
+                shadow.css(out);
+            }
+        }
+    }
+
+    fn names(&self) -> Vec<String> {
+        SHADOW_TABLE
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| !self.slot(*at).is_empty())
+            .map(|(_, (name, _, _))| (*name).to_owned())
+            .collect()
+    }
+
+    fn form(&self, out: &mut String) {
+        if self.is_empty() {
+            return;
+        }
+        out.push_str("-w");
+        for (at, (_, key, _)) in SHADOW_TABLE.iter().enumerate() {
+            let shadow = self.slot(at);
+            if !shadow.is_empty() {
+                out.push(*key);
+                shadow.encode(out);
+            }
+        }
+    }
+
+    fn read_form(&mut self, text: &str) -> Option<()> {
+        if text.is_empty() || !self.is_empty() {
+            return None;
+        }
+        let mut rest = text;
+        let mut last = None;
+        while let Some(key) = rest.chars().next() {
+            if last.is_some_and(|last| key <= last) {
+                return None;
+            }
+            last = Some(key);
+            rest = &rest[key.len_utf8()..];
+            let at = SHADOW_TABLE.iter().position(|(_, k, _)| *k == key)?;
+            let count = match rest.chars().next()? {
+                '1' => 1,
+                '2' => 2,
+                _ => return None,
+            };
+            rest = &rest[1..];
+            let mut shadow = Shadow::new();
+            for i in 0..count {
+                let piece = rest.get(..SHADOW_LAYER_FORM)?;
+                rest = &rest[SHADOW_LAYER_FORM..];
+                shadow.layers[i] = Some(ShadowLayer::decode(piece)?);
+            }
+            *self.slot_mut(at) = shadow;
+        }
+        Some(())
+    }
+
+    fn json(&self, map: &mut Map<String, Value>) {
+        for (at, (name, _, _)) in SHADOW_TABLE.iter().enumerate() {
+            let shadow = self.slot(at);
+            if !shadow.is_empty() {
+                map.insert((*name).to_owned(), shadow.json());
+            }
+        }
+    }
+
+    fn parse_json_field(
+        &mut self,
+        name: &str,
+        value: &Value,
+        errors: &mut Vec<(String, String)>,
+    ) -> bool {
+        let Some(at) = SHADOW_TABLE.iter().position(|(n, _, _)| *n == name) else {
+            return false;
+        };
+        let at_name = format!("shape.{name}");
+        *self.slot_mut(at) = Shadow::from_json(value, &at_name, errors);
+        true
+    }
+
+    fn rust(&self, out: &mut String) {
+        if self.is_empty() {
+            return;
+        }
+        out.push_str("\n        .shadows(\n            Shadows::new()");
+        for (at, (_, _, method)) in SHADOW_TABLE.iter().enumerate() {
+            let shadow = self.slot(at);
+            if !shadow.is_empty() {
+                let _ = write!(out, "\n                .{method}(");
+                shadow.rust(out);
+                out.push(')');
+            }
+        }
+        out.push_str(",\n        )");
+    }
+}
+
+/// How keyboard focus is drawn on buttons and other interactive controls.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ButtonFocusLook {
+    /// A solid 2 px outline offset from the control, as the toolkit draws.
+    #[default]
+    Outline,
+    /// A box-shadow ring separated from the control by the surface colour behind it.
+    Ring,
+    /// A soft tinted halo around the control.
+    Halo,
+}
+
+/// How focus is drawn on inputs, text areas, selects and other form fields.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FieldFocusLook {
+    /// A solid 2 px outline over the border, as the toolkit draws.
+    #[default]
+    Outline,
+    /// A box-shadow ring separated from the field by the surface colour behind it.
+    Ring,
+    /// A tinted border (`--field-focus-line`) and a soft halo (`--focus-halo`), or
+    /// `--invalid-ring` when the field is invalid.
+    Halo,
+}
+
+/// Whether cards, stats, fact cards and table containers sit flat or carry `--shadow-card`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CardLook {
+    /// Flat with a border, as the toolkit draws.
+    #[default]
+    Flat,
+    /// Raised with `--shadow-card` (falling back to `--shadow-raised`).
+    Raised,
+}
+
+/// Whether toasts sit flat or carry `--shadow-floating`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ToastLook {
+    /// Flat with a border, as the toolkit draws.
+    #[default]
+    Flat,
+    /// Floating with `--shadow-floating`.
+    Floating,
+}
+
+/// How a toast's action is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ToastActionLook {
+    /// A compact bordered button, as the toolkit draws.
+    #[default]
+    Button,
+    /// A plain text link in `--link` with no border or box.
+    Link,
+}
+
+/// How an empty or state block is framed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum EmptyLook {
+    /// A dashed border, as the toolkit draws.
+    #[default]
+    Dashed,
+    /// No border.
+    Plain,
+}
+
+/// Whether a sidebar group's label carries a line after its words.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum GroupLabelLook {
+    /// Text alone, as the toolkit draws.
+    #[default]
+    Plain,
+    /// A solid horizontal rule (`--nav-rule`) after the label.
+    Rule,
+    /// A dotted horizontal rule (`--nav-rule`, `--sidebar-rule-dot`, `--sidebar-rule-gap`)
+    /// after the label.
+    Dotted,
+}
+
+/// How a sidebar link's count is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum SidebarCountLook {
+    /// Plain monospace text, as the toolkit draws.
+    #[default]
+    Text,
+    /// A filled chip (`--nav-count`, `--nav-count-fg`, `--sidebar-count-h`, `--radius-count`).
+    Chip,
+}
+
+/// Whether the current sidebar link carries a raised shadow.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum NavCurrentLook {
+    /// Carries `--shadow-raised` when the theme sets one, as the toolkit draws.
+    #[default]
+    Raised,
+    /// Flat: no shadow even when the theme sets `--shadow-raised`.
+    Flat,
+}
+
+/// How a fact card's label is cased.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FactLabelLook {
+    /// Upper case, as the toolkit draws.
+    #[default]
+    Upper,
+    /// As written, with no case transform.
+    AsWritten,
+}
+
+/// Discrete style choices across the toolkit's parts. Every choice defaults to what the
+/// toolkit already draws, and only non-default choices write CSS custom properties.
+///
+/// ```
+/// use navree_ui::theme::{
+///     ButtonFocusLook, CardLook, EmptyLook, FieldFocusLook, GroupLabelLook, Looks,
+///     SidebarCountLook, ToastActionLook, ToastLook,
+/// };
+///
+/// let looks = Looks::new()
+///     .button_focus(ButtonFocusLook::Ring)
+///     .field_focus(FieldFocusLook::Halo)
+///     .cards(CardLook::Raised)
+///     .toast(ToastLook::Floating)
+///     .toast_action(ToastActionLook::Link)
+///     .empty(EmptyLook::Plain)
+///     .group_label(GroupLabelLook::Dotted)
+///     .sidebar_count(SidebarCountLook::Chip);
+/// assert!(!looks.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct Looks {
+    button_focus: ButtonFocusLook,
+    field_focus: FieldFocusLook,
+    cards: CardLook,
+    toast: ToastLook,
+    toast_action: ToastActionLook,
+    empty: EmptyLook,
+    group_label: GroupLabelLook,
+    sidebar_count: SidebarCountLook,
+    nav_current: NavCurrentLook,
+    fact_label: FactLabelLook,
+}
+
+/// The number of discrete looks on [`Looks`].
+const LOOK_COUNT: usize = 10;
+
+impl Looks {
+    /// Every look at the toolkit's default.
+    pub const fn new() -> Self {
+        Self {
+            button_focus: ButtonFocusLook::Outline,
+            field_focus: FieldFocusLook::Outline,
+            cards: CardLook::Flat,
+            toast: ToastLook::Flat,
+            toast_action: ToastActionLook::Button,
+            empty: EmptyLook::Dashed,
+            group_label: GroupLabelLook::Plain,
+            sidebar_count: SidebarCountLook::Text,
+            nav_current: NavCurrentLook::Raised,
+            fact_label: FactLabelLook::Upper,
+        }
+    }
+
+    /// Keyboard focus on buttons and interactive controls.
+    pub const fn button_focus(mut self, look: ButtonFocusLook) -> Self {
+        self.button_focus = look;
+        self
+    }
+
+    /// Focus on inputs, text areas, selects and other form fields.
+    pub const fn field_focus(mut self, look: FieldFocusLook) -> Self {
+        self.field_focus = look;
+        self
+    }
+
+    /// Whether cards, stats, fact cards and table containers carry `--shadow-card`.
+    pub const fn cards(mut self, look: CardLook) -> Self {
+        self.cards = look;
+        self
+    }
+
+    /// Whether toasts carry `--shadow-floating`.
+    pub const fn toast(mut self, look: ToastLook) -> Self {
+        self.toast = look;
+        self
+    }
+
+    /// Whether a toast's action is drawn as a button or a link.
+    pub const fn toast_action(mut self, look: ToastActionLook) -> Self {
+        self.toast_action = look;
+        self
+    }
+
+    /// Whether empty and state blocks carry a dashed border.
+    pub const fn empty(mut self, look: EmptyLook) -> Self {
+        self.empty = look;
+        self
+    }
+
+    /// Whether a sidebar group label carries a solid or dotted rule after its text.
+    pub const fn group_label(mut self, look: GroupLabelLook) -> Self {
+        self.group_label = look;
+        self
+    }
+
+    /// Whether a sidebar link's count is drawn as text or a filled chip.
+    pub const fn sidebar_count(mut self, look: SidebarCountLook) -> Self {
+        self.sidebar_count = look;
+        self
+    }
+
+    /// Whether the current sidebar link carries a raised shadow.
+    pub const fn nav_current(mut self, look: NavCurrentLook) -> Self {
+        self.nav_current = look;
+        self
+    }
+
+    /// Whether a fact card's label is upper-cased or left as written.
+    pub const fn fact_label(mut self, look: FactLabelLook) -> Self {
+        self.fact_label = look;
+        self
+    }
+
+    /// The longest short-form segment this group can write (`-l...`).
+    pub(crate) const FORM_MOST: usize = 2 + LOOK_COUNT * 2;
+
+    /// Whether every look is at its default.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::new()
+    }
+
+    fn css(&self, out: &mut String) {
+        match self.button_focus {
+            ButtonFocusLook::Outline => {}
+            ButtonFocusLook::Ring => {
+                out.push_str(";--btn-focus-outline:none;--btn-focus-shadow:0 0 0 var(--focus-ring-gap,2px) var(--card,var(--ink-1)),0 0 0 calc(var(--focus-ring-gap,2px) + var(--focus-ring-w,2px)) var(--ring)");
+            }
+            ButtonFocusLook::Halo => {
+                out.push_str(";--btn-focus-outline:none;--btn-focus-shadow:0 0 0 var(--focus-halo-w,3px) var(--focus-halo,color-mix(in oklab,var(--ring) 25%,transparent))");
+            }
+        }
+        match self.field_focus {
+            FieldFocusLook::Outline => {}
+            FieldFocusLook::Ring => {
+                out.push_str(";--field-focus-outline:none;--field-focus-border:var(--line-2);--field-focus-shadow:0 0 0 var(--focus-ring-gap,2px) var(--card,var(--ink-1)),0 0 0 calc(var(--focus-ring-gap,2px) + var(--focus-ring-w,2px)) var(--ring);--field-invalid-focus-shadow:0 0 0 var(--focus-ring-gap,2px) var(--card,var(--ink-1)),0 0 0 calc(var(--focus-ring-gap,2px) + var(--focus-ring-w,2px)) var(--invalid-ring,var(--invalid-line,var(--danger)))");
+            }
+            FieldFocusLook::Halo => {
+                out.push_str(";--field-focus-outline:none;--field-focus-border:var(--ring);--field-focus-shadow:0 0 0 var(--focus-halo-w,3px) var(--focus-halo,color-mix(in oklab,var(--ring) 25%,transparent));--field-invalid-focus-shadow:0 0 0 var(--focus-halo-w,3px) var(--invalid-ring,color-mix(in oklab,var(--invalid-line,var(--danger)) 25%,transparent))");
+            }
+        }
+        if self.cards == CardLook::Raised {
+            out.push_str(";--card-shadow:var(--shadow-card,var(--shadow-raised))");
+        }
+        if self.toast == ToastLook::Floating {
+            out.push_str(";--toast-shadow:var(--shadow-floating)");
+        }
+        if self.toast_action == ToastActionLook::Link {
+            out.push_str(";--toast-action-h:auto;--toast-action-px:0;--toast-action-bw:0;--toast-action-fg:var(--link,var(--fg));--toast-action-hover-bg:transparent;--toast-action-hover-dec:underline;--toast-action-size:inherit;--toast-action-weight:inherit;--toast-action-line:inherit");
+        }
+        if self.empty == EmptyLook::Plain {
+            out.push_str(";--empty-border:0");
+        }
+        match self.group_label {
+            GroupLabelLook::Plain => {}
+            GroupLabelLook::Rule => {
+                out.push_str(";--nav-rule-content:\"\";--nav-rule-gap:.5rem");
+            }
+            GroupLabelLook::Dotted => {
+                out.push_str(";--nav-rule-content:\"\";--nav-rule-gap:.5rem;--nav-rule-h:var(--sidebar-rule-dot,1px);--nav-rule-bg:repeating-linear-gradient(to right,var(--nav-rule,var(--line-2)) 0 var(--sidebar-rule-dot,1px),transparent var(--sidebar-rule-dot,1px) calc(var(--sidebar-rule-dot,1px) + var(--sidebar-rule-gap,4px)))");
+            }
+        }
+        if self.sidebar_count == SidebarCountLook::Chip {
+            out.push_str(";--nav-count-display:inline-flex;--nav-count-h:var(--sidebar-count-h,1rem);--nav-count-px:.375rem;--nav-count-radius:var(--radius-count,var(--radius));--nav-count-bg:var(--nav-count,var(--ink-3))");
+        }
+        if self.nav_current == NavCurrentLook::Flat {
+            out.push_str(";--nav-current-shadow:none");
+        }
+        if self.fact_label == FactLabelLook::AsWritten {
+            out.push_str(";--fact-label-case:none");
+        }
+    }
+
+    fn names(&self) -> Vec<String> {
+        let mut out: Vec<&'static str> = Vec::new();
+        if self.button_focus != ButtonFocusLook::Outline {
+            out.extend(["btn-focus-outline", "btn-focus-shadow"]);
+        }
+        if self.field_focus != FieldFocusLook::Outline {
+            out.extend([
+                "field-focus-outline",
+                "field-focus-border",
+                "field-focus-shadow",
+                "field-invalid-focus-shadow",
+            ]);
+        }
+        if self.cards == CardLook::Raised {
+            out.push("card-shadow");
+        }
+        if self.toast == ToastLook::Floating {
+            out.push("toast-shadow");
+        }
+        if self.toast_action == ToastActionLook::Link {
+            out.extend([
+                "toast-action-h",
+                "toast-action-px",
+                "toast-action-bw",
+                "toast-action-fg",
+                "toast-action-hover-bg",
+                "toast-action-hover-dec",
+                "toast-action-size",
+                "toast-action-weight",
+                "toast-action-line",
+            ]);
+        }
+        if self.empty == EmptyLook::Plain {
+            out.push("empty-border");
+        }
+        match self.group_label {
+            GroupLabelLook::Plain => {}
+            GroupLabelLook::Rule => out.extend(["nav-rule-content", "nav-rule-gap"]),
+            GroupLabelLook::Dotted => {
+                out.extend([
+                    "nav-rule-content",
+                    "nav-rule-gap",
+                    "nav-rule-h",
+                    "nav-rule-bg",
+                ]);
+            }
+        }
+        if self.sidebar_count == SidebarCountLook::Chip {
+            out.extend([
+                "nav-count-display",
+                "nav-count-h",
+                "nav-count-px",
+                "nav-count-radius",
+                "nav-count-bg",
+            ]);
+        }
+        if self.nav_current == NavCurrentLook::Flat {
+            out.push("nav-current-shadow");
+        }
+        if self.fact_label == FactLabelLook::AsWritten {
+            out.push("fact-label-case");
+        }
+        out.into_iter().map(str::to_owned).collect()
+    }
+
+    fn form(&self, out: &mut String) {
+        if self.is_empty() {
+            return;
+        }
+        out.push_str("-l");
+        let mut put = |key: char, code: Option<char>| {
+            if let Some(c) = code {
+                out.push(key);
+                out.push(c);
+            }
+        };
+        put(
+            'a',
+            match self.button_focus {
+                ButtonFocusLook::Outline => None,
+                ButtonFocusLook::Ring => Some('b'),
+                ButtonFocusLook::Halo => Some('c'),
+            },
+        );
+        put(
+            'b',
+            match self.field_focus {
+                FieldFocusLook::Outline => None,
+                FieldFocusLook::Ring => Some('b'),
+                FieldFocusLook::Halo => Some('c'),
+            },
+        );
+        put('c', (self.cards == CardLook::Raised).then_some('b'));
+        put('d', (self.toast == ToastLook::Floating).then_some('b'));
+        put(
+            'e',
+            (self.toast_action == ToastActionLook::Link).then_some('b'),
+        );
+        put('f', (self.empty == EmptyLook::Plain).then_some('b'));
+        put(
+            'g',
+            match self.group_label {
+                GroupLabelLook::Plain => None,
+                GroupLabelLook::Rule => Some('b'),
+                GroupLabelLook::Dotted => Some('c'),
+            },
+        );
+        put(
+            'h',
+            (self.sidebar_count == SidebarCountLook::Chip).then_some('b'),
+        );
+        put(
+            'i',
+            (self.nav_current == NavCurrentLook::Flat).then_some('b'),
+        );
+        put(
+            'j',
+            (self.fact_label == FactLabelLook::AsWritten).then_some('b'),
+        );
+    }
+
+    fn read_form(&mut self, text: &str) -> Option<()> {
+        if text.is_empty() || !text.len().is_multiple_of(2) || !self.is_empty() {
+            return None;
+        }
+        let mut last = None;
+        let bytes = text.as_bytes();
+        let mut at = 0;
+        while at < bytes.len() {
+            let key = char::from(bytes[at]);
+            let val = char::from(bytes[at + 1]);
+            at += 2;
+            if last.is_some_and(|last| key <= last) {
+                return None;
+            }
+            last = Some(key);
+            match (key, val) {
+                ('a', 'b') => self.button_focus = ButtonFocusLook::Ring,
+                ('a', 'c') => self.button_focus = ButtonFocusLook::Halo,
+                ('b', 'b') => self.field_focus = FieldFocusLook::Ring,
+                ('b', 'c') => self.field_focus = FieldFocusLook::Halo,
+                ('c', 'b') => self.cards = CardLook::Raised,
+                ('d', 'b') => self.toast = ToastLook::Floating,
+                ('e', 'b') => self.toast_action = ToastActionLook::Link,
+                ('f', 'b') => self.empty = EmptyLook::Plain,
+                ('g', 'b') => self.group_label = GroupLabelLook::Rule,
+                ('g', 'c') => self.group_label = GroupLabelLook::Dotted,
+                ('h', 'b') => self.sidebar_count = SidebarCountLook::Chip,
+                ('i', 'b') => self.nav_current = NavCurrentLook::Flat,
+                ('j', 'b') => self.fact_label = FactLabelLook::AsWritten,
+                _ => return None,
+            }
+        }
+        Some(())
+    }
+
+    fn json(&self, map: &mut Map<String, Value>) {
+        let mut put = |key: &str, value: Option<&str>| {
+            if let Some(value) = value {
+                map.insert(key.to_owned(), Value::String(value.to_owned()));
+            }
+        };
+        put(
+            "look-button-focus",
+            match self.button_focus {
+                ButtonFocusLook::Outline => None,
+                ButtonFocusLook::Ring => Some("ring"),
+                ButtonFocusLook::Halo => Some("halo"),
+            },
+        );
+        put(
+            "look-field-focus",
+            match self.field_focus {
+                FieldFocusLook::Outline => None,
+                FieldFocusLook::Ring => Some("ring"),
+                FieldFocusLook::Halo => Some("halo"),
+            },
+        );
+        put(
+            "look-cards",
+            (self.cards == CardLook::Raised).then_some("raised"),
+        );
+        put(
+            "look-toast",
+            (self.toast == ToastLook::Floating).then_some("floating"),
+        );
+        put(
+            "look-toast-action",
+            (self.toast_action == ToastActionLook::Link).then_some("link"),
+        );
+        put(
+            "look-empty",
+            (self.empty == EmptyLook::Plain).then_some("plain"),
+        );
+        put(
+            "look-group-label",
+            match self.group_label {
+                GroupLabelLook::Plain => None,
+                GroupLabelLook::Rule => Some("rule"),
+                GroupLabelLook::Dotted => Some("dotted"),
+            },
+        );
+        put(
+            "look-sidebar-count",
+            (self.sidebar_count == SidebarCountLook::Chip).then_some("chip"),
+        );
+        put(
+            "look-nav-current",
+            (self.nav_current == NavCurrentLook::Flat).then_some("flat"),
+        );
+        put(
+            "look-fact-label",
+            (self.fact_label == FactLabelLook::AsWritten).then_some("as-written"),
+        );
+    }
+
+    fn parse_json_field(
+        &mut self,
+        name: &str,
+        value: &Value,
+        errors: &mut Vec<(String, String)>,
+    ) -> bool {
+        let at = format!("shape.{name}");
+        let text = value.as_str();
+        match name {
+            "look-button-focus" => match text {
+                Some("outline") => self.button_focus = ButtonFocusLook::Outline,
+                Some("ring") => self.button_focus = ButtonFocusLook::Ring,
+                Some("halo") => self.button_focus = ButtonFocusLook::Halo,
+                _ => errors.push((at, "Use outline, ring or halo.".to_owned())),
+            },
+            "look-field-focus" => match text {
+                Some("outline") => self.field_focus = FieldFocusLook::Outline,
+                Some("ring") => self.field_focus = FieldFocusLook::Ring,
+                Some("halo") => self.field_focus = FieldFocusLook::Halo,
+                _ => errors.push((at, "Use outline, ring or halo.".to_owned())),
+            },
+            "look-cards" => match text {
+                Some("flat") => self.cards = CardLook::Flat,
+                Some("raised") => self.cards = CardLook::Raised,
+                _ => errors.push((at, "Use flat or raised.".to_owned())),
+            },
+            "look-toast" => match text {
+                Some("flat") => self.toast = ToastLook::Flat,
+                Some("floating") => self.toast = ToastLook::Floating,
+                _ => errors.push((at, "Use flat or floating.".to_owned())),
+            },
+            "look-toast-action" => match text {
+                Some("button") => self.toast_action = ToastActionLook::Button,
+                Some("link") => self.toast_action = ToastActionLook::Link,
+                _ => errors.push((at, "Use button or link.".to_owned())),
+            },
+            "look-empty" => match text {
+                Some("dashed") => self.empty = EmptyLook::Dashed,
+                Some("plain") => self.empty = EmptyLook::Plain,
+                _ => errors.push((at, "Use dashed or plain.".to_owned())),
+            },
+            "look-group-label" => match text {
+                Some("plain") => self.group_label = GroupLabelLook::Plain,
+                Some("rule") => self.group_label = GroupLabelLook::Rule,
+                Some("dotted") => self.group_label = GroupLabelLook::Dotted,
+                _ => errors.push((at, "Use plain, rule or dotted.".to_owned())),
+            },
+            "look-sidebar-count" => match text {
+                Some("text") => self.sidebar_count = SidebarCountLook::Text,
+                Some("chip") => self.sidebar_count = SidebarCountLook::Chip,
+                _ => errors.push((at, "Use text or chip.".to_owned())),
+            },
+            "look-nav-current" => match text {
+                Some("raised") => self.nav_current = NavCurrentLook::Raised,
+                Some("flat") => self.nav_current = NavCurrentLook::Flat,
+                _ => errors.push((at, "Use raised or flat.".to_owned())),
+            },
+            "look-fact-label" => match text {
+                Some("upper") => self.fact_label = FactLabelLook::Upper,
+                Some("as-written") => self.fact_label = FactLabelLook::AsWritten,
+                _ => errors.push((at, "Use upper or as-written.".to_owned())),
+            },
+            _ => return false,
+        }
+        true
+    }
+
+    fn rust(&self, out: &mut String) {
+        if self.is_empty() {
+            return;
+        }
+        out.push_str("\n        .looks(\n            Looks::new()");
+        match self.button_focus {
+            ButtonFocusLook::Outline => {}
+            ButtonFocusLook::Ring => {
+                out.push_str("\n                .button_focus(ButtonFocusLook::Ring)");
+            }
+            ButtonFocusLook::Halo => {
+                out.push_str("\n                .button_focus(ButtonFocusLook::Halo)");
+            }
+        }
+        match self.field_focus {
+            FieldFocusLook::Outline => {}
+            FieldFocusLook::Ring => {
+                out.push_str("\n                .field_focus(FieldFocusLook::Ring)");
+            }
+            FieldFocusLook::Halo => {
+                out.push_str("\n                .field_focus(FieldFocusLook::Halo)");
+            }
+        }
+        if self.cards == CardLook::Raised {
+            out.push_str("\n                .cards(CardLook::Raised)");
+        }
+        if self.toast == ToastLook::Floating {
+            out.push_str("\n                .toast(ToastLook::Floating)");
+        }
+        if self.toast_action == ToastActionLook::Link {
+            out.push_str("\n                .toast_action(ToastActionLook::Link)");
+        }
+        if self.empty == EmptyLook::Plain {
+            out.push_str("\n                .empty(EmptyLook::Plain)");
+        }
+        match self.group_label {
+            GroupLabelLook::Plain => {}
+            GroupLabelLook::Rule => {
+                out.push_str("\n                .group_label(GroupLabelLook::Rule)");
+            }
+            GroupLabelLook::Dotted => {
+                out.push_str("\n                .group_label(GroupLabelLook::Dotted)");
+            }
+        }
+        if self.sidebar_count == SidebarCountLook::Chip {
+            out.push_str("\n                .sidebar_count(SidebarCountLook::Chip)");
+        }
+        if self.nav_current == NavCurrentLook::Flat {
+            out.push_str("\n                .nav_current(NavCurrentLook::Flat)");
+        }
+        if self.fact_label == FactLabelLook::AsWritten {
+            out.push_str("\n                .fact_label(FactLabelLook::AsWritten)");
+        }
+        out.push_str(",\n        )");
+    }
+
+    fn rust_names(&self, names: &mut Vec<&'static str>) {
+        if self.is_empty() {
+            return;
+        }
+        names.push("Looks");
+        if self.button_focus != ButtonFocusLook::Outline {
+            names.push("ButtonFocusLook");
+        }
+        if self.field_focus != FieldFocusLook::Outline {
+            names.push("FieldFocusLook");
+        }
+        if self.cards != CardLook::Flat {
+            names.push("CardLook");
+        }
+        if self.toast != ToastLook::Flat {
+            names.push("ToastLook");
+        }
+        if self.toast_action != ToastActionLook::Button {
+            names.push("ToastActionLook");
+        }
+        if self.empty != EmptyLook::Dashed {
+            names.push("EmptyLook");
+        }
+        if self.group_label != GroupLabelLook::Plain {
+            names.push("GroupLabelLook");
+        }
+        if self.sidebar_count != SidebarCountLook::Text {
+            names.push("SidebarCountLook");
+        }
+        if self.nav_current != NavCurrentLook::Raised {
+            names.push("NavCurrentLook");
+        }
+        if self.fact_label != FactLabelLook::Upper {
+            names.push("FactLabelLook");
+        }
+    }
 }
 
 /// What kind of value a slot holds, and so how it is checked, written and read.
@@ -1567,6 +3266,10 @@ const CORNER_TABLE: [(&str, char, &str); PARTS] = [
     ("radius-overlay", 'i', "overlay"),
     // `j` stays unused: a test holds it as a key no part has.
     ("radius-sidebar-card", 'k', "sidebar_card"),
+    ("radius-toast", 'l', "toast"),
+    ("radius-chip", 'm', "chip"),
+    ("radius-count", 'n', "count"),
+    ("radius-empty-media", 'o', "empty_media"),
 ];
 
 /// Where the type scale's slots start.
@@ -1582,11 +3285,15 @@ const ELEVATION_AT: usize = SIZES_AT + SIZES;
 /// the sizes' group is taken.
 const MORE_AT: usize = ELEVATION_AT + 1;
 
-/// How many slots there are.
-const SLOT_COUNT: usize = MORE_AT + MORE;
+/// Where the sizes of the third group (`-b`) start.
+const EXTRA_AT: usize = MORE_AT + MORE;
 
-/// Every value a shape can set, in the order a sheet writes them: the corners, one slot a
-/// part, then the type scale, five slots a kind of text, then the sizes and the elevation.
+/// How many slots there are.
+const SLOT_COUNT: usize = EXTRA_AT + EXTRA;
+
+/// Every value a shape can set in flat slots, in the order a sheet writes them: the corners,
+/// one slot a part, then the type scale, five slots a kind of text, then the sizes and the
+/// elevation.
 fn slots() -> &'static [Slot] {
     static SLOTS: LazyLock<Vec<Slot>> = LazyLock::new(|| {
         let mut slots = Vec::with_capacity(SLOT_COUNT);
@@ -1649,13 +3356,27 @@ fn slots() -> &'static [Slot] {
                 layered,
             });
         }
+        for (at, (stem, least, most, _, method, layered)) in EXTRA_TABLE.into_iter().enumerate() {
+            slots.push(Slot {
+                stem,
+                suffix: "",
+                kind: Kind::Length(least, most),
+                group: 'b',
+                key: char::from(b'a' + u8::try_from(at).unwrap_or(0)),
+                method,
+                layered,
+            });
+        }
         slots
     });
     &SLOTS
 }
 
-/// The short form's groups, in the order they are written.
-const GROUPS: [char; 6] = ['c', 't', 'u', 's', 'e', 'a'];
+/// The short form's flat-slot groups, in the order they are written.
+const SLOT_GROUPS: [char; 7] = ['c', 't', 'u', 's', 'e', 'a', 'b'];
+
+/// Every short form group [`Shape`] owns, in the order they are written.
+const GROUPS: [char; 9] = ['c', 't', 'u', 's', 'e', 'a', 'b', 'w', 'l'];
 
 /// The stem of the focus ring's offset, which also sets the border a field keeps under it.
 const FOCUS_OFFSET: &str = "focus-offset";
@@ -1699,9 +3420,19 @@ pub struct Shape {
     type_scale: TypeScale,
     sizes: Sizes,
     elevation: Elevation,
+    shadows: Shadows,
+    looks: Looks,
 }
 
 impl Shape {
+    /// The longest short-form segments a [`Shape`] can write.
+    pub(crate) const FORM_MOST: usize = Corners::FORM_MOST
+        + TypeScale::FORM_MOST
+        + Sizes::FORM_MOST
+        + Elevation::FORM_MOST
+        + Shadows::FORM_MOST
+        + Looks::FORM_MOST;
+
     /// Sets nothing: every part as the spec draws it.
     pub const fn new() -> Self {
         Self {
@@ -1709,6 +3440,8 @@ impl Shape {
             type_scale: TypeScale::new(),
             sizes: Sizes::new(),
             elevation: Elevation::Flat,
+            shadows: Shadows::new(),
+            looks: Looks::new(),
         }
     }
 
@@ -1724,8 +3457,8 @@ impl Shape {
         self
     }
 
-    /// The sizes of controls, fields, the shell, the page and cards, in place of any set
-    /// before.
+    /// The sizes of controls, fields, the shell, the page, cards, empty blocks and chips, in
+    /// place of any set before.
     pub const fn sizes(mut self, sizes: Sizes) -> Self {
         self.sizes = sizes;
         self
@@ -1734,6 +3467,19 @@ impl Shape {
     /// How raised and floating parts stand off the page.
     pub const fn elevation(mut self, elevation: Elevation) -> Self {
         self.elevation = elevation;
+        self
+    }
+
+    /// Custom shadows for raised controls, floating overlays and raised cards, in place of
+    /// any set before. Overrides what [`Elevation::Soft`] writes for the same shadow slot.
+    pub const fn shadows(mut self, shadows: Shadows) -> Self {
+        self.shadows = shadows;
+        self
+    }
+
+    /// Discrete style choices across the toolkit's parts, in place of any set before.
+    pub const fn looks(mut self, looks: Looks) -> Self {
+        self.looks = looks;
         self
     }
 
@@ -1752,7 +3498,8 @@ impl Shape {
             }
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT],
             ELEVATION_AT => self.elevation.value(),
-            MORE_AT..SLOT_COUNT => self.sizes.1[at - MORE_AT],
+            MORE_AT..EXTRA_AT => self.sizes.1[at - MORE_AT],
+            EXTRA_AT..SLOT_COUNT => self.sizes.2[at - EXTRA_AT],
             _ => None,
         }
     }
@@ -1767,7 +3514,8 @@ impl Shape {
             }
             SIZES_AT..ELEVATION_AT => self.sizes.0[at - SIZES_AT] = Some(value),
             ELEVATION_AT if value == 1 => self.elevation = Elevation::Soft,
-            MORE_AT..SLOT_COUNT => self.sizes.1[at - MORE_AT] = Some(value),
+            MORE_AT..EXTRA_AT => self.sizes.1[at - MORE_AT] = Some(value),
+            EXTRA_AT..SLOT_COUNT => self.sizes.2[at - EXTRA_AT] = Some(value),
             _ => {}
         }
     }
@@ -1782,18 +3530,26 @@ impl Shape {
 
     /// The values out of range, each by its name with why: empty when every value holds.
     pub(crate) fn errors(&self) -> Vec<(String, String)> {
-        self.values()
+        let mut out: Vec<(String, String)> = self
+            .values()
             .filter(|(slot, value)| !slot.kind.holds(*value))
             .map(|(slot, _)| (slot.name(), slot.kind.rule()))
-            .collect()
+            .collect();
+        self.shadows.errors(&mut out);
+        out
     }
 
     /// `;--name:value` for every value it sets; for an elevation, its two shadows, derived from
-    /// `spec`'s palettes.
+    /// `spec`'s palettes unless overridden by [`Shadows`].
     pub(crate) fn css(&self, spec: &super::ThemeSpec, out: &mut String) {
         for (slot, value) in self.values() {
             if slot.kind == Kind::Elevation {
-                shadows(spec, out);
+                if self.shadows.raised.is_empty() {
+                    elevation_raised(spec, out);
+                }
+                if self.shadows.floating.is_empty() {
+                    elevation_floating(spec, out);
+                }
                 continue;
             }
             let _ = write!(out, ";--{}:", slot.name());
@@ -1807,6 +3563,8 @@ impl Shape {
             let _ = write!(out, ";--{name}:");
             slot.kind.css(value, out);
         }
+        self.shadows.css(out);
+        self.looks.css(out);
     }
 
     /// What a shared step gives the kinds of text that follow it ([`FOLLOWS`]): the custom
@@ -1835,11 +3593,22 @@ impl Shape {
             .values()
             .filter(|(slot, _)| !slot.layered)
             .flat_map(|(slot, _)| match slot.kind {
-                Kind::Elevation => vec!["shadow-raised".to_owned(), "shadow-floating".to_owned()],
+                Kind::Elevation => {
+                    let mut names = Vec::with_capacity(2);
+                    if self.shadows.raised.is_empty() {
+                        names.push("shadow-raised".to_owned());
+                    }
+                    if self.shadows.floating.is_empty() {
+                        names.push("shadow-floating".to_owned());
+                    }
+                    names
+                }
                 _ if slot.stem == FOCUS_OFFSET => vec![slot.name(), "focus-border".to_owned()],
                 _ => vec![slot.name()],
             });
         own.chain(self.followed().map(|(name, ..)| name))
+            .chain(self.shadows.names())
+            .chain(self.looks.names())
     }
 
     /// Its part of the short form: a `-` and a group's tag, then an entry for each key with a
@@ -1847,7 +3616,7 @@ impl Shape {
     /// one. Nothing for the default shape.
     pub(crate) fn form(&self, out: &mut String) {
         let slots = slots();
-        for group in GROUPS {
+        for group in SLOT_GROUPS {
             let mut written = false;
             let mut at = 0;
             while at < slots.len() {
@@ -1874,11 +3643,19 @@ impl Shape {
                 at = end;
             }
         }
+        self.shadows.form(out);
+        self.looks.form(out);
     }
 
     /// Reads the short form's part for `group` (the text after its tag), into this shape.
     /// `None` for anything but entries in order, each in range.
     pub(crate) fn read_group(&mut self, group: char, text: &str) -> Option<()> {
+        if group == 'w' {
+            return self.shadows.read_form(text);
+        }
+        if group == 'l' {
+            return self.looks.read_form(text);
+        }
         let slots = slots();
         let mut rest = text;
         let mut last = None;
@@ -1926,6 +3703,8 @@ impl Shape {
         for (slot, value) in self.values() {
             map.insert(slot.name(), Value::String(slot.kind.json(value)));
         }
+        self.shadows.json(&mut map);
+        self.looks.json(&mut map);
         Value::Object(map)
     }
 
@@ -1940,6 +3719,11 @@ impl Shape {
             return shape;
         };
         for (name, value) in map {
+            if shape.shadows.parse_json_field(name, value, errors)
+                || shape.looks.parse_json_field(name, value, errors)
+            {
+                continue;
+            }
             let at = format!("shape.{}", super::codec::clip(name));
             let Some(index) = slots().iter().position(|slot| slot.name() == *name) else {
                 errors.push((at, "This is not part of a shape.".to_owned()));
@@ -1992,7 +3776,18 @@ impl Shape {
                 .iter()
                 .zip(SIZE_TABLE)
                 .zip(self.sizes.0)
-                .chain(slots()[MORE_AT..].iter().zip(MORE_TABLE).zip(self.sizes.1));
+                .chain(
+                    slots()[MORE_AT..EXTRA_AT]
+                        .iter()
+                        .zip(MORE_TABLE)
+                        .zip(self.sizes.1),
+                )
+                .chain(
+                    slots()[EXTRA_AT..]
+                        .iter()
+                        .zip(EXTRA_TABLE)
+                        .zip(self.sizes.2),
+                );
             let mut groups: Vec<(&str, String)> = Vec::new();
             for ((slot, row), value) in sizes {
                 let Some(value) = value else { continue };
@@ -2022,6 +3817,8 @@ impl Shape {
         if self.elevation != Elevation::Flat {
             out.push_str("\n        .elevation(Elevation::Soft)");
         }
+        self.shadows.rust(&mut out);
+        self.looks.rust(&mut out);
         out
     }
 
@@ -2042,6 +3839,7 @@ impl Shape {
                 .iter()
                 .zip(self.sizes.0)
                 .chain(MORE_TABLE.iter().zip(self.sizes.1))
+                .chain(EXTRA_TABLE.iter().zip(self.sizes.2))
                 .any(|(row, value)| row.3 == builder && value.is_some())
             {
                 names.push(builder);
@@ -2053,6 +3851,10 @@ impl Shape {
         if self.elevation != Elevation::Flat {
             names.push("Elevation");
         }
+        if !self.shadows.is_empty() {
+            names.extend(["Shadow", "Shadows"]);
+        }
+        self.looks.rust_names(&mut names);
         if !self.is_default() {
             names.push("Shape");
         }
@@ -2290,5 +4092,385 @@ mod tests {
             ]
         );
         assert!(Shape::new().rust_names().is_empty());
+    }
+
+    #[test]
+    fn new_sizes_corners_steps_shadows_and_looks_write_and_round_trip() {
+        let style = TextStyle::px(15)
+            .line(1.3)
+            .weight(600)
+            .tracking(0.02)
+            .face(Face::Mono);
+        let shape = Shape::new()
+            .corners(
+                Corners::new()
+                    .toast(Corner::Px(12))
+                    .chip(Corner::Pill)
+                    .count(Corner::Px(8))
+                    .empty_media(Corner::Px(14)),
+            )
+            .type_scale(
+                TypeScale::new()
+                    .record_title(style)
+                    .toned(style)
+                    .required(style)
+                    .placeholder(style)
+                    .nav_current(style)
+                    .sidebar_count(style)
+                    .chip(style)
+                    .chip_count(style)
+                    .inline_link(style)
+                    .toast_action(style)
+                    .detail_key(style)
+                    .detail_value(style)
+                    .touch_input(style),
+            )
+            .sizes(
+                Sizes::new()
+                    .sidebar(
+                        SidebarSizes::new()
+                            .rail_width(56)
+                            .count_height(18)
+                            .rule_dot(2)
+                            .rule_gap(5),
+                    )
+                    .fields(
+                        FieldSizes::new()
+                            .label_gap(8)
+                            .textarea_min_height(96)
+                            .touch_height(44),
+                    )
+                    .topbar(TopbarSizes::new().phone_height(52))
+                    .cards(CardSizes::new().record_padding_y(16).record_padding_x(20))
+                    .empty(EmptySizes::new().padding_y(40).padding_x(28).media(48))
+                    .chips(
+                        ChipSizes::new()
+                            .height(28)
+                            .padding_start(10)
+                            .padding_end(12)
+                            .gap(6),
+                    )
+                    .focus_ring_gap(3)
+                    .focus_ring_width(2)
+                    .focus_halo(4)
+                    .stack_gap(16)
+                    .stack_inner_gap(4),
+            )
+            .shadows(
+                Shadows::new()
+                    .raised(Shadow::new().layer(0, 1, 2, 0, (Rgb::BLACK, 8), (Rgb::BLACK, 40)))
+                    .floating(
+                        Shadow::new()
+                            .layer(0, 2, 4, 0, (Rgb::hex(0x0a0e0c), 6), (Rgb::BLACK, 30))
+                            .layer(0, 16, 40, -12, (Rgb::hex(0x0a0e0c), 16), (Rgb::BLACK, 60)),
+                    )
+                    .card(Shadow::new().layer(0, 1, 3, 0, (Rgb::BLACK, 5), (Rgb::BLACK, 5))),
+            )
+            .looks(
+                Looks::new()
+                    .button_focus(ButtonFocusLook::Ring)
+                    .field_focus(FieldFocusLook::Halo)
+                    .cards(CardLook::Raised)
+                    .toast(ToastLook::Floating)
+                    .toast_action(ToastActionLook::Link)
+                    .empty(EmptyLook::Plain)
+                    .group_label(GroupLabelLook::Dotted)
+                    .sidebar_count(SidebarCountLook::Chip)
+                    .nav_current(NavCurrentLook::Flat)
+                    .fact_label(FactLabelLook::AsWritten),
+            );
+        assert!(shape.errors().is_empty(), "{:?}", shape.errors());
+        let mut css = String::new();
+        shape.css(crate::theme::Theme::NAVREE.spec(), &mut css);
+        for decl in [
+            ";--radius-toast:12px",
+            ";--radius-chip:999px",
+            ";--radius-count:8px",
+            ";--radius-empty-media:14px",
+            ";--text-record-title-size:15px",
+            ";--text-toned-weight:600",
+            ";--text-required-weight:600",
+            ";--text-placeholder-weight:600",
+            ";--text-nav-current-weight:600",
+            ";--text-sidebar-count-size:15px",
+            ";--text-chip-size:15px",
+            ";--text-chip-count-weight:600",
+            ";--text-inline-link-size:15px",
+            ";--text-toast-action-size:15px",
+            ";--text-detail-key-size:15px",
+            ";--text-detail-value-size:15px",
+            ";--text-touch-input-size:15px",
+            ";--sidebar-w-icon:56px",
+            ";--sidebar-count-h:18px",
+            ";--sidebar-rule-dot:2px",
+            ";--sidebar-rule-gap:5px",
+            ";--field-gap:8px",
+            ";--textarea-min-h:96px",
+            ";--field-touch-h:44px",
+            ";--topbar-h-phone:52px",
+            ";--focus-ring-gap:3px",
+            ";--focus-ring-w:2px",
+            ";--focus-halo-w:4px",
+            ";--record-py:16px",
+            ";--record-px:20px",
+            ";--empty-py:40px",
+            ";--empty-px:28px",
+            ";--empty-media-size:48px",
+            ";--chip-h:28px",
+            ";--chip-ps:10px",
+            ";--chip-pe:12px",
+            ";--chip-gap:6px",
+            ";--kv-stack-gap:16px",
+            ";--kv-stack-inner:4px",
+            ";--shadow-raised:0 1px 2px light-dark(rgb(0 0 0/8%),rgb(0 0 0/40%))",
+            ";--shadow-floating:0 2px 4px light-dark(rgb(10 14 12/6%),rgb(0 0 0/30%)),0 16px 40px -12px light-dark(rgb(10 14 12/16%),rgb(0 0 0/60%))",
+            ";--shadow-card:0 1px 3px rgb(0 0 0/5%)",
+            ";--btn-focus-outline:none;",
+            ";--field-focus-outline:none;",
+            ";--card-shadow:var(--shadow-card,var(--shadow-raised))",
+            ";--toast-shadow:var(--shadow-floating)",
+            ";--toast-action-fg:var(--link,var(--fg))",
+            ";--empty-border:0",
+            ";--nav-rule-content:\"\"",
+            ";--nav-count-display:inline-flex",
+            ";--nav-current-shadow:none",
+            ";--fact-label-case:none",
+        ] {
+            assert!(css.contains(decl), "missing {decl} in {css}");
+        }
+        // `sidebar-w-icon` is layered in `tokens.css`, so it must not be reset to `initial`.
+        let names: Vec<String> = shape.names().collect();
+        assert!(!names.contains(&"sidebar-w-icon".to_owned()), "{names:?}");
+        assert!(names.contains(&"field-touch-h".to_owned()), "{names:?}");
+        assert!(names.contains(&"shadow-card".to_owned()), "{names:?}");
+        assert!(names.contains(&"card-shadow".to_owned()), "{names:?}");
+
+        // Short-form round trip.
+        let mut form = String::new();
+        shape.form(&mut form);
+        assert!(form.contains("-b"), "{form}");
+        assert!(form.contains("-w"), "{form}");
+        assert!(form.contains("-l"), "{form}");
+        let mut back = Shape::new();
+        for group in form[1..].split('-') {
+            back.read_group(group.chars().next().unwrap(), &group[1..])
+                .unwrap_or_else(|| panic!("group {group:?} failed"));
+        }
+        assert_eq!(back, shape);
+
+        // JSON round trip.
+        let mut errors = Vec::new();
+        assert_eq!(Shape::from_json(&shape.json(), &mut errors), shape);
+        assert!(errors.is_empty(), "{errors:?}");
+
+        // Rust export names every new builder and enum.
+        let rust = shape.rust();
+        for snippet in [
+            ".empty(EmptySizes::new().padding_y(40).padding_x(28).media(48))",
+            ".chips(ChipSizes::new().height(28).padding_start(10).padding_end(12).gap(6))",
+            ".shadows(",
+            "Shadow::new().layer(0, 1, 2, 0, (rgb(0x000000), 8), (rgb(0x000000), 40))",
+            ".looks(",
+            ".button_focus(ButtonFocusLook::Ring)",
+            ".field_focus(FieldFocusLook::Halo)",
+            ".fact_label(FactLabelLook::AsWritten)",
+        ] {
+            assert!(rust.contains(snippet), "missing {snippet} in {rust}");
+        }
+        let rust_names = shape.rust_names();
+        for name in [
+            "EmptySizes",
+            "ChipSizes",
+            "Shadow",
+            "Shadows",
+            "Looks",
+            "ButtonFocusLook",
+            "FieldFocusLook",
+            "CardLook",
+            "ToastLook",
+            "ToastActionLook",
+            "EmptyLook",
+            "GroupLabelLook",
+            "SidebarCountLook",
+            "NavCurrentLook",
+            "FactLabelLook",
+        ] {
+            assert!(
+                rust_names.contains(&name),
+                "missing {name} in {rust_names:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn shadows_override_elevation_without_duplicates_and_refuse_bad_values() {
+        let shape = Shape::new().elevation(Elevation::Soft).shadows(
+            Shadows::new().raised(Shadow::new().layer(
+                0,
+                2,
+                4,
+                0,
+                (Rgb::BLACK, 12),
+                (Rgb::BLACK, 45),
+            )),
+        );
+        let mut css = String::new();
+        shape.css(crate::theme::Theme::NAVREE.spec(), &mut css);
+        assert_eq!(css.matches("--shadow-raised:").count(), 1, "{css}");
+        assert_eq!(css.matches("--shadow-floating:").count(), 1, "{css}");
+        assert!(
+            css.contains("--shadow-raised:0 2px 4px light-dark(rgb(0 0 0/12%),rgb(0 0 0/45%))"),
+            "{css}"
+        );
+        let names: Vec<String> = shape.names().collect();
+        assert_eq!(
+            names.iter().filter(|n| *n == "shadow-raised").count(),
+            1,
+            "{names:?}"
+        );
+        assert_eq!(
+            names.iter().filter(|n| *n == "shadow-floating").count(),
+            1,
+            "{names:?}"
+        );
+
+        let bad = Shape::new()
+            .sizes(
+                Sizes::new()
+                    .sidebar(
+                        SidebarSizes::new()
+                            .rail_width(20)
+                            .count_height(40)
+                            .rule_dot(0)
+                            .rule_gap(20),
+                    )
+                    .fields(
+                        FieldSizes::new()
+                            .label_gap(40)
+                            .textarea_min_height(10)
+                            .touch_height(80),
+                    )
+                    .topbar(TopbarSizes::new().phone_height(10))
+                    .cards(CardSizes::new().record_padding_y(80).record_padding_x(80))
+                    .empty(EmptySizes::new().padding_y(200).padding_x(200).media(10))
+                    .chips(
+                        ChipSizes::new()
+                            .height(10)
+                            .padding_start(40)
+                            .padding_end(40)
+                            .gap(40),
+                    )
+                    .focus_ring_gap(10)
+                    .focus_ring_width(0)
+                    .focus_halo(0)
+                    .stack_gap(80)
+                    .stack_inner_gap(40),
+            )
+            .shadows(
+                Shadows::new()
+                    .raised(Shadow::new().layer(
+                        40,
+                        70,
+                        100,
+                        -40,
+                        (Rgb::BLACK, 101),
+                        (Rgb::BLACK, 0),
+                    ))
+                    .card(
+                        Shadow::new()
+                            .layer(0, 1, 2, 0, (Rgb::BLACK, 10), (Rgb::BLACK, 20))
+                            .layer(0, 2, 4, 0, (Rgb::BLACK, 10), (Rgb::BLACK, 20))
+                            .layer(0, 4, 8, 0, (Rgb::BLACK, 10), (Rgb::BLACK, 20)),
+                    ),
+            );
+        let errs = bad.errors();
+        let names: Vec<&str> = errs.iter().map(|(at, _)| at.as_str()).collect();
+        for expected in [
+            "sidebar-w-icon",
+            "sidebar-count-h",
+            "sidebar-rule-dot",
+            "sidebar-rule-gap",
+            "field-gap",
+            "textarea-min-h",
+            "field-touch-h",
+            "topbar-h-phone",
+            "focus-ring-gap",
+            "focus-ring-w",
+            "focus-halo-w",
+            "record-py",
+            "record-px",
+            "empty-py",
+            "empty-px",
+            "empty-media-size",
+            "chip-h",
+            "chip-ps",
+            "chip-pe",
+            "chip-gap",
+            "kv-stack-gap",
+            "kv-stack-inner",
+            "shadow-raised",
+            "shadow-card",
+        ] {
+            assert!(names.contains(&expected), "missing {expected} in {names:?}");
+        }
+        assert!(
+            errs.iter()
+                .any(|(at, msg)| at == "shadow-card" && msg.contains("at most two layers")),
+            "{errs:?}"
+        );
+    }
+
+    #[test]
+    fn shadow_and_look_short_forms_have_one_spelling() {
+        let mut max_shadows = String::new();
+        let two = Shadow::new()
+            .layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
+            .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50));
+        Shadows::new()
+            .raised(two)
+            .floating(two)
+            .card(two)
+            .form(&mut max_shadows);
+        assert_eq!(max_shadows.len(), Shadows::FORM_MOST);
+
+        let mut max_looks = String::new();
+        Looks::new()
+            .button_focus(ButtonFocusLook::Halo)
+            .field_focus(FieldFocusLook::Ring)
+            .cards(CardLook::Raised)
+            .toast(ToastLook::Floating)
+            .toast_action(ToastActionLook::Link)
+            .empty(EmptyLook::Plain)
+            .group_label(GroupLabelLook::Rule)
+            .sidebar_count(SidebarCountLook::Chip)
+            .nav_current(NavCurrentLook::Flat)
+            .fact_label(FactLabelLook::AsWritten)
+            .form(&mut max_looks);
+        assert_eq!(max_looks.len(), Looks::FORM_MOST);
+
+        for (group, bad) in [
+            ('l', ""),
+            ('l', "a"),
+            ('l', "aa"),
+            ('l', "ad"),
+            ('l', "cbab"),
+            ('l', "abab"),
+            ('l', "kb"),
+            ('l', "aB"),
+            ('w', ""),
+            ('w', "a0"),
+            ('w', "a3"),
+            ('w', "d1000000000000000000000000"),
+            ('w', "a11t0w000w0000000000000000"),
+            ('w', "a10w0w2p0w0000000000000000"),
+            ('w', "a10w0w000w0000002t00000000"),
+            ('w', "a10w0w000w000000000000000"),
+            ('w', "a10w0w000wABCDEF0800000008"),
+            ('b', ""),
+            ('b', "w010"),
+        ] {
+            let mut shape = Shape::new();
+            assert_eq!(shape.read_group(group, bad), None, "{group}{bad:?}");
+        }
     }
 }

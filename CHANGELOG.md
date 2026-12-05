@@ -39,6 +39,30 @@ every `@navree/*` package carries the same version.
   fragments, ignoring non-HTTP schemes and off-site hosts, capping the walk with `max_pages` and
   skipping prefixes with `skip`, never submitting forms) and panic with `CrawlReport::assert_ok`
   listing every page that answered neither 2xx nor 3xx.
+- A theme's `Shape` can now set every remaining length, corner, type step, shadow and discrete
+  style choice the toolkit's stylesheets draw, each typed, bounded and defaulting to what 1.8.1
+  already draws, and each carried by the short form, stored JSON and Rust export:
+  - **Sizes**: `SidebarSizes::rail_width` (`--sidebar-w-icon`, overriding the token layer's
+    fixed rail width when set), `count_height`, `rule_dot` and `rule_gap`;
+    `FieldSizes::label_gap`, `textarea_min_height` and `touch_height` (read inside the phone
+    media query); `TopbarSizes::phone_height` (`--topbar-h-phone`);
+    `CardSizes::record_padding_y` and `record_padding_x`; `EmptySizes` (`Sizes::empty`:
+    `padding_y`, `padding_x`, `media`); `ChipSizes` (`Sizes::chips`: `height`, `padding_start`,
+    `padding_end`, `gap`); and `Sizes::focus_ring_gap`, `focus_ring_width`, `focus_halo`,
+    `stack_gap` and `stack_inner_gap`.
+  - **Corners**: `Corners::toast` (`--radius-toast`), `chip` (`--radius-chip`), `count`
+    (`--radius-count`) and `empty_media` (`--radius-empty-media`).
+  - **Type steps**: 13 new steps on `TypeScale` — `record_title`, `toned`, `required`,
+    `placeholder`, `nav_current`, `sidebar_count`, `chip`, `chip_count`, `inline_link`,
+    `toast_action`, `detail_key`, `detail_value` and `touch_input`.
+  - **Shadows**: `Shadows` (`Shape::shadows`: `raised`, `floating`, `card`) and `Shadow` (up to
+    two typed layers with bounded pixel offsets, blur, spread and light/dark `Rgb` plus 0–100
+    alpha), writing `--shadow-raised`, `--shadow-floating` and `--shadow-card` over what
+    `Elevation::Soft` writes.
+  - **Looks**: `Looks` (`Shape::looks`) with ten `#[non_exhaustive]` enums whose first variant
+    matches today's look (`ButtonFocusLook`, `FieldFocusLook`, `CardLook`, `ToastLook`,
+    `ToastActionLook`, `EmptyLook`, `GroupLabelLook`, `SidebarCountLook`, `NavCurrentLook`,
+    `FactLabelLook`), emitting CSS custom properties only when set to a non-default choice.
 
 ### Changed
 
