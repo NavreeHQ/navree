@@ -185,6 +185,8 @@ const FILES = [
   ["option-cards", "css", "text/css; charset=utf-8", await extraCss(["option-cards.css"])],
   // A toggle group drawn as segments on a track or as chips. No script of its own: the menus module's keys.
   ["segments", "css", "text/css; charset=utf-8", await extraCss(["segments.css"])],
+  // Filter chips: a row of filter links with optional tone dots, counts and a total. No script.
+  ["filter-chips", "css", "text/css; charset=utf-8", await extraCss(["filter-chips.css"])],
   // The blocks of a public site: header, hero, sections, pricing, questions, frames, footer. No script.
   ["marketing", "css", "text/css; charset=utf-8", await extraCss(["marketing.css"])],
 ];

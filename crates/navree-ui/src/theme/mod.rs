@@ -38,6 +38,7 @@ mod menu;
 mod pairs;
 mod roles;
 mod shape;
+mod tones;
 
 use std::sync::{Arc, LazyLock};
 
@@ -50,11 +51,16 @@ pub use colour::{ColourError, Rgb};
 pub use css::{builder_layer, token_layer};
 pub use menu::ThemeMenu;
 pub use pairs::{Paint, Pair, PairKind, SURFACES, TONES, pairs};
-pub use roles::{Inverse, Roles};
-pub use shape::{
-    CardSizes, ControlSizes, Corner, Corners, Elevation, Face, FieldSizes, PageSizes, Shape,
-    SidebarSizes, Sizes, TableSizes, TextStyle, TopbarSizes, TypeScale,
+pub use roles::{
+    ButtonRoles, ChipRoles, FeedbackRoles, FieldRoles, Inverse, Roles, ShellRoles, TableRoles,
 };
+pub use shape::{
+    ButtonFocusLook, CardLook, CardSizes, ChipSizes, ControlSizes, Corner, Corners, Elevation,
+    EmptyLook, EmptySizes, Face, FactLabelLook, FieldFocusLook, FieldSizes, GroupLabelLook, Looks,
+    NavCurrentLook, PageSizes, Shadow, Shadows, Shape, SidebarCountLook, SidebarSizes, Sizes,
+    TableSizes, TextStyle, ToastActionLook, ToastLook, TopbarSizes, TypeScale,
+};
+pub use tones::{Hue, ToneColours, Tones};
 
 pub(crate) use appearance::{read_setting, respond_setting};
 pub(crate) use css::respond as respond_sheet;

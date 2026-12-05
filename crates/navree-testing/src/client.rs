@@ -14,9 +14,9 @@ use navree_http::serve::ConnectInfo;
 use serde::Serialize;
 use tower::ServiceExt;
 
-use crate::TestResponse;
 use crate::auth::ActingAs;
 use crate::cookies::CookieJar;
+use crate::{Crawl, TestResponse};
 
 /// The peer address of every test request (what `ClientIp` reports).
 const PEER: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 49152);
@@ -73,6 +73,10 @@ pub(crate) struct Target {
     pub(crate) router: AppRouter,
     /// The default `Origin` header.
     pub(crate) origin: Option<HeaderValue>,
+    /// The app's configured `app.url`, if set.
+    pub(crate) app_url: Option<String>,
+    /// The app's configured `http.addr`.
+    pub(crate) addr: String,
     /// Whether the app authenticates with the `TestAuthenticator`.
     pub(crate) test_auth: bool,
 }
@@ -192,6 +196,16 @@ impl TestClient {
     /// Removes every cookie named `name` from the jar.
     pub fn remove_cookie(&self, name: &str) {
         self.jar().remove(name);
+    }
+
+    pub(crate) fn target(&self) -> &Target {
+        &self.target
+    }
+
+    /// Starts a [`Crawl`] that follows same-origin links using this client
+    /// (keeping its cookie jar and `acting_as` principal).
+    pub fn crawl(&self) -> Crawl {
+        Crawl::new(self.clone())
     }
 
     /// Empties the jar.

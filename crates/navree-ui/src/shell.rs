@@ -17,7 +17,7 @@ use navree_http::response::{IntoResponse, Response};
 
 use crate::app_files::{AppFont, AppSheet};
 use crate::components::{
-    Avatar, Badge, Breadcrumb, Button, ButtonVariant, Separator, Size, Toast, Toaster, icon,
+    Avatar, Badge, Breadcrumb, Button, ButtonVariant, Meta, Separator, Size, Toast, Toaster, icon,
 };
 use crate::form::csrf_field;
 use crate::html::Href;
@@ -910,6 +910,24 @@ impl Shell {
         self
     }
 
+    /// Adds groups of links.
+    ///
+    /// ```
+    /// use navree_ui::{NavGroup, NavItem, Shell};
+    ///
+    /// let shell = Shell::new("Kesar").groups([
+    ///     NavGroup::new("Sales").item(NavItem::new("Deals", "/deals")),
+    ///     NavGroup::new("System").item(NavItem::new("Settings", "/settings")),
+    /// ]);
+    /// let html = shell.page("Deals", "/deals").to_view().to_html();
+    /// assert!(html.contains("Sales") && html.contains("System"));
+    /// ```
+    #[must_use]
+    pub fn groups(mut self, groups: impl IntoIterator<Item = NavGroup>) -> Self {
+        self.groups.extend(groups);
+        self
+    }
+
     /// Adds the links modules contribute with `m.nav_item`, after the shell's own groups,
     /// each shown only to readers who hold its permission. Off unless called.
     ///
@@ -1305,6 +1323,12 @@ pub struct AppPage {
     current_crumb: Option<Cow<'static, str>>,
     /// Whether the breadcrumb's last part is drawn in the mono face.
     current_crumb_mono: bool,
+    /// What stands before the title, inside the heading.
+    leading: Option<Node>,
+    /// Whether the page header is drawn as a record card.
+    record: bool,
+    /// Small facts under the title, drawn as a meta list.
+    meta: Vec<Meta>,
     /// What stands after the title: badges.
     title_aside: Vec<Node>,
     /// The line under the title.
@@ -1351,6 +1375,9 @@ impl AppPage {
             topbar_actions: Vec::new(),
             current_crumb: None,
             current_crumb_mono: false,
+            leading: None,
+            record: false,
+            meta: Vec::new(),
             title_aside: Vec::new(),
             subtitle: None,
             title_face: None,
@@ -1408,6 +1435,63 @@ impl AppPage {
     /// ("INV-2041"). See [`Breadcrumb::current_mono`].
     pub fn current_crumb_mono(mut self) -> Self {
         self.current_crumb_mono = true;
+        self
+    }
+
+    /// Puts `node` before the title, inside the heading, vertically centred on the title's
+    /// first line (an initials [`Avatar`], an icon).
+    ///
+    /// ```
+    /// use navree_ui::{Avatar, Shell};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Ananya Sharma", "/contacts/1")
+    ///     .leading(Avatar::initials("Ananya Sharma"))
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<div data-slot="page-leading">"#));
+    /// ```
+    pub fn leading(mut self, node: impl Into<Node>) -> Self {
+        self.leading = Some(node.into());
+        self
+    }
+
+    /// Marks the page header as a record header (`data-variant="record"`): drawn on the
+    /// card surface with a border, card corners, record padding and the theme's `record_title`
+    /// step. From 768 px wide the heading shrinks beside a single row of top-aligned actions.
+    ///
+    /// ```
+    /// use navree_ui::{Button, Shell};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Ananya Sharma", "/contacts/1")
+    ///     .record()
+    ///     .actions(Button::outline("Edit").href("/contacts/1/edit"))
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<div data-slot="page-header" data-variant="record">"#));
+    /// ```
+    pub fn record(mut self) -> Self {
+        self.record = true;
+        self
+    }
+
+    /// Puts a line of [`Meta`] facts under the title, as a sibling `<ul data-slot="meta">`
+    /// (never inside the subtitle's `<p>`). When both a [`subtitle`](Self::subtitle) and
+    /// `meta` are set, the subtitle comes first.
+    ///
+    /// ```
+    /// use navree_ui::{Meta, Shell, icons};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .page("Ananya Sharma", "/contacts/1")
+    ///     .meta([Meta::icon(icons::MAIL, "ananya@acme.test"), Meta::new("Mumbai")])
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<ul data-slot="meta">"#));
+    /// ```
+    pub fn meta(mut self, items: impl IntoIterator<Item = Meta>) -> Self {
+        self.meta.extend(items);
         self
     }
 
@@ -1705,30 +1789,53 @@ impl AppPage {
             })
             .child(self.title.clone());
         let aside = std::mem::take(&mut self.title_aside);
-        // A title with badges beside it or a line under it stands in a heading of its own.
-        let title: Node = if aside.is_empty() && self.subtitle.is_none() {
+        let leading = self.leading.take();
+        let meta = std::mem::take(&mut self.meta);
+        let has_meta = !meta.is_empty();
+        // A title with a leading slot, badges beside it, a line or meta under it, or a
+        // record header stands in a heading of its own.
+        let title: Node = if !self.record
+            && leading.is_none()
+            && aside.is_empty()
+            && self.subtitle.is_none()
+            && !has_meta
+        {
             title.into()
         } else {
-            el("div")
-                .slot("page-heading")
-                .uses(Uses::SHELL_PARTS)
-                .children((
-                    title,
-                    aside,
-                    self.subtitle
-                        .take()
-                        .map(|content| el("p").slot("page-subtitle").child(content)),
-                ))
-                .into()
+            let subtitle = self
+                .subtitle
+                .take()
+                .map(|content| el("p").slot("page-subtitle").child(content));
+            let meta = has_meta.then(|| Meta::list(meta));
+            let heading = el("div").slot("page-heading").uses(Uses::SHELL_PARTS);
+            match leading {
+                Some(lead) => heading
+                    .children((
+                        el("div").slot("page-leading").child(lead),
+                        el("div")
+                            .slot("page-heading-body")
+                            .children((title, aside, subtitle, meta)),
+                    ))
+                    .into(),
+                None => heading.children((title, aside, subtitle, meta)).into(),
+            }
         };
-        let heading = el("div").slot("page-header").children((
-            title,
-            (!self.actions.is_empty()).then(|| {
-                el("div")
-                    .slot("page-actions")
-                    .child(std::mem::take(&mut self.actions))
-            }),
-        ));
+        let heading = el("div")
+            .slot("page-header")
+            .attr_opt("data-variant", self.record.then_some("record"))
+            .uses(if self.record {
+                Uses::SHELL_PARTS
+            } else {
+                Uses::NONE
+            })
+            .children((
+                title,
+                (!self.actions.is_empty()).then(|| {
+                    el("div")
+                        .slot("page-actions")
+                        .child(std::mem::take(&mut self.actions))
+                }),
+            ));
         let main = el("main")
             .slot("page")
             .attr("id", "main")
@@ -2630,5 +2737,53 @@ mod tests {
                 .native_document(None, &parts);
             assert_eq!(document.context, Some("Customer desk".to_owned()));
         }
+    }
+
+    #[test]
+    fn shell_groups_adds_multiple_nav_groups_in_order() {
+        let grouped = Shell::new("Agra").groups([
+            NavGroup::new("Sales").item(NavItem::new("Deals", "/deals")),
+            NavGroup::new("System").item(NavItem::new("Settings", "/settings")),
+        ]);
+        let one_by_one = Shell::new("Agra")
+            .group(NavGroup::new("Sales").item(NavItem::new("Deals", "/deals")))
+            .group(NavGroup::new("System").item(NavItem::new("Settings", "/settings")));
+        assert_eq!(
+            grouped.page("Deals", "/deals").to_view().to_html(),
+            one_by_one.page("Deals", "/deals").to_view().to_html()
+        );
+    }
+
+    #[test]
+    fn record_header_leading_and_meta_render_valid_markup() {
+        let view = Shell::new("Agra")
+            .page("Ananya Sharma", "/contacts/1")
+            .record()
+            .leading(Avatar::initials("Ananya Sharma"))
+            .title_aside(Badge::new("Active"))
+            .subtitle("Acme Logistics")
+            .meta([
+                Meta::icon(icons::MAIL, "ananya@acme.test"),
+                Meta::new("Mumbai"),
+            ])
+            .actions(Button::outline("Edit").href("/contacts/1/edit"))
+            .to_view();
+        let html = view.to_html();
+        assert!(view.uses().has(Uses::SHELL_PARTS));
+        assert!(
+            html.contains(r#"<div data-slot="page-header" data-variant="record">"#),
+            "{html}"
+        );
+        let lead_at = html.find(r#"<div data-slot="page-leading">"#).unwrap();
+        let title_at = html
+            .find(r#"<h1 data-slot="page-title">Ananya Sharma</h1>"#)
+            .unwrap();
+        let sub_at = html
+            .find(r#"<p data-slot="page-subtitle">Acme Logistics</p>"#)
+            .unwrap();
+        let meta_at = html.find(r#"<ul data-slot="meta">"#).unwrap();
+        assert!(lead_at < title_at && title_at < sub_at && sub_at < meta_at);
+        // Never a <ul> inside the subtitle's <p>.
+        assert!(html[sub_at..meta_at].contains("</p>"), "{html}");
     }
 }

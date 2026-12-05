@@ -7,6 +7,117 @@ every `@navree/*` package carries the same version.
 
 ## [Unreleased]
 
+### Added
+
+- `Roles::link` (`--link`) and forty-seven grouped part colour roles (`navree-ui`), built with
+  `ButtonRoles`, `FieldRoles`, `TableRoles`, `ShellRoles`, `FeedbackRoles` and `ChipRoles` and
+  attached via `Roles::buttons`, `fields`, `tables`, `shell`, `feedback` and `chips`. Each role
+  is given in light and dark, written to the theme's stylesheet only when set, carried by the
+  short form (`-p`), stored JSON and Rust export, and measured only in the pairs where it is
+  drawn (4.5:1 for text, 3:1 for icons, error borders and disabled text, none for decorative
+  lines). Setting any disabled field role also writes `--field-disabled-opacity: 1`, and buttons
+  gain `:active` rules falling back to their hover colours so a theme that sets none draws as
+  before.
+- `Tones`, `Hue` (`Blue`, `Cyan`, `Green`, `Yellow`, `Orange`, `Red`, `Pink`, `Purple`, `Gray`)
+  and `ToneColours` (`fill`, `ink`, `dot`, `text`), carried by `Roles::tones` (`navree-ui`). A
+  theme can set any hue's pill, dot and text colours and redirect `info`, `success`, `warning`,
+  `danger` or `neutral` to a hue, measured in both palettes (`ink` on `fill` 4.5:1, `text` on
+  page and card 4.5:1, `dot` on page and card 3:1), and carried by the short form (`-o`), stored
+  JSON, Rust export and stylesheet (`--tone-*`). Seven new colour names (`blue`, `green`,
+  `yellow`, `red`, `pink`, `purple` and `gray`) join the stylesheet for badges, dots, toned text,
+  timelines and solid avatars, bringing the shipped tone names to sixteen.
+- `TestResponse::links` and `TestResponse::forms` (`navree-testing`) scan well-formed HTML
+  responses without adding a dependency, returning `Link { href, text }` for every `<a href>`
+  (nested tags dropped, whitespace collapsed) and `Form { method, action, fields }` for every
+  `<form>` (upper-case method defaulting to `GET`, action as written, and `(name, value)` pairs
+  for named inputs excluding unchecked checkboxes and radios, selects' selected or first option,
+  textareas and named submit buttons), skipping comments, `<script>` and `<style>` bodies and
+  decoding HTML character references.
+- `Crawl`, `CrawlReport` and `CrawledPage` (`navree-testing`, started from `TestApp::crawl`,
+  `TestClient::crawl` or `Crawl::new`) walk every same-origin link and redirect reachable from a
+  starting path with `GET` requests (keeping the client's cookies and `acting_as` user, stripping
+  fragments, ignoring non-HTTP schemes and off-site hosts, capping the walk with `max_pages` and
+  skipping prefixes with `skip`, never submitting forms) and panic with `CrawlReport::assert_ok`
+  listing every page that answered neither 2xx nor 3xx.
+- A theme's `Shape` can now set every remaining length, corner, type step, shadow and discrete
+  style choice the toolkit's stylesheets draw, each typed, bounded and defaulting to what 1.8.1
+  already draws, and each carried by the short form, stored JSON and Rust export:
+  - **Sizes**: `SidebarSizes::rail_width` (`--sidebar-w-icon`, overriding the token layer's
+    fixed rail width when set), `count_height`, `rule_dot` and `rule_gap`;
+    `FieldSizes::label_gap`, `textarea_min_height` and `touch_height` (read inside the phone
+    media query); `TopbarSizes::phone_height` (`--topbar-h-phone`);
+    `CardSizes::record_padding_y` and `record_padding_x`; `EmptySizes` (`Sizes::empty`:
+    `padding_y`, `padding_x`, `media`); `ChipSizes` (`Sizes::chips`: `height`, `padding_start`,
+    `padding_end`, `gap`); and `Sizes::focus_ring_gap`, `focus_ring_width`, `focus_halo`,
+    `stack_gap` and `stack_inner_gap`.
+  - **Corners**: `Corners::toast` (`--radius-toast`), `chip` (`--radius-chip`), `count`
+    (`--radius-count`) and `empty_media` (`--radius-empty-media`).
+  - **Type steps**: 13 new steps on `TypeScale` — `record_title`, `toned`, `required`,
+    `placeholder`, `nav_current`, `sidebar_count`, `chip`, `chip_count`, `inline_link`,
+    `toast_action`, `detail_key`, `detail_value` and `touch_input`.
+  - **Shadows**: `Shadows` (`Shape::shadows`: `raised`, `floating`, `card`) and `Shadow` (up to
+    two typed layers with bounded pixel offsets, blur, spread and light/dark `Rgb` plus 0–100
+    alpha), writing `--shadow-raised`, `--shadow-floating` and `--shadow-card` over what
+    `Elevation::Soft` writes.
+  - **Looks**: `Looks` (`Shape::looks`) with ten `#[non_exhaustive]` enums whose first variant
+    matches today's look (`ButtonFocusLook`, `FieldFocusLook`, `CardLook`, `ToastLook`,
+    `ToastActionLook`, `EmptyLook`, `GroupLabelLook`, `SidebarCountLook`, `NavCurrentLook`,
+    `FactLabelLook`), emitting CSS custom properties only when set to a non-default choice.
+- Record page headers and shell group helpers (`navree-ui`):
+  - `AppPage::record` frames the page header as a card (`data-variant="record"`) on `--card`
+    (with `--ink-1` behind), bordered with `--record-line` (`--line` behind), rounded in the card
+    corner, padded by `--record-py` and `--record-px` and drawing its title in
+    `--text-record-title-*` (falling back to the page title step). At the shell's wide breakpoint
+    the header does not wrap, aligns to the top, lets the heading shrink and keeps the actions on
+    one row; pages without `record()` render unchanged.
+  - `AppPage::leading` places a node (such as an avatar or mark) before the title inside the
+    heading (`data-slot="page-leading"`), vertically centred on the title's first line.
+  - `AppPage::meta` renders a `<ul data-slot="meta">` row of `Meta` items under the title (after
+    any subtitle) as valid HTML rather than nested inside the subtitle's `<p>`.
+  - `Shell::groups` adds multiple `NavGroup`s from any iterator.
+- `KeyValues::stacked(cols)` (`navree-ui`) lays out a key-and-value list as a grid of 1 to 4
+  equal columns from 768 px up (clamped to `1..=4`, collapsing to one column on phones), stacking
+  each key above its value with `--kv-stack-gap`, `--kv-stack-inner`, `--text-detail-key-*`
+  (caption fallback) and `--text-detail-value-*` (14 px / 20 px / 500 fallback), start-aligned
+  with `overflow-wrap: anywhere`.
+- `FilterChips` and `FilterChip` (`navree-ui`): a `<nav data-slot="filter-chips">` bar of filter
+  links (`<a data-slot="filter-chip">`) with optional tone dots, tabular counts,
+  `aria-current="true"` on the active chip and a non-link total chip at the end. Its styles live
+  in `styles/extra/filter-chips.css`, linked only on pages that draw filter chips, reading
+  `--chip*`, `--radius-chip` and the `chip` / `chip_count` type steps with pill defaults.
+- `ToggleButton::post` (`navree-ui`) draws a toggle that posts on its own (star, pin, follow): a
+  ghost `<button data-toggle aria-pressed>` that posts through the page's one post form
+  (`form="ui-post"`, `formaction`), so it works with JavaScript off, never nests a form and
+  carries the page's CSRF token, with `.label`, `.aria_label`, `.icon`, `.size` and `.disabled`.
+- `Grid::align` (`navree-ui`) aligns grid items across their row using `Align`, matching
+  `Stack::align` and `Row::align`.
+- Two-line table cells (`navree-ui`): `TableCell::lines(main, sub)` for `Table`, `CellLines` and
+  `CellWriter::lines(main, sub)` for `DataTable` and `DescribedCell::lines(main, sub)` for
+  `DescribedTable`, rendering `data-slot="cell-lines"` with `cell-main` over `cell-sub` in
+  `--fg-2` and the caption step, both truncating with an ellipsis inside `nowrap` data-table cells.
+- `Button::inline` (`navree-ui`) draws a `ButtonVariant::Link` link without a control box
+  (`height: auto; padding: 0; border: 0`), start-aligned, reading `--text-inline-link-*` with
+  button values behind.
+
+### Changed
+
+- `Roles::nav_text` and `Roles::nav_text_current` (`navree-ui`) are now measured only in the
+  sidebar pairs where navigation text is drawn (sidebar surface, hover and current item) rather
+  than across every pair their underlying tokens take part in.
+
+### Fixed
+
+- `Roles::inverse` (`Inverse::text` and `Inverse::muted`, `navree-ui`) now resets
+  `--nav-fg-current` and `--nav-fg` inside `[data-inverse]`, so themes with a dark current
+  navigation link in light mode are no longer refused when an inverse surface is set.
+- A plain `Table` (`navree-ui`) now reads `--table-head`, `--table-head-fg`, `--table-head-h`
+  and `--table-row-h` (with `2.5rem` behind the heights and `height: auto` kept on state rows),
+  and a hovered cell link reads `var(--link,var(--fg))`.
+- A sized link button (`ButtonVariant::Link` with a `Size`, `navree-ui`) now keeps
+  `padding-inline: 0`.
+- Valid custom themes whose short form exceeded 1,024 bytes no longer receive a 404 from the
+  theme stylesheet route.
+
 ## [1.8.1] - 2026-12-05
 
 ### Added

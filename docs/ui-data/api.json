@@ -626,6 +626,24 @@
         "doc": "Draws the breadcrumb's last part in the mono face: a name that is a code (\"INV-2041\"). See `Breadcrumb::current_mono`."
       },
       {
+        "name": "leading",
+        "generics": "",
+        "args": "node: impl Into<Node>",
+        "doc": "Puts `node` before the title, inside the heading, vertically centred on the title's first line (an initials `Avatar`, an icon)."
+      },
+      {
+        "name": "record",
+        "generics": "",
+        "args": "",
+        "doc": "Marks the page header as a record header (`data-variant=\"record\"`): drawn on the card surface with a border, card corners, record padding and the theme's `record_title` step. From 768 px wide the heading shrinks beside a single row of top-aligned actions."
+      },
+      {
+        "name": "meta",
+        "generics": "",
+        "args": "items: impl IntoIterator<Item = Meta>",
+        "doc": "Puts a line of `Meta` facts under the title, as a sibling `<ul data-slot=\"meta\">` (never inside the subtitle's `<p>`). When both a `subtitle` and `meta` are set, the subtitle comes first."
+      },
+      {
         "name": "title_aside",
         "generics": "",
         "args": "nodes: impl IntoNodes",
@@ -2058,6 +2076,12 @@
         "doc": "Fills the width."
       },
       {
+        "name": "inline",
+        "generics": "",
+        "args": "",
+        "doc": "Draws a `ButtonVariant::Link` button inline: no control box (`height: auto`, `padding: 0`), aligned to the start of its container, and set in the theme's `inline_link` text step. On other variants it writes nothing. It links the looks stylesheet."
+      },
+      {
         "name": "pending",
         "generics": "",
         "args": "pending: bool",
@@ -2766,7 +2790,7 @@
     "name": "CardSizes",
     "kind": "struct",
     "file": "crates/navree-ui/src/theme/shape.rs",
-    "summary": "The padding of cards and stats in px. Without them: 16 px.",
+    "summary": "The padding of cards, stats and record headers in px. Without them: 16 px for cards and stats, 12 px and 16 px for a record header.",
     "constructors": [
       {
         "name": "new",
@@ -2793,6 +2817,18 @@
         "generics": "",
         "args": "px: u16",
         "doc": "A stat's padding at its sides, from 0 to 64 px."
+      },
+      {
+        "name": "record_padding_y",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "A record header's padding above and below, from 0 to 64 px (`--record-py`). Without it: 12 px."
+      },
+      {
+        "name": "record_padding_x",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "A record header's padding at its sides, from 0 to 64 px (`--record-px`). Without it: 16 px."
       }
     ],
     "variants": [],
@@ -5437,6 +5473,30 @@
         "generics": "",
         "args": "corner: Corner",
         "doc": "A card in the sidebar's foot slot (`Shell::footer_slot`). Without it, the cards' corner."
+      },
+      {
+        "name": "toast",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "Toasts (`--radius-toast`). Without it, `--radius-lg`."
+      },
+      {
+        "name": "chip",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "Filter chips (`--radius-chip`). Without it, a pill."
+      },
+      {
+        "name": "count",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "A sidebar link's count when drawn as a chip (`--radius-count`). Without it, `--radius`."
+      },
+      {
+        "name": "empty_media",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "The icon box of an empty or state block (`--radius-empty-media`). Without it, `--radius`."
       },
       {
         "name": "is_empty",
@@ -8310,7 +8370,7 @@
     "name": "FieldSizes",
     "kind": "struct",
     "file": "crates/navree-ui/src/theme/shape.rs",
-    "summary": "Field heights in px by `Size` step, and their inner padding: inputs, input groups, native selects, the select and combobox controls and the phone input. A field takes a step with `Input::size`, so one page can draw 44 px fields and the rest 36 px. Without them: the control heights, and 10 px of padding.",
+    "summary": "Field heights in px by `Size` step, inner padding, label gap, textarea minimum height and touch height: inputs, input groups, native selects, the select and combobox controls and the phone input. A field takes a step with `Input::size`, so one page can draw 44 px fields and the rest 36 px. Without them: the control heights, 10 px of padding, 6 px between a label and its field, and a 72 px minimum textarea height.",
     "constructors": [
       {
         "name": "new",
@@ -8349,6 +8409,24 @@
         "generics": "",
         "args": "px: u16",
         "doc": "The space between a field's edge and its text, from 0 to 32 px."
+      },
+      {
+        "name": "label_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space between a field's label, control and hint, from 0 to 32 px (`--field-gap`). Without it: 6 px."
+      },
+      {
+        "name": "textarea_min_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The least height of a text area, from 32 to 320 px (`--textarea-min-h`). Without it: 72 px."
+      },
+      {
+        "name": "touch_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "A field's height on phones, from 24 to 72 px (`--field-touch-h`). Without it: the field's own height."
       }
     ],
     "variants": [],
@@ -9391,6 +9469,12 @@
         "generics": "",
         "args": "gap: u8",
         "doc": "Sets the gap, in units of 4px."
+      },
+      {
+        "name": "align",
+        "generics": "",
+        "args": "align: Align",
+        "doc": "Sets where items sit across their row (such as `Align::Start` so items of different heights keep their own height instead of stretching)."
       },
       {
         "name": "children",
@@ -10771,6 +10855,12 @@
         "generics": "",
         "args": "",
         "doc": "Puts each value right after its key, in place of the end of the row."
+      },
+      {
+        "name": "stacked",
+        "generics": "",
+        "args": "cols: u8",
+        "doc": "Stacks each key above its value in a grid of `cols` equal columns (1 to 4; values outside that range clamp to it) from 768 px wide, and one column on phones."
       },
       {
         "name": "large_total",
@@ -16888,13 +16978,13 @@
     "name": "Roles",
     "kind": "struct",
     "file": "crates/navree-ui/src/theme/roles.rs",
-    "summary": "Colours for things one token paints today, each in both palettes and each falling back to that token: white cards beside an off-white sidebar, a ghost button in the text's own colour, and the inverse surface. A theme takes them with `Theme::with_roles`, which refuses any whose text falls short of WCAG AA, in light or in dark. Each colour is given for a page in light mode, then in dark mode.",
+    "summary": "Colours for things one token paints today, each in both palettes and each falling back to today's value: white cards beside an off-white sidebar, a ghost button in the text's own colour, grouped part roles, tones and the inverse surface. A theme takes them with `Theme::with_roles`, which refuses any whose contrast falls short in light or in dark. Each colour is given for a page in light mode, then in dark mode.",
     "constructors": [
       {
         "name": "new",
         "generics": "",
         "args": "",
-        "doc": "No role set: every thing in its token's colour."
+        "doc": "No role or tone set: every thing in its token's colour."
       }
     ],
     "methods": [
@@ -16959,16 +17049,64 @@
         "doc": "The `/` between the crumbs of a breadcrumb. Without it, `fg-3`. It is a mark with no meaning of its own, so it may be as faint as a rule, and the theme builder checks no contrast for it."
       },
       {
+        "name": "link",
+        "generics": "",
+        "args": "light: Rgb, dark: Rgb",
+        "doc": "Link text: the link button's text, a hovered table link, a link-style toast action and a selected filter chip's count (`--link`). Without it, `fg`."
+      },
+      {
         "name": "inverse",
         "generics": "",
         "args": "inverse: Inverse",
         "doc": "The inverse surface's colours, in place of any set before."
       },
       {
+        "name": "buttons",
+        "generics": "",
+        "args": "buttons: ButtonRoles",
+        "doc": "Button colour roles, in place of any set before."
+      },
+      {
+        "name": "fields",
+        "generics": "",
+        "args": "fields: FieldRoles",
+        "doc": "Field colour roles, in place of any set before."
+      },
+      {
+        "name": "tables",
+        "generics": "",
+        "args": "tables: TableRoles",
+        "doc": "Table colour roles, in place of any set before."
+      },
+      {
+        "name": "shell",
+        "generics": "",
+        "args": "shell: ShellRoles",
+        "doc": "Application shell colour roles, in place of any set before."
+      },
+      {
+        "name": "feedback",
+        "generics": "",
+        "args": "feedback: FeedbackRoles",
+        "doc": "Toast and empty-state colour roles, in place of any set before."
+      },
+      {
+        "name": "chips",
+        "generics": "",
+        "args": "chips: ChipRoles",
+        "doc": "Filter chip colour roles, in place of any set before."
+      },
+      {
+        "name": "tones",
+        "generics": "",
+        "args": "tones: Tones",
+        "doc": "Status and category tone colours and mappings, in place of any set before."
+      },
+      {
         "name": "is_default",
         "generics": "",
         "args": "",
-        "doc": "Whether no role is set."
+        "doc": "Whether no role or tone is set."
       }
     ],
     "variants": [],
@@ -18051,13 +18189,25 @@
         "name": "sizes",
         "generics": "",
         "args": "sizes: Sizes",
-        "doc": "The sizes of controls, fields, the shell, the page and cards, in place of any set before."
+        "doc": "The sizes of controls, fields, the shell, the page, cards, empty blocks and chips, in place of any set before."
       },
       {
         "name": "elevation",
         "generics": "",
         "args": "elevation: Elevation",
         "doc": "How raised and floating parts stand off the page."
+      },
+      {
+        "name": "shadows",
+        "generics": "",
+        "args": "shadows: Shadows",
+        "doc": "Custom shadows for raised controls, floating overlays and raised cards, in place of any set before. Overrides what `Elevation::Soft` writes for the same shadow slot."
+      },
+      {
+        "name": "looks",
+        "generics": "",
+        "args": "looks: Looks",
+        "doc": "Discrete style choices across the toolkit's parts, in place of any set before."
       },
       {
         "name": "is_default",
@@ -18366,6 +18516,12 @@
         "doc": "Adds a group of links."
       },
       {
+        "name": "groups",
+        "generics": "",
+        "args": "groups: impl IntoIterator<Item = NavGroup>",
+        "doc": "Adds groups of links."
+      },
+      {
         "name": "contributed",
         "generics": "",
         "args": "",
@@ -18488,7 +18644,7 @@
     "name": "SidebarSizes",
     "kind": "struct",
     "file": "crates/navree-ui/src/theme/shape.rs",
-    "summary": "The sidebar's sizes in px. Without them: 256 px wide, 8 px insets, 8 px between its blocks and 32 px items.",
+    "summary": "The sidebar's sizes in px. Without them: 256 px wide, 48 px collapsed to icons, 8 px insets, 8 px between its blocks and 32 px items.",
     "constructors": [
       {
         "name": "new",
@@ -18575,6 +18731,30 @@
         "generics": "",
         "args": "px: u16",
         "doc": "The padding of a card in the sidebar's foot slot, from 0 to 64 px. Without it: the cards'."
+      },
+      {
+        "name": "rail_width",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "Its width collapsed to icons, from 32 to 96 px (`--sidebar-w-icon`). Without it: 48 px."
+      },
+      {
+        "name": "count_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of a link's count when drawn as a chip, from 12 to 32 px (`--sidebar-count-h`). Without it: 16 px."
+      },
+      {
+        "name": "rule_dot",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The dot width of a dotted group label rule, from 1 to 8 px (`--sidebar-rule-dot`). Without it: 1 px."
+      },
+      {
+        "name": "rule_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The gap between dots of a dotted group label rule, from 1 to 16 px (`--sidebar-rule-gap`). Without it: 4 px."
       }
     ],
     "variants": [],
@@ -18891,7 +19071,7 @@
     "name": "Sizes",
     "kind": "struct",
     "file": "crates/navree-ui/src/theme/shape.rs",
-    "summary": "The sizes of controls, fields, badges, the shell, the page and cards, in px. A size you don't set keeps the toolkit's, which follows the theme's density; one you set is the pixels you give, whatever the density.",
+    "summary": "The sizes of controls, fields, badges, the shell, the page, cards, empty blocks and chips, in px. A size you don't set keeps the toolkit's, which follows the theme's density; one you set is the pixels you give, whatever the density.",
     "constructors": [
       {
         "name": "new",
@@ -18917,7 +19097,7 @@
         "name": "fields",
         "generics": "",
         "args": "fields: FieldSizes",
-        "doc": "The fields' heights and padding, in place of any set before."
+        "doc": "The fields' heights, padding and gaps, in place of any set before."
       },
       {
         "name": "badge_height",
@@ -18954,6 +19134,24 @@
         "generics": "",
         "args": "px: u16",
         "doc": "The gap between a control and its focus ring, from 0 to 8 px. A field's ring then sits outside its border, which stays; the toolkit draws a field's ring over its border. Without it: 2 px for every control but a field."
+      },
+      {
+        "name": "focus_ring_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The gap between a focused control and its outer ring when a ring focus look is chosen, from 0 to 8 px (`--focus-ring-gap`). Without it: 2 px."
+      },
+      {
+        "name": "focus_ring_width",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The thickness of the outer focus ring when a ring focus look is chosen, from 1 to 8 px (`--focus-ring-w`). Without it: 2 px."
+      },
+      {
+        "name": "focus_halo",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The spread of the focus halo when a halo focus look is chosen, from 1 to 12 px (`--focus-halo-w`). Without it: 3 px."
       },
       {
         "name": "icon_stroke",
@@ -19001,7 +19199,31 @@
         "name": "cards",
         "generics": "",
         "args": "cards: CardSizes",
-        "doc": "The padding of cards and stats, in place of any set before."
+        "doc": "The padding of cards, stats and record headers, in place of any set before."
+      },
+      {
+        "name": "empty",
+        "generics": "",
+        "args": "empty: EmptySizes",
+        "doc": "Empty and state blocks' sizes, in place of any set before."
+      },
+      {
+        "name": "chips",
+        "generics": "",
+        "args": "chips: ChipSizes",
+        "doc": "Filter chips' sizes, in place of any set before."
+      },
+      {
+        "name": "stack_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The gap between pairs of a stacked key-value list, from 0 to 64 px (`--kv-stack-gap`). Without it: 12 px."
+      },
+      {
+        "name": "stack_inner_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The gap between a key and its value in a stacked key-value list, from 0 to 32 px (`--kv-stack-inner`). Without it: 2 px."
       },
       {
         "name": "is_empty",
@@ -21245,6 +21467,12 @@
         "generics": "",
         "args": "content: impl IntoNodes",
         "doc": "A cell holding `content`."
+      },
+      {
+        "name": "lines",
+        "generics": "",
+        "args": "main: impl Into<Node>, sub: impl Into<Node>",
+        "doc": "A cell with a primary line above a quieter caption line. It links the looks stylesheet."
       }
     ],
     "methods": [
@@ -23475,7 +23703,7 @@
       },
       {
         "name": "Named",
-        "doc": "A colour the stylesheet names: `violet`, `cyan` and `rose` ship, and an app adds its own as `[data-tone=brand]{--tone:#7c5cff}`. A name that is not lowercase letters, digits and hyphens, at most 32 long, is neutral.",
+        "doc": "A colour the stylesheet names. The sixteen shipped names are the four statuses (`info`, `success`, `warning`, `danger`), the nine hues (`blue`, `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `purple`, `gray`) and their three aliases (`rose`, `violet`, `slate`), each themed through `Tones`; an app can also add its own as `[data-tone=brand]{--tone:#7c5cff}`. A name that is not lowercase letters, digits and hyphens, at most 32 long, is neutral.",
         "default": false
       }
     ],
@@ -23788,6 +24016,12 @@
         "generics": "",
         "args": "px: u16",
         "doc": "The space at its sides, from 0 to 64 px."
+      },
+      {
+        "name": "phone_height",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "Its height on phones, from 32 to 96 px (`--topbar-h-phone`). Without it: its height."
       }
     ],
     "variants": [],
@@ -24533,6 +24767,84 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "The value of a `NumberStepper`, between its two buttons. Without it: 32 px, 500, in the mono face."
+      },
+      {
+        "name": "record_title",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The title of a record page header (`--text-record-title-*`). Without it: the page title's."
+      },
+      {
+        "name": "toned",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "Toned text (`--text-toned-*`). Without it: inherits (weight is read)."
+      },
+      {
+        "name": "required",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The required-field marker (`--text-required-*`). Without it: inherits (weight is read)."
+      },
+      {
+        "name": "placeholder",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A field's placeholder text (`--text-placeholder-*`). Without it: inherits (weight is read)."
+      },
+      {
+        "name": "nav_current",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The sidebar's current link (`--text-nav-current-*`). Without it: weight 500."
+      },
+      {
+        "name": "sidebar_count",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A sidebar link's count (`--text-sidebar-count-*`). Without it: 400, 12 px, mono."
+      },
+      {
+        "name": "chip",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A filter chip's label (`--text-chip-*`). Without it: 12 px, line 1.33, weight 500."
+      },
+      {
+        "name": "chip_count",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The count inside a filter chip (`--text-chip-count-*`). Without it: weight 600."
+      },
+      {
+        "name": "inline_link",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "An inline link button (`--text-inline-link-*`). Without it: inherits."
+      },
+      {
+        "name": "toast_action",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A toast's action (`--text-toast-action-*`). Without it: inherits when drawn as a link, 13 px, 500, line 1 as a button."
+      },
+      {
+        "name": "detail_key",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A stacked key-value list's key (`--text-detail-key-*`). Without it: the caption step's."
+      },
+      {
+        "name": "detail_value",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A stacked key-value list's value (`--text-detail-value-*`). Without it: 14 px, line 20 px, weight 500."
+      },
+      {
+        "name": "touch_input",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "Input text on phones (`--text-touch-input-*`). Without it: 16 px."
       },
       {
         "name": "is_empty",

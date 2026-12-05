@@ -189,6 +189,30 @@ impl KeyValues {
         self
     }
 
+    /// Stacks each key above its value in a grid of `cols` equal columns (1 to 4; values
+    /// outside that range clamp to it) from 768 px wide, and one column on phones.
+    ///
+    /// ```
+    /// use navree_ui::{KeyValue, KeyValues, render};
+    ///
+    /// let details = KeyValues::new()
+    ///     .stacked(3)
+    ///     .row(KeyValue::new("Owner", "Ananya Sharma"))
+    ///     .row(KeyValue::new("Region", "Mumbai"))
+    ///     .row(KeyValue::new("Renewal", "2026-09-01"));
+    /// assert!(render(&details.into()).starts_with(r#"<dl data-slot="key-values" data-stacked="3">"#));
+    /// ```
+    pub fn stacked(mut self, cols: u8) -> Self {
+        let cols = match cols.clamp(1, 4) {
+            1 => "1",
+            2 => "2",
+            3 => "3",
+            _ => "4",
+        };
+        self.el = self.el.attr("data-stacked", cols);
+        self
+    }
+
     /// Draws the total row of a summary a step larger than the rows.
     pub fn large_total(mut self) -> Self {
         self.el = self.el.attr("data-total-size", "large");
@@ -310,5 +334,15 @@ mod tests {
         let uses = crate::render::measure(&node).uses;
         assert!(uses.has(Uses::KEY_VALUES));
         assert!(!uses.has(Uses::CORE));
+    }
+
+    #[test]
+    fn stacked_clamps_columns_to_one_through_four() {
+        assert!(html(KeyValues::new().stacked(0)).contains(r#"data-stacked="1""#));
+        assert!(html(KeyValues::new().stacked(1)).contains(r#"data-stacked="1""#));
+        assert!(html(KeyValues::new().stacked(2)).contains(r#"data-stacked="2""#));
+        assert!(html(KeyValues::new().stacked(3)).contains(r#"data-stacked="3""#));
+        assert!(html(KeyValues::new().stacked(4)).contains(r#"data-stacked="4""#));
+        assert!(html(KeyValues::new().stacked(9)).contains(r#"data-stacked="4""#));
     }
 }

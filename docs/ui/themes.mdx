@@ -5,7 +5,7 @@ description: "Seven built-in themes in light, dark or the device's mode, themes 
 
 <UiPreview example="themes/built-in" />
 
-A theme is a typed Rust value: a palette of colour tokens for light and one for dark, the corners, the density and a font from a safe list. A theme of your own can say more with a [shape](#a-themes-shape) (the corners of each kind of part, the type scale, the sizes of controls, the shell and the page, and soft shadows) and [colour roles](#colour-roles) (white cards beside an off-white sidebar, the inverse surface). The server writes the reader's theme and mode on `<html>` and links what the page needs in the head, so the first paint is already right. No script decides how a page looks, and a page with nothing set renders exactly as it always did: dark Navree.
+A theme is a typed Rust value: a palette of colour tokens for light and one for dark, the corners, the density and a font from a safe list. A theme of your own can say more with a [shape](#a-themes-shape) (the corners of each kind of part, the type scale, the sizes of controls, the shell and the page, shadows and discrete looks) and [colour roles](#colour-roles) (white cards beside an off-white sidebar, the inverse surface). The server writes the reader's theme and mode on `<html>` and links what the page needs in the head, so the first paint is already right. No script decides how a page looks, and a page with nothing set renders exactly as it always did: dark Navree.
 
 ## Built-in themes
 
@@ -136,6 +136,10 @@ The spec's `Radius` sets two corners: one for controls, one for surfaces. `Corne
 | `panel` | Alerts, a tab's alert, code blocks | `--radius-panel` | `--radius-lg`; a code block `--radius` |
 | `overlay` | Popovers, hover cards, menus, the select's list, dialogs, drawers | `--radius-overlay` | `--radius-lg` |
 | `sidebar_card` | A card in the sidebar's foot slot (`Shell::footer_slot`) | `--radius-sidebar-card` | `--radius-card` |
+| `toast` | Toasts | `--radius-toast` | `--radius-lg` |
+| `chip` | Filter chips | `--radius-chip` | pill (`999px`) |
+| `count` | A sidebar link's count when drawn as a chip | `--radius-count` | `--radius` |
+| `empty_media` | The icon box of an empty or state block | `--radius-empty-media` | `--radius` |
 
 A checkbox keeps `--radius`: a round box reads as a radio.
 
@@ -198,6 +202,19 @@ pub fn agra_theme() -> Theme {
 | `auth_input` | The text in an input there | the `input` step's |
 | `auth_link` | The links under its form | the text around them |
 | `stepper_value` | The value of a [`NumberStepper`](/docs/components/input/#as-a-stepper), between its two buttons | 32 px, 500, mono |
+| `record_title` | The title of a record page header | the `page_title` step's |
+| `toned` | Toned text (weight is read) | inherits |
+| `required` | A field's required mark (weight is read) | inherits |
+| `placeholder` | A field's placeholder text (weight is read) | inherits |
+| `nav_current` | The sidebar's current link | weight 500 |
+| `sidebar_count` | A sidebar link's count | 400, 12 px, mono |
+| `chip` | A filter chip's label | 12 px, line 1.33, weight 500 |
+| `chip_count` | The count inside a filter chip | weight 600 |
+| `inline_link` | An inline link button | inherits |
+| `toast_action` | A toast's action | inherits when drawn as a link; 13 px, 500, line 1 as a button |
+| `detail_key` | A stacked key-value list's key | the `caption` step's |
+| `detail_value` | A stacked key-value list's value | 14 px, line 20 px, weight 500 |
+| `touch_input` | Input text on phones (`max-width: 767px`) | 16 px |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
 
@@ -207,20 +224,53 @@ Each value is a custom property named for its kind of text and value, `--text-pa
 
 ```rust title="src/theme.rs"
 use navree::ui::theme::{
-    CardSizes, ControlSizes, FieldSizes, PageSizes, Shape, SidebarSizes, Sizes, TableSizes, Theme,
-    ThemeId, TopbarSizes,
+    CardSizes, ChipSizes, ControlSizes, EmptySizes, FieldSizes, PageSizes, Shape, SidebarSizes,
+    Sizes, TableSizes, Theme, ThemeId, TopbarSizes,
 };
 
 pub fn agra_theme() -> Theme {
     let sizes = Sizes::new()
         .controls(ControlSizes::new().sm(32).md(36).lg(48))
-        .fields(FieldSizes::new().md(40).lg(44).padding_x(14))
+        .fields(
+            FieldSizes::new()
+                .md(40)
+                .lg(44)
+                .padding_x(14)
+                .label_gap(8)
+                .textarea_min_height(96)
+                .touch_height(44),
+        )
         .badge_height(22)
         .avatar(30)
-        .sidebar(SidebarSizes::new().width(248).inset_y(16).inset_x(12).gap(18).item_height(36))
-        .topbar(TopbarSizes::new().height(60).inset_x(32))
+        .focus_ring_gap(2)
+        .focus_ring_width(2)
+        .focus_halo(4)
+        .sidebar(
+            SidebarSizes::new()
+                .width(248)
+                .rail_width(56)
+                .inset_y(16)
+                .inset_x(12)
+                .gap(18)
+                .item_height(36)
+                .count_height(18)
+                .rule_dot(2)
+                .rule_gap(5),
+        )
+        .topbar(TopbarSizes::new().height(60).phone_height(52).inset_x(32))
         .page(PageSizes::new().padding_top(28).padding_x(32).padding_bottom(40).gap(24).max_width(1240))
-        .cards(CardSizes::new().padding(18).stat_padding_y(16).stat_padding_x(18))
+        .cards(
+            CardSizes::new()
+                .padding(18)
+                .stat_padding_y(16)
+                .stat_padding_x(18)
+                .record_padding_y(16)
+                .record_padding_x(20),
+        )
+        .empty(EmptySizes::new().padding_y(40).padding_x(24).media(44))
+        .chips(ChipSizes::new().height(28).padding_start(10).padding_end(12).gap(6))
+        .stack_gap(16)
+        .stack_inner_gap(4)
         .tables(TableSizes::new().row_height(46).head_height(37).padding_x(16).padding_y(12));
     Theme::NAVREE
         .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
@@ -232,21 +282,25 @@ pub fn agra_theme() -> Theme {
 | Builder | Sets | Tokens | Without it |
 |---|---|---|---|
 | `ControlSizes` | Buttons, toggles and toggle group items of each `Size`, an icon-only one's width, and segmented tabs and segmented button groups, whose track is the step's height | `--control-xs` to `--control-lg` | 24, 28, 32 and 36 px |
-| `FieldSizes` | Inputs, input groups, native selects, the select and combobox controls and the phone input of each `Size`, and their side padding | `--field-xs` to `--field-lg`, `--field-px` | 24, 28, 32 and 36 px; 10 px |
+| `FieldSizes` | Inputs, input groups, native selects, the select and combobox controls and the phone input of each `Size`, side padding (`padding_x`), label gap (`label_gap`, 0 to 32 px), minimum textarea height (`textarea_min_height`, 32 to 320 px) and phone touch height (`touch_height`, 24 to 72 px) | `--field-xs` to `--field-lg`, `--field-px`, `--field-gap`, `--textarea-min-h`, `--field-touch-h` | 24, 28, 32 and 36 px; 10 px; 6 px; 72 px; the field's height |
 | `badge_height` | A badge | `--badge-h` | 20 px |
 | `avatar` | An avatar of the default size (the smaller and larger ones keep theirs) | `--avatar` | 32 px |
 | `badge_padding_x` | A badge's padding at its sides, 0 to 16 px | `--badge-px` | 6 px |
 | `badge_compact_height`, `badge_compact_padding_x` | A [compact badge](/docs/components/badge/)'s height (14 to 40 px) and its padding at the sides (0 to 16 px) | `--badge-compact-h`, `--badge-compact-px` | 18 px; 5 px |
 | `focus_offset` | The gap between a control and its focus ring, 0 to 8 px. A field's ring then sits outside its border, which stays | `--focus-offset`, with `--focus-border` for a field | 2 px; a field's ring is drawn over its border |
+| `focus_ring_gap`, `focus_ring_width`, `focus_halo` | Ring gap (0 to 8 px), ring width (1 to 8 px) and halo spread (1 to 12 px) when a ring or halo focus look is set | `--focus-ring-gap`, `--focus-ring-w`, `--focus-halo-w` | 2 px; 2 px; 3 px |
 | `icon_stroke` | The width of the line an icon is drawn with, 1 to 3 px to two places | `--icon-stroke` | 1.75 px |
-| `SidebarSizes` | The sidebar's width, the space above its first block and below its last, at its sides and between its blocks, and its links' height | `--sidebar-w`, `--sidebar-pad-y`, `--sidebar-pad-x`, `--sidebar-gap`, `--sidebar-item-h` | 256 px; 8 px; 8 px; 8 px; 32 px |
-| `SidebarSizes` (more) | The label over a group of links (`label_height`, and `label_padding_bottom` inside it, which keeps the text at the top of a short label), the space at the sides of a link and of that label (`item_padding_x`) and between a link's icon and words (`item_gap`), the person's row (`user_height`, `user_padding_x`, `user_gap`) and the padding of a card in the foot slot (`card_padding`) | `--sidebar-label-h`, `--sidebar-label-pb`, `--sidebar-item-px`, `--sidebar-item-gap`, `--sidebar-user-h`, `--sidebar-user-px`, `--sidebar-user-gap`, `--sidebar-card-pad` | 32 px; none; 8 px; 8 px; the row's content (40 px); 4 px; 8 px; the cards' |
+| `SidebarSizes` | The sidebar's open width (`width`), icon-rail width (`rail_width`, 32 to 96 px), insets, block gap and links' height | `--sidebar-w`, `--sidebar-w-icon`, `--sidebar-pad-y`, `--sidebar-pad-x`, `--sidebar-gap`, `--sidebar-item-h` | 256 px; 48 px; 8 px; 8 px; 8 px; 32 px |
+| `SidebarSizes` (more) | Group label height and bottom padding (`label_height`, `label_padding_bottom`), link side padding and icon gap (`item_padding_x`, `item_gap`), user row (`user_height`, `user_padding_x`, `user_gap`), foot-slot card padding (`card_padding`), chip count height (`count_height`, 12 to 32 px) and dotted-rule geometry (`rule_dot`, 1 to 8 px; `rule_gap`, 1 to 16 px) | `--sidebar-label-h`, `--sidebar-label-pb`, `--sidebar-item-px`, `--sidebar-item-gap`, `--sidebar-user-h`, `--sidebar-user-px`, `--sidebar-user-gap`, `--sidebar-card-pad`, `--sidebar-count-h`, `--sidebar-rule-dot`, `--sidebar-rule-gap` | 32 px; none; 8 px; 8 px; content (40 px); 4 px; 8 px; the cards'; 16 px; 1 px; 4 px |
 | `segment_height` | The track of a [segmented button group](/docs/components/button-group/) of the default size, 24 to 64 px | `--segment-h` | the default control's height |
 | `timeline_time_width` | The column of times in a [plain timeline](/docs/components/timeline/#plain), 32 to 160 px | `--timeline-time-w` | 72 px |
-| `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
+| `TopbarSizes` | The top bar's height, phone height (`phone_height`, 32 to 96 px) and side padding | `--topbar-h`, `--topbar-h-phone`, `--topbar-px` | 48 px; `--topbar-h`; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |
-| `CardSizes` | A card's padding, and a stat's above and below and at its sides | `--card-pad`, `--stat-pad-y`, `--stat-pad-x` | 16 px |
-| `TableSizes` | A data table's row at the default density (the compact and spacious ones keep theirs), its heading row, and the padding of a cell at its sides and of a body cell above and below | `--table-row-h`, `--table-head-h`, `--table-pad-x`, `--table-pad-y` | 3 rem; 2.75 rem; 0.75 rem; none |
+| `CardSizes` | A card's padding, a stat's padding above/below and at its sides, and a record header's padding (`record_padding_y`, `record_padding_x`, 0 to 64 px) | `--card-pad`, `--stat-pad-y`, `--stat-pad-x`, `--record-py`, `--record-px` | 16 px; 12 px and 16 px for record headers |
+| `EmptySizes` | An empty or state block's vertical and horizontal padding (`padding_y`, `padding_x`, 0 to 128 px) and icon-box side (`media`, 16 to 96 px) | `--empty-py`, `--empty-px`, `--empty-media-size` | 32 px; 24 px; 32 px (`state`: 40 px) |
+| `ChipSizes` | A filter chip's height (`height`, 16 to 64 px), start and end padding (`padding_start`, `padding_end`, 0 to 32 px) and internal gap (`gap`, 0 to 32 px) | `--chip-h`, `--chip-ps`, `--chip-pe`, `--chip-gap` | `--control-xs`; 8 px; 10 px; 6 px |
+| `stack_gap`, `stack_inner_gap` | A stacked key-value list's gap between pairs (0 to 64 px) and between key and value (0 to 32 px) | `--kv-stack-gap`, `--kv-stack-inner` | 12 px; 2 px |
+| `TableSizes` | A table's row height (at the default density in a data table; compact and spacious keep theirs), its heading row, and the padding of a cell at its sides and of a body cell above and below | `--table-row-h`, `--table-head-h`, `--table-pad-x`, `--table-pad-y` | 2.5 rem in `Table` (3 rem and 2.75 rem in `DataTable`); 0.75 rem; none |
 
 A field takes a step with `Input::size`, so one page can draw 44 px fields and the others 36 px, each as the theme says. Each size has bounds (controls 16 to 64 px, the sidebar 160 to 400 px wide, insets 0 to 64 px, a page at most 480 to 2400 px wide), and `with_shape` names one outside them.
 
@@ -261,6 +315,78 @@ pub fn agra_theme() -> Theme {
     Theme::NAVREE
         .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
         .with_shape(Shape::new().elevation(Elevation::Soft))
+        .expect("every value of the shape in range")
+}
+```
+
+### Shadows
+
+`Shape::shadows(Shadows)` replaces the shadows of `Elevation::Soft` with typed layers of your own, and adds a dedicated shadow for raised cards. Each `Shadow` holds one or two layers set with `Shadow::layer(x, y, blur, spread, light, dark)` (`x` -32 to 32 px, `y` -32 to 64 px, `blur` 0 to 96 px, `spread` -32 to 32 px, and `(Rgb, alpha)` with alpha 0 to 100 in light and dark mode).
+
+| Method | What it changes | Default |
+|---|---|---|
+| `Shadows::raised` | `--shadow-raised` under raised controls and the current sidebar link | none (or `Elevation::Soft`'s raised shadow) |
+| `Shadows::floating` | `--shadow-floating` under popovers, menus, dialogs, sheets and floating toasts | none (or `Elevation::Soft`'s floating shadow) |
+| `Shadows::card` | `--shadow-card` under raised cards, stats, fact cards and table containers | `--shadow-raised` |
+| `Shadow::layer` | Appends a shadow layer (up to two) in light and dark mode | unset |
+
+```rust title="src/theme.rs"
+use navree::ui::theme::{Rgb, Shadow, Shadows, Shape, Theme, ThemeId};
+
+pub fn agra_theme() -> Theme {
+    let shadows = Shadows::new()
+        .raised(Shadow::new().layer(0, 1, 2, 0, (Rgb::BLACK, 8), (Rgb::BLACK, 40)))
+        .floating(
+            Shadow::new()
+                .layer(0, 1, 2, 0, (Rgb::BLACK, 6), (Rgb::BLACK, 30))
+                .layer(0, 16, 40, -16, (Rgb::BLACK, 14), (Rgb::BLACK, 55)),
+        )
+        .card(Shadow::new().layer(0, 1, 3, 0, (Rgb::BLACK, 6), (Rgb::BLACK, 35)));
+    Theme::NAVREE
+        .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
+        .with_shape(Shape::new().shadows(shadows))
+        .expect("every value of the shape in range")
+}
+```
+
+### Looks
+
+`Shape::looks(Looks)` chooses discrete style options across controls, cards, toasts, empty states, the sidebar and fact cards. Every choice is a typed enum whose default is what the toolkit already draws, and only non-default choices write CSS custom properties.
+
+| Method | What it changes | Default |
+|---|---|---|
+| `Looks::button_focus` (`ButtonFocusLook`) | Keyboard focus on buttons and interactive controls (`Outline`, `Ring`, `Halo`) | `ButtonFocusLook::Outline` |
+| `Looks::field_focus` (`FieldFocusLook`) | Focus on inputs, text areas, selects and field groups (`Outline`, `Ring`, `Halo`) | `FieldFocusLook::Outline` |
+| `Looks::cards` (`CardLook`) | Whether cards, stats, fact cards and table containers sit flat or carry `--shadow-card` (`Flat`, `Raised`) | `CardLook::Flat` |
+| `Looks::toast` (`ToastLook`) | Whether toasts sit flat or carry `--shadow-floating` (`Flat`, `Floating`) | `ToastLook::Flat` |
+| `Looks::toast_action` (`ToastActionLook`) | Whether a toast's action is drawn as a bordered button or a plain link (`Button`, `Link`) | `ToastActionLook::Button` |
+| `Looks::empty` (`EmptyLook`) | Whether empty and state blocks carry a dashed border or none (`Dashed`, `Plain`) | `EmptyLook::Dashed` |
+| `Looks::group_label` (`GroupLabelLook`) | Whether a sidebar group label has text alone, a solid rule or a dotted rule after it (`Plain`, `Rule`, `Dotted`) | `GroupLabelLook::Plain` |
+| `Looks::sidebar_count` (`SidebarCountLook`) | Whether a sidebar link's count is plain text or a filled chip (`Text`, `Chip`) | `SidebarCountLook::Text` |
+| `Looks::nav_current` (`NavCurrentLook`) | Whether the current sidebar link carries `--shadow-raised` or sits flat (`Raised`, `Flat`) | `NavCurrentLook::Raised` |
+| `Looks::fact_label` (`FactLabelLook`) | Whether a fact card's label is upper-cased or left as written (`Upper`, `AsWritten`) | `FactLabelLook::Upper` |
+
+```rust title="src/theme.rs"
+use navree::ui::theme::{
+    ButtonFocusLook, CardLook, EmptyLook, FactLabelLook, FieldFocusLook, GroupLabelLook, Looks,
+    NavCurrentLook, Shape, SidebarCountLook, Theme, ThemeId, ToastActionLook, ToastLook,
+};
+
+pub fn agra_theme() -> Theme {
+    let looks = Looks::new()
+        .button_focus(ButtonFocusLook::Ring)
+        .field_focus(FieldFocusLook::Halo)
+        .cards(CardLook::Raised)
+        .toast(ToastLook::Floating)
+        .toast_action(ToastActionLook::Link)
+        .empty(EmptyLook::Plain)
+        .group_label(GroupLabelLook::Dotted)
+        .sidebar_count(SidebarCountLook::Chip)
+        .nav_current(NavCurrentLook::Flat)
+        .fact_label(FactLabelLook::AsWritten);
+    Theme::NAVREE
+        .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
+        .with_shape(Shape::new().looks(looks))
         .expect("every value of the shape in range")
 }
 ```
@@ -303,9 +429,10 @@ pub fn agra_theme() -> Theme {
 | `nav_text_current` | The text of the sidebar's current link | `--nav-fg-current` | `fg` |
 | `breadcrumb_separator` | The `/` between the crumbs of a breadcrumb. A mark with no meaning of its own, so it may be as faint as a rule and the theme builder measures no contrast for it | `--crumb-sep` | `fg-3` |
 | `selected_row` | A selected row of a table, and the row a data table's page shows (`.current_row`) | `--row-selected` | `ink-3` |
+| `link` | The link button's text, a table link on hover, a toast action drawn as a link, a selected filter chip's count | `--link` | `fg` |
 | `inverse` | The inverse surface, below | | the other palette |
 
-`with_roles` checks each role as the token it stands in for: every text pair the components draw with that token is measured again with the role in its place, beside each other role that can sit with it (a ghost button on a card), in light and in dark. A role whose text falls short of WCAG AA is refused, named with its pair and ratio, such as `fg-3 on card is 3.21:1 in light`, as `ImportError::Fields`. (A role can't be named by a `Shortfall`, whose pair is made of tokens.) The short form, the stored theme (a `roles` object) and the Rust export carry the roles, and a part of the page drawn in another theme is drawn without them.
+`with_roles` checks each role in light and in dark, and refuses one whose contrast falls short, named with its pair and ratio as `ImportError::Fields`. The older roles (`card`, `field`, `ghost_text`, `shell_muted`, `segment_track`, `segment_on`, `selected_row`) are measured in every text pair their token takes part in; `nav_text`, `nav_text_current`, `link`, the [grouped part roles](#colour-roles-for-parts) and [tones](#tones) are measured only in the pairs where they are drawn. The short form, the stored theme (a `roles` object) and the Rust export carry every role, and a part of the page drawn in another theme is drawn without them.
 
 ### The inverse surface
 
@@ -318,10 +445,167 @@ The inverse surface is a part of a page drawn on the theme's other palette: a da
 | `surface` | `ink-0`, `ink-1`, `card`, `field`, and `accent-ink` |
 | `raised` | `ink-2`, `ink-3`, `segment-track`, `segment-on`, `row-selected` |
 | `line` | `line`, `line-2` |
-| `text` | `fg`, `fg-1`, `ghost-fg`, and the accent: `accent`, `accent-text`, `ring`, so a primary button there is the text's colour with the surface's text on it |
-| `muted` | `fg-2`, `fg-3`, `shell-muted` |
+| `text` | `fg`, `fg-1`, `ghost-fg`, `nav-fg-current`, and the accent: `accent`, `accent-text`, `ring`, so a primary button there is the text's colour with the surface's text on it |
+| `muted` | `fg-2`, `fg-3`, `shell-muted`, `nav-fg` |
 
 The surface is checked as a palette of its own: the other palette with these colours in place, every text pair, in both modes. A colour that doesn't read on it is refused under the part that sets it, such as `inverse-fg on inverse is 1.36:1 in dark, on the inverse surface`.
+
+### Colour roles for parts
+
+When a design gives a specific part or interaction state its own colour, six grouped builders hang off `Roles`: `buttons` (`ButtonRoles`), `fields` (`FieldRoles`), `tables` (`TableRoles`), `shell` (`ShellRoles`), `feedback` (`FeedbackRoles`) and `chips` (`ChipRoles`). Each role takes `(light, dark)`, writes its custom property only when set, and is measured only where it is drawn (4.5:1 for text, 3:1 for icons, error borders and disabled text, and none for decorative lines). Setting any disabled field role also writes `--field-disabled-opacity: 1` so the disabled colours are shown at full opacity instead of fading the field to 50%.
+
+```rust title="src/theme.rs"
+use navree::ui::theme::{
+    ButtonRoles, ChipRoles, FeedbackRoles, FieldRoles, Rgb, Roles, ShellRoles, TableRoles, Theme,
+    ThemeId,
+};
+
+pub fn agra_part_roles() -> Theme {
+    let rgb = Rgb::hex;
+    let roles = Roles::new()
+        .link(rgb(0x0b5cad), rgb(0x93c5fd))
+        .buttons(
+            ButtonRoles::new()
+                .fill(rgb(0xe5e8e6), rgb(0x16201b))
+                .line(rgb(0xc8cecb), rgb(0x2a3530))
+                .text(rgb(0x0a0e0c), rgb(0xe9efeb))
+                .outline_line(rgb(0xc8cecb), rgb(0x2a3530)),
+        )
+        .fields(
+            FieldRoles::new()
+                .placeholder(rgb(0x55615b), rgb(0x8a968f))
+                .invalid_line(rgb(0xb91c1c), rgb(0xf87171))
+                .disabled_fill(rgb(0xf3f4f6), rgb(0x18201c))
+                .disabled_text(rgb(0x6b7280), rgb(0x8a968f)),
+        )
+        .tables(TableRoles::new().head_fill(rgb(0xf7f8f7), rgb(0x0f1411)))
+        .shell(ShellRoles::new().current_fill(rgb(0xe5e8e6), rgb(0x16201b)))
+        .feedback(FeedbackRoles::new().toast_fill(rgb(0xf7f8f7), rgb(0x111714)))
+        .chips(ChipRoles::new().current_count(rgb(0x0b5cad), rgb(0x93c5fd)));
+    Theme::NAVREE
+        .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
+        .with_roles(roles)
+        .expect("every part role reads")
+}
+```
+
+#### `ButtonRoles` (`Roles::buttons`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `fill` | Default (secondary) button background | `--button` | `ink-3` |
+| `line` | Default button border | `--button-line` | `transparent` |
+| `text` | Default button text | `--button-fg` | `fg` |
+| `hover_fill` | Default button background on hover | `--button-hover` | `button` 85% into `fg` |
+| `hover_line` | Default button border on hover | `--button-hover-line` | `--button-line` |
+| `active_fill` | Default button background while pressed | `--button-active` | hover fill |
+| `active_line` | Default button border while pressed | `--button-active-line` | hover line |
+| `active_text` | Default button text while pressed | `--button-active-fg` | `--button-fg` |
+| `primary_hover` | Primary button background on hover | `--primary-hover` | `accent` 86% toward hover mix |
+| `primary_active` | Primary button background while pressed | `--primary-active` | primary hover |
+| `outline_line` | Outline button border | `--outline-line` | `line-2` |
+| `outline_fill` | Outline button background | `--outline` | `transparent` |
+| `outline_text` | Outline button text | `--outline-fg` | `fg` |
+| `outline_hover_fill` | Outline button background on hover | `--outline-hover` | `ink-2` |
+| `destructive_fill` | Destructive button background | `--destructive` | `danger` at 10% |
+| `destructive_text` | Destructive button text | `--destructive-fg` | `danger` |
+| `destructive_hover_fill` | Destructive button background on hover | `--destructive-hover` | `danger` at 18% |
+
+#### `FieldRoles` (`Roles::fields`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `placeholder` | Field placeholder text | `--placeholder` | `fg-3` |
+| `required` | Required asterisk beside a field label | `--field-required` | `fg-3` |
+| `focus_line` | Field border on focus | `--field-focus-line` | `--focus-border` or `transparent` |
+| `focus_halo` | Field outer focus halo | `--focus-halo` | `ring` at 25% |
+| `invalid_line` | Border of an invalid field | `--invalid-line` | `danger` |
+| `invalid_ring` | Focus ring or halo of an invalid field | `--invalid-ring` | `ring` (or `invalid-line` at 25% in halo look) |
+| `readonly_fill` | Read-only field background | `--field-readonly` | `ink-2` |
+| `disabled_fill` | Disabled field background | `--field-disabled` | field fades to 50% opacity |
+| `disabled_line` | Disabled field border | `--field-disabled-line` | `line-2` |
+| `disabled_text` | Disabled field text | `--field-disabled-fg` | `fg` |
+
+#### `TableRoles` (`Roles::tables`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `head_fill` | Table and data-table header background | `--table-head` | `Table`: none; `DataTable`: `ink-1` |
+| `head_text` | Table and data-table header text | `--table-head-fg` | `Table`: `fg-2`; `DataTable`: `fg` |
+
+#### `ShellRoles` (`Roles::shell`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `sidebar_line` | Sidebar dividing border | `--sidebar-line` | `line` |
+| `group_label` | Sidebar navigation group label | `--nav-label` | `--shell-muted`, then `fg-3` |
+| `group_rule` | Line beside a sidebar group label (ruled look) | `--nav-rule` | `line-2` |
+| `current_fill` | Current sidebar link background | `--nav-current` | `ink-3` |
+| `count_fill` | Sidebar link count chip background (chip look) | `--nav-count` | `ink-3` |
+| `count_text` | Sidebar link count text | `--nav-count-fg` | `--shell-muted`, then `fg-3` |
+| `record_line` | Record page header card border | `--record-line` | `line` |
+
+#### `FeedbackRoles` (`Roles::feedback`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `toast_fill` | Toast background | `--toast` | `ink-2` |
+| `empty_media_fill` | Empty and state icon box background | `--empty-media` | `ink-2` |
+| `empty_media_text` | Empty and state icon colour | `--empty-media-fg` | `fg` |
+| `empty_media_line` | Empty and state icon box border | `--empty-media-line` | none |
+
+#### `ChipRoles` (`Roles::chips`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `fill` | Filter chip background | `--chip` | `--card`, then `ink-1` |
+| `line` | Filter chip border | `--chip-line` | `line-2` |
+| `text` | Filter chip label text | `--chip-fg` | `fg` |
+| `count` | Filter chip count text | `--chip-count` | `fg-2` |
+| `current_fill` | Selected filter chip background | `--chip-current` | `ink-3` |
+| `current_line` | Selected filter chip border | `--chip-current-line` | `line-3` |
+| `current_count` | Selected filter chip count text | `--chip-current-count` | `--link`, then `fg` |
+
+### Tones
+
+`Tones`, carried by `Roles::tones`, sets the colours drawn for status and category tones across badges, badge dots, status dots, toned text and solid avatars. Nine hues exist in `Hue`: `Blue`, `Cyan`, `Green`, `Yellow`, `Orange`, `Red`, `Pink`, `Purple` and `Gray`. Each hue holds up to four `(light, dark)` colours in `ToneColours`, and each status (`info`, `success`, `warning`, `danger`, `neutral`) points at a hue (`Blue`, `Green`, `Yellow`, `Red` and none by default) and can be redirected to another hue.
+
+The stylesheet ships sixteen tone names for `Tone::named` and `data-tone`: `blue`, `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `rose`, `purple`, `violet`, `gray`, `slate`, `info`, `success`, `warning` and `danger`.
+
+```rust title="src/theme.rs"
+use navree::ui::theme::{Hue, Rgb, Roles, Theme, ThemeId, ToneColours, Tones};
+
+pub fn agra_tones() -> Theme {
+    let rgb = Rgb::hex;
+    let tones = Tones::new()
+        .hue(
+            Hue::Blue,
+            ToneColours::new()
+                .fill(rgb(0xeff6ff), rgb(0x172554))
+                .ink(rgb(0x1d4ed8), rgb(0x93c5fd))
+                .dot(rgb(0x2563eb), rgb(0x60a5fa))
+                .text(rgb(0x1d4ed8), rgb(0x93c5fd)),
+        )
+        .warning(Hue::Orange)
+        .neutral(Hue::Gray);
+    Theme::NAVREE
+        .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
+        .with_roles(Roles::new().tones(tones))
+        .expect("every tone reads")
+}
+```
+
+| Type and method | Paints | Token | Without it |
+|---|---|---|---|
+| `ToneColours::fill` | Pill and tinted badge background | `--tone-<hue>-fill` | tone at 13% |
+| `ToneColours::ink` | Pill and tinted badge text | `--tone-<hue>-ink` | tone 78% into `fg` |
+| `ToneColours::dot` | Badge dot and status dot | `--tone-<hue>-dot` | the hue's base token |
+| `ToneColours::text` | Toned `Text` on the page and cards | `--tone-<hue>-fg` | the hue's base token |
+| `Tones::hue` | Sets a `Hue`'s four optional colours | `--tone-<hue>-*` | palette status and label tokens |
+| `Tones::info`, `success`, `warning`, `danger` | Redirects a status to a `Hue` | `--tone-<status>`, `--tone-<status>-*` | `Blue`, `Green`, `Yellow`, `Red` |
+| `Tones::neutral` | Points an untoned badge at a `Hue` | `--tone-neutral-fill`, `--tone-neutral-ink` | `ink-3` and `fg-1` |
+
+Every tone colour that is set is measured in both palettes, with unset parts at their defaults: `ink` on `fill` at 4.5:1, `text` on the page and cards at 4.5:1, and `dot` on the page and cards at 3:1.
 
 ## Layouts
 

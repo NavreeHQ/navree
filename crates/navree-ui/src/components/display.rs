@@ -2005,6 +2005,27 @@ impl TableCell {
         }
     }
 
+    /// A cell with a primary line above a quieter caption line. It links the looks
+    /// stylesheet.
+    ///
+    /// ```
+    /// use navree_ui::{TableCell, render};
+    ///
+    /// let html = render(&TableCell::lines("Ananya Sharma", "ananya@acme.test").into());
+    /// assert_eq!(
+    ///     html,
+    ///     r#"<td><span data-slot="cell-lines"><span data-slot="cell-main">Ananya Sharma</span><span data-slot="cell-sub">ananya@acme.test</span></span></td>"#
+    /// );
+    /// ```
+    pub fn lines(main: impl Into<Node>, sub: impl Into<Node>) -> Self {
+        Self {
+            el: el("td").child(el("span").slot("cell-lines").uses(Uses::LOOKS).children((
+                el("span").slot("cell-main").child(main.into()),
+                el("span").slot("cell-sub").child(sub.into()),
+            ))),
+        }
+    }
+
     /// Aligns it right in tabular figures, for numbers.
     pub fn numeric(mut self) -> Self {
         self.el = self.el.flag("data-numeric", true);
@@ -2804,6 +2825,7 @@ root_methods!(
     Heading,
     Text,
 );
+
 into_node!(
     Alert,
     AspectRatio,
@@ -2832,3 +2854,29 @@ into_node!(
     Heading,
     Text,
 );
+
+#[cfg(test)]
+mod table_cell_tests {
+    use super::*;
+    use crate::render::{measure, render};
+
+    #[test]
+    fn table_cell_lines_renders_stacked_slots_and_links_looks() {
+        let cell: Node = TableCell::lines("Ananya <Sharma>", "ananya@acme.test").into();
+        assert_eq!(
+            render(&cell),
+            concat!(
+                r#"<td><span data-slot="cell-lines">"#,
+                r#"<span data-slot="cell-main">Ananya &lt;Sharma&gt;</span>"#,
+                r#"<span data-slot="cell-sub">ananya@acme.test</span>"#,
+                "</span></td>"
+            )
+        );
+        assert!(measure(&cell).uses.has(Uses::LOOKS));
+        assert!(
+            !measure(&TableCell::new("Plain").into())
+                .uses
+                .has(Uses::LOOKS)
+        );
+    }
+}

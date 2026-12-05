@@ -9,24 +9,28 @@
 
 /* Tones: a part sets --tone, and the colour follows the token. */
 [data-slot=timeline-event],[data-slot=activity-item],[data-slot=fact-card]{--tone:var(--fg-3)}
-[data-slot=badge]{--tone:currentColor}
-[data-tone=info]{--tone:var(--info)}
-[data-tone=success]{--tone:var(--success)}
-[data-tone=warning]{--tone:var(--amber)}
-[data-tone=danger]{--tone:var(--danger)}
-[data-tone=violet]{--tone:var(--violet)}
-[data-tone=cyan]{--tone:var(--cyan)}
-[data-tone=rose]{--tone:var(--rose)}
-[data-tone=orange]{--tone:color-mix(in oklab,var(--amber) 60%,var(--danger))}
-[data-tone=slate]{--tone:var(--fg-3)}
+[data-slot=badge]{--tone:currentColor;--tone-dot:initial}
+[data-tone=info]{--tone:var(--tone-info,var(--info));--tone-fill:var(--tone-info-fill);--tone-ink:var(--tone-info-ink);--tone-dot:var(--tone-info-dot);--tone-fg:var(--tone-info-fg)}
+[data-tone=success]{--tone:var(--tone-success,var(--success));--tone-fill:var(--tone-success-fill);--tone-ink:var(--tone-success-ink);--tone-dot:var(--tone-success-dot);--tone-fg:var(--tone-success-fg)}
+[data-tone=warning]{--tone:var(--tone-warning,var(--amber));--tone-fill:var(--tone-warning-fill);--tone-ink:var(--tone-warning-ink);--tone-dot:var(--tone-warning-dot);--tone-fg:var(--tone-warning-fg)}
+[data-tone=danger]{--tone:var(--tone-danger,var(--danger));--tone-fill:var(--tone-danger-fill);--tone-ink:var(--tone-danger-ink);--tone-dot:var(--tone-danger-dot);--tone-fg:var(--tone-danger-fg)}
+[data-tone=blue]{--tone:var(--info);--tone-fill:var(--tone-blue-fill);--tone-ink:var(--tone-blue-ink);--tone-dot:var(--tone-blue-dot);--tone-fg:var(--tone-blue-fg)}
+[data-tone=cyan]{--tone:var(--cyan);--tone-fill:var(--tone-cyan-fill);--tone-ink:var(--tone-cyan-ink);--tone-dot:var(--tone-cyan-dot);--tone-fg:var(--tone-cyan-fg)}
+[data-tone=green]{--tone:var(--success);--tone-fill:var(--tone-green-fill);--tone-ink:var(--tone-green-ink);--tone-dot:var(--tone-green-dot);--tone-fg:var(--tone-green-fg)}
+[data-tone=yellow]{--tone:var(--amber);--tone-fill:var(--tone-yellow-fill);--tone-ink:var(--tone-yellow-ink);--tone-dot:var(--tone-yellow-dot);--tone-fg:var(--tone-yellow-fg)}
+[data-tone=orange]{--tone:color-mix(in oklab,var(--amber) 60%,var(--danger));--tone-fill:var(--tone-orange-fill);--tone-ink:var(--tone-orange-ink);--tone-dot:var(--tone-orange-dot);--tone-fg:var(--tone-orange-fg)}
+[data-tone=red]{--tone:var(--danger);--tone-fill:var(--tone-red-fill);--tone-ink:var(--tone-red-ink);--tone-dot:var(--tone-red-dot);--tone-fg:var(--tone-red-fg)}
+[data-tone=pink],[data-tone=rose]{--tone:var(--rose);--tone-fill:var(--tone-pink-fill);--tone-ink:var(--tone-pink-ink);--tone-dot:var(--tone-pink-dot);--tone-fg:var(--tone-pink-fg)}
+[data-tone=purple],[data-tone=violet]{--tone:var(--violet);--tone-fill:var(--tone-purple-fill);--tone-ink:var(--tone-purple-ink);--tone-dot:var(--tone-purple-dot);--tone-fg:var(--tone-purple-fg)}
+[data-tone=gray],[data-tone=slate]{--tone:var(--fg-3);--tone-fill:var(--tone-gray-fill);--tone-ink:var(--tone-gray-ink);--tone-dot:var(--tone-gray-dot);--tone-fg:var(--tone-gray-fg)}
 [data-slot=timeline-event],[data-slot=activity-item],[data-slot=fact-card]{--tone-text:color-mix(in oklab,var(--tone) 78%,var(--fg))}
 
 /* Badge: a dot, a tone, an outcome. A label too long for its place is clipped, never spilled. */
 [data-slot=badge]{max-width:100%;overflow:hidden}
-[data-slot=badge][data-tone]{background:color-mix(in oklab,var(--tone) 13%,transparent);color:color-mix(in oklab,var(--tone) 78%,var(--fg))}
-[data-slot=badge-dot]{flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone)}
+[data-slot=badge][data-tone]{--_tf:color-mix(in oklab,var(--tone) 13%,transparent);--_ti:color-mix(in oklab,var(--tone) 78%,var(--fg));background:var(--tone-fill,var(--_tf));color:var(--tone-ink,var(--_ti))}
+[data-slot=badge-dot]{flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone-dot,var(--tone))}
 [data-slot=badge][data-variant=outcome]{background:var(--ink-3);color:var(--fg)}
-[data-slot=badge][data-variant=outcome][data-tone]{background:color-mix(in oklab,var(--tone) 13%,transparent);color:color-mix(in oklab,var(--tone) 78%,var(--fg))}
+[data-slot=badge][data-variant=outcome][data-tone]{--_tf:color-mix(in oklab,var(--tone) 13%,transparent);--_ti:color-mix(in oklab,var(--tone) 78%,var(--fg));background:var(--tone-fill,var(--_tf));color:var(--tone-ink,var(--_ti))}
 [data-slot=badge][data-variant=outcome][data-state=missed]{background:transparent;border:1px dashed var(--line-3);color:var(--fg-3)}
 
 /* Meta: small facts under a title */
@@ -40,7 +44,7 @@
 [data-slot=hidden-notice-text]{flex:1 1 12rem;min-width:0}
 [data-slot=hidden-notice-toggle]{position:relative;display:inline-flex;align-items:center;min-height:1.75rem;color:var(--accent-text);font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
   & input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-  &:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius)}
+  &:has(input:focus-visible){outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px);box-shadow:var(--btn-focus-shadow);border-radius:var(--radius)}
   & [data-state=on],&:has(input:checked) [data-state=off]{display:none}
   &:has(input:checked) [data-state=on]{display:inline}
 }
@@ -106,13 +110,13 @@ html[data-ui-js] [data-slot=hidden-notice-dismiss]{display:inline-flex}
 }
 [data-slot=activity-item]{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:.75rem;padding:.625rem 1rem;border-top:1px solid var(--line);
   &[data-link]:hover{background:var(--ink-2)}
-  &:has([data-slot=activity-actor]:focus-visible){outline:2px solid var(--ring);outline-offset:-2px}
+  &:has([data-slot=activity-actor]:focus-visible){outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:-2px;box-shadow:var(--btn-focus-shadow)}
 }
 [data-slot=activity-icon]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border-radius:50%;background:color-mix(in oklab,var(--tone) 16%,var(--ink-2));color:var(--tone-text);& [data-slot=icon]{width:14px;height:14px}}
 [data-slot=activity-body]{min-width:0}
 [data-slot=activity-line]{color:var(--fg-1);overflow-wrap:anywhere}
 [data-slot=activity-actor]{color:var(--fg);font-weight:500;text-decoration:none;
-  &:focus-visible{outline:0}
+  &:focus-visible{outline:0;box-shadow:none}
   &[href]::after{content:"";position:absolute;inset:0}
 }
 [data-slot=activity-verb]{color:var(--tone-text)}
@@ -132,10 +136,10 @@ dd,dl{margin:0}
 /* A row, not a grid: a flex container's narrowest width keeps its longest word, so a
    card in a table cell, an auto column or a row beside other content never squeezes a
    word apart; the body may still shrink, so a word too long for the card breaks inside it. */
-[data-slot=fact-card]{display:flex;align-items:flex-start;gap:.75rem;padding:.875rem 1rem;border:1px solid var(--line);border-radius:var(--radius-card,var(--radius-lg));background:var(--card,var(--ink-1))}
+[data-slot=fact-card]{display:flex;align-items:flex-start;gap:.75rem;padding:.875rem 1rem;border:1px solid var(--line);border-radius:var(--radius-card,var(--radius-lg));background:var(--card,var(--ink-1));box-shadow:var(--card-shadow)}
 [data-slot=fact-body]{flex:1 1 auto;min-width:0}
 [data-slot=fact-icon]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:var(--radius);background:color-mix(in oklab,var(--tone) 14%,var(--ink-2));color:var(--tone-text)}
 [data-slot=fact-body] > div{display:flex;flex-direction:column;gap:.125rem;min-width:0}
-[data-slot=fact-label]{color:var(--fg-3);font-size:var(--text-fact-label-size,11px);font-weight:var(--text-fact-label-weight,600);line-height:var(--text-fact-label-line);letter-spacing:var(--text-fact-label-tracking,.06em);font-family:var(--text-fact-label-face);text-transform:uppercase;overflow-wrap:break-word}
+[data-slot=fact-label]{color:var(--fg-3);font-size:var(--text-fact-label-size,11px);font-weight:var(--text-fact-label-weight,600);line-height:var(--text-fact-label-line);letter-spacing:var(--text-fact-label-tracking,.06em);font-family:var(--text-fact-label-face);text-transform:var(--fact-label-case,uppercase);overflow-wrap:break-word}
 [data-slot=fact-value]{color:var(--fg);font-size:var(--text-fact-value-size,1.125rem);font-weight:var(--text-fact-value-weight,600);line-height:var(--text-fact-value-line,1.35);letter-spacing:var(--text-fact-value-tracking);font-family:var(--text-fact-value-face);overflow-wrap:break-word}
 [data-slot=fact-detail]{color:var(--fg-2);font-size:var(--text-fact-detail-size,13px);font-weight:var(--text-fact-detail-weight);line-height:var(--text-fact-detail-line);letter-spacing:var(--text-fact-detail-tracking);font-family:var(--text-fact-detail-face);overflow-wrap:break-word}

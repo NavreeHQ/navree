@@ -218,11 +218,7 @@ pub(crate) fn sheet(theme: &Theme) -> String {
     let mut out = String::with_capacity(4096);
     let key = theme.key();
     let extras = theme.extras();
-    let mut names = extras
-        .shape
-        .names()
-        .chain(extras.roles.names().map(str::to_owned))
-        .peekable();
+    let mut names = extras.shape.names().chain(extras.roles.names()).peekable();
     if names.peek().is_some() {
         let _ = write!(out, ":where([data-theme={key}] [data-theme]){{");
         for (at, name) in names.enumerate() {
@@ -402,9 +398,33 @@ pub(crate) fn sheet_build() -> &'static str {
                             .button(super::Corner::Pill)
                             .card(super::Corner::Px(16)),
                     )
-                    .elevation(super::Elevation::Soft),
+                    .elevation(super::Elevation::Soft)
+                    .shadows(super::Shadows::new().card(super::Shadow::new().layer(
+                        0,
+                        1,
+                        2,
+                        0,
+                        (Rgb::BLACK, 6),
+                        (Rgb::BLACK, 35),
+                    )))
+                    .looks(
+                        super::Looks::new()
+                            .button_focus(super::ButtonFocusLook::Ring)
+                            .cards(super::CardLook::Raised),
+                    ),
                 roles: super::Roles::new()
                     .card(Rgb::WHITE, Rgb::BLACK)
+                    .link(Rgb::hex(0x0b5cad), Rgb::hex(0x93c5fd))
+                    .buttons(super::ButtonRoles::new().fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b)))
+                    .tones(
+                        super::Tones::new()
+                            .hue(
+                                super::Hue::Blue,
+                                super::ToneColours::new()
+                                    .fill(Rgb::hex(0xeff6ff), Rgb::hex(0x172554)),
+                            )
+                            .warning(super::Hue::Orange),
+                    )
                     .inverse(super::Inverse::new().surface(Rgb::BLACK, Rgb::WHITE)),
             },
         );

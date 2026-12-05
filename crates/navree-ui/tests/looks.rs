@@ -118,7 +118,7 @@ fn the_segmented_group_reads_the_segment_roles_toggle_corners_and_control_height
 
 /// The hooks the looks sheet's rules are keyed on: each a value a page writes only when it asks
 /// for that look, so none of them reaches a part drawn as it always was.
-const HOOKS: [&str; 25] = [
+const HOOKS: [&str; 28] = [
     "[data-slot=button-group][data-variant=segmented]",
     "[data-slot=button-group][data-block]",
     "[data-slot=button][data-variant=destructive-outline]",
@@ -144,6 +144,9 @@ const HOOKS: [&str; 25] = [
     "a[data-slot=notification-link]",
     "[data-slot=number-stepper]",
     "[data-slot=form][data-inline]",
+    "[data-slot=button][data-variant=link][data-inline]",
+    "[data-slot=button][data-toggle][aria-pressed=true]",
+    "[data-slot=cell-lines]",
 ];
 
 #[test]
@@ -549,8 +552,8 @@ fn a_status_dot_is_a_word_in_a_tone_with_its_dot_drawn_by_the_sheet() {
     );
     keeps_the_contract("status dot", StatusDot::new("Live").into());
     let css = looks_source();
-    assert!(css.contains(":where([data-slot=status-dot]){--tone:var(--fg-3)}"));
-    assert!(css.contains("&::before{content:\"\";flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone)}"));
+    assert!(css.contains(":where([data-slot=status-dot]){--tone:var(--fg-3);--tone-dot:initial}"));
+    assert!(css.contains("&::before{content:\"\";flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone-dot,var(--tone))}"));
 }
 
 #[test]
@@ -635,9 +638,9 @@ fn a_raised_card_takes_the_themes_raised_shadow() {
             .starts_with(r#"<div data-slot="card" data-raised><div data-slot="card-header">"#)
     );
     keeps_the_contract("raised card", Card::new().raised().into());
-    assert!(
-        looks_source().contains("[data-slot=card][data-raised]{box-shadow:var(--shadow-raised)}")
-    );
+    assert!(looks_source().contains(
+        "[data-slot=card][data-raised]{box-shadow:var(--shadow-card,var(--shadow-raised))}"
+    ));
 }
 
 #[test]

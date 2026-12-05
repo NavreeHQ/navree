@@ -104,7 +104,7 @@ impl std::error::Error for ImportError {}
 pub const SCHEMA: &str = "navree-theme/1";
 
 /// The most text [`Theme::from_json`] reads.
-pub const JSON_MOST: usize = 16 * 1024;
+pub const JSON_MOST: usize = 32 * 1024;
 
 const PALETTE_DIGITS: usize = TOKEN_COUNT * 6;
 
@@ -112,8 +112,13 @@ const PALETTE_DIGITS: usize = TOKEN_COUNT * 6;
 pub(crate) const FORM_LEN: usize =
     2 + 1 + 4 + 1 + 1 + 1 + 1 + 1 + PALETTE_DIGITS + 1 + PALETTE_DIGITS;
 
-/// The longest short form read: the spec's and room for everything a theme says beyond it.
-pub(crate) const FORM_MOST: usize = 1024;
+/// The exact length of the longest short form a theme can have: the spec's plus every segment's
+/// maximum. Held equal to the every-knob fixture by a test, so no buildable theme is refused.
+pub(crate) const FORM_MOST: usize = FORM_LEN
+    + Shape::FORM_MOST
+    + Roles::PLAIN_FORM_MOST
+    + Roles::PARTS_FORM_MOST
+    + super::Tones::FORM_MOST;
 
 const fn density_char(density: Density) -> char {
     match density {
@@ -180,7 +185,11 @@ pub(crate) fn from_form_with(form: &str) -> Option<(ThemeSpec, Extras)> {
     for group in groups.by_ref() {
         let tag = group.chars().next()?;
         if tag == 'r' {
-            extras.roles = Roles::read_form(&group[1..])?;
+            extras.roles.read_plain_form(&group[1..])?;
+        } else if tag == 'p' {
+            extras.roles.read_parts_form(&group[1..])?;
+        } else if tag == 'o' {
+            extras.roles.read_tones_form(&group[1..])?;
         } else if Shape::has_group(tag) {
             shape.read_group(tag, &group[1..])?;
         } else {
@@ -754,5 +763,248 @@ mod tests {
         assert!(rust.contains(r#""Agra \"CRM\"\\""#), "{rust}");
         assert_eq!(rust.matches("), // ").count(), TOKEN_COUNT * 2, "{rust}");
         assert!(rust.contains("radius: Radius::DEFAULT,"), "{rust}");
+    }
+
+    /// A theme with every knob of 1.8.1 and of colour roles/tones set to its longest valid value.
+    /// Later jobs extend this helper with their own knobs so no buildable theme can exceed
+    /// [`FORM_MOST`] or fail to serve.
+    pub(crate) fn every_knob_theme() -> Theme {
+        use crate::theme::{
+            ButtonFocusLook, CardLook, CardSizes, ChipSizes, ControlSizes, Corner, Corners,
+            Elevation, EmptyLook, EmptySizes, Face, FactLabelLook, FieldFocusLook, FieldSizes,
+            GroupLabelLook, Looks, NavCurrentLook, PageSizes, Rgb, Shadow, Shadows,
+            SidebarCountLook, SidebarSizes, Sizes, TableSizes, TextStyle, ToastActionLook,
+            ToastLook, TopbarSizes, TypeScale,
+        };
+
+        let style = TextStyle::px(72)
+            .line(2.0)
+            .weight(700)
+            .tracking(0.1)
+            .face(Face::Display);
+        let type_scale = TypeScale::new()
+            .page_title(style)
+            .h1(style)
+            .h2(style)
+            .h3(style)
+            .h4(style)
+            .card_title(style)
+            .brand(style)
+            .body(style)
+            .label(style)
+            .button(style)
+            .badge(style)
+            .input(style)
+            .breadcrumb(style)
+            .stat_value(style)
+            .table_head(style)
+            .sidebar_user(style)
+            .page_title_mono(style)
+            .item_title(style)
+            .item_description(style)
+            .stat_hero(style)
+            .small(style)
+            .caption(style)
+            .sidebar_label(style)
+            .segment(style)
+            .timeline_time(style)
+            .timeline_title(style)
+            .timeline_detail(style)
+            .fact_label(style)
+            .fact_value(style)
+            .fact_detail(style)
+            .auth_brand(style)
+            .auth_heading(style)
+            .auth_lead(style)
+            .auth_input(style)
+            .auth_link(style)
+            .stepper_value(style)
+            .record_title(style)
+            .toned(style)
+            .required(style)
+            .placeholder(style)
+            .nav_current(style)
+            .sidebar_count(style)
+            .chip(style)
+            .chip_count(style)
+            .inline_link(style)
+            .toast_action(style)
+            .detail_key(style)
+            .detail_value(style)
+            .touch_input(style);
+
+        let shape = Shape::new()
+            .corners(
+                Corners::new()
+                    .button(Corner::Pill)
+                    .badge(Corner::Pill)
+                    .toggle(Corner::Pill)
+                    .avatar(Corner::Pill)
+                    .field(Corner::Px(32))
+                    .nav(Corner::Px(32))
+                    .card(Corner::Px(32))
+                    .panel(Corner::Px(32))
+                    .overlay(Corner::Px(32))
+                    .sidebar_card(Corner::Px(32))
+                    .toast(Corner::Px(32))
+                    .chip(Corner::Px(32))
+                    .count(Corner::Px(32))
+                    .empty_media(Corner::Px(32)),
+            )
+            .type_scale(type_scale)
+            .sizes(
+                Sizes::new()
+                    .controls(ControlSizes::new().xs(64).sm(64).md(64).lg(64))
+                    .fields(
+                        FieldSizes::new()
+                            .xs(64)
+                            .sm(64)
+                            .md(64)
+                            .lg(64)
+                            .padding_x(32)
+                            .label_gap(16)
+                            .textarea_min_height(160)
+                            .touch_height(64),
+                    )
+                    .badge_height(40)
+                    .avatar(64)
+                    .badge_padding_x(16)
+                    .badge_compact_height(40)
+                    .badge_compact_padding_x(16)
+                    .focus_offset(8)
+                    .icon_stroke(3.0)
+                    .segment_height(64)
+                    .timeline_time_width(160)
+                    .sidebar(
+                        SidebarSizes::new()
+                            .width(400)
+                            .inset_y(64)
+                            .inset_x(64)
+                            .gap(64)
+                            .item_height(64)
+                            .label_height(64)
+                            .label_padding_bottom(32)
+                            .item_padding_x(32)
+                            .item_gap(32)
+                            .user_height(96)
+                            .user_padding_x(32)
+                            .user_gap(32)
+                            .card_padding(64)
+                            .rail_width(96)
+                            .count_height(32)
+                            .rule_dot(8)
+                            .rule_gap(16),
+                    )
+                    .topbar(TopbarSizes::new().height(96).inset_x(64).phone_height(96))
+                    .page(
+                        PageSizes::new()
+                            .padding_top(96)
+                            .padding_x(96)
+                            .padding_bottom(96)
+                            .gap(64)
+                            .max_width(2400),
+                    )
+                    .cards(
+                        CardSizes::new()
+                            .padding(64)
+                            .stat_padding_y(64)
+                            .stat_padding_x(64)
+                            .record_padding_y(32)
+                            .record_padding_x(32),
+                    )
+                    .tables(
+                        TableSizes::new()
+                            .row_height(96)
+                            .head_height(96)
+                            .padding_x(48)
+                            .padding_y(48),
+                    )
+                    .focus_ring_gap(4)
+                    .focus_ring_width(4)
+                    .focus_halo(8)
+                    .empty(EmptySizes::new().padding_y(64).padding_x(64).media(64))
+                    .chips(
+                        ChipSizes::new()
+                            .height(40)
+                            .padding_start(16)
+                            .padding_end(16)
+                            .gap(16),
+                    )
+                    .stack_gap(32)
+                    .stack_inner_gap(8),
+            )
+            .elevation(Elevation::Soft)
+            .shadows({
+                let two = Shadow::new()
+                    .layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
+                    .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50));
+                Shadows::new().raised(two).floating(two).card(two)
+            })
+            .looks(
+                Looks::new()
+                    .button_focus(ButtonFocusLook::Halo)
+                    .field_focus(FieldFocusLook::Ring)
+                    .cards(CardLook::Raised)
+                    .toast(ToastLook::Floating)
+                    .toast_action(ToastActionLook::Link)
+                    .empty(EmptyLook::Plain)
+                    .group_label(GroupLabelLook::Rule)
+                    .sidebar_count(SidebarCountLook::Chip)
+                    .nav_current(NavCurrentLook::Flat)
+                    .fact_label(FactLabelLook::AsWritten),
+            );
+
+        let roles = super::super::roles::tests::every_role_and_tone();
+        Theme::NAVREE
+            .renamed(ThemeId::parse("every-knob").unwrap(), "Every knob")
+            .with_shape(shape)
+            .expect("every shape value in range")
+            .with_roles(roles)
+            .expect("every role and tone reads")
+    }
+
+    #[test]
+    fn the_every_knob_theme_is_exact_form_most_is_served_and_fits_in_a_cookie() {
+        use crate::theme::{Appearance, Mode, css};
+        use http::{HeaderMap, StatusCode};
+
+        let theme = every_knob_theme();
+        let form = theme.short_form();
+        assert_eq!(
+            form.len(),
+            FORM_MOST,
+            "short form length must match FORM_MOST"
+        );
+        // The cookie holds the form plus the mode, and must stay inside 3800 bytes.
+        const { assert!(FORM_MOST + 16 < 3800) };
+
+        let url = theme.stylesheet().unwrap();
+        let file = url.strip_prefix(&format!("{}/", css::SHEET_ROOT)).unwrap();
+        let response = css::respond(file, &HeaderMap::new());
+        assert_eq!(response.status(), StatusCode::OK, "must serve 200, not 404");
+
+        let appearance = Appearance::new(theme.clone(), Mode::System);
+        let value = appearance.to_value();
+        assert!(value.len() < 3800, "{}", value.len());
+        let parsed = Appearance::parse(&value).expect("Appearance::parse reads back every-knob");
+        assert_eq!(parsed.mode(), Mode::System);
+        assert_eq!(parsed.theme().key(), theme.key());
+        assert_eq!(parsed.theme().shape(), theme.shape());
+        assert_eq!(parsed.theme().roles(), theme.roles());
+
+        let json = theme.to_json();
+        let from_json = Theme::from_json(&json).expect("JSON round-trips every-knob");
+        assert_eq!(from_json.key(), theme.key());
+        assert_eq!(from_json.shape(), theme.shape());
+        assert_eq!(from_json.roles(), theme.roles());
+
+        let rust = theme.to_rust("navree::ui");
+        assert!(rust.contains("ButtonRoles::new()"), "{rust}");
+        assert!(rust.contains("FieldRoles::new()"), "{rust}");
+        assert!(rust.contains("TableRoles::new()"), "{rust}");
+        assert!(rust.contains("ShellRoles::new()"), "{rust}");
+        assert!(rust.contains("FeedbackRoles::new()"), "{rust}");
+        assert!(rust.contains("ChipRoles::new()"), "{rust}");
+        assert!(rust.contains("Tones::new()"), "{rust}");
     }
 }

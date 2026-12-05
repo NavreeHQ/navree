@@ -436,6 +436,7 @@ export const sections: DocsSection[] = [
       "toolbar",
       // Data
       "table",
+      "filter-chips",
       "lazy-list",
       "stat",
       "sortable",

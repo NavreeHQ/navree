@@ -12,7 +12,7 @@
 
 [data-slot=option-card]{position:relative;display:flex;flex:1 1 0;flex-direction:column;align-items:flex-start;gap:.375rem;min-width:0;padding:.75rem;border:1px solid var(--line-2);border-radius:var(--radius-panel,var(--radius-lg));background:var(--card,var(--ink-1));color:var(--fg-1);font-size:var(--text-label-size,13px);font-weight:500;cursor:pointer;
   &:has(> [data-slot=option-input]:checked){border-color:var(--accent);color:var(--fg);box-shadow:inset 0 0 0 .5px var(--accent)}
-  &:has(> [data-slot=option-input]:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+  &:has(> [data-slot=option-input]:focus-visible){outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px);box-shadow:var(--btn-focus-shadow)}
   &:has(> [data-slot=option-input]:disabled){opacity:.5;cursor:not-allowed}
 }
 

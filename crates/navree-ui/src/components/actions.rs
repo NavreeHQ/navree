@@ -1,10 +1,11 @@
-//! Button, ButtonGroup, Toggle.
+//! Button, ButtonGroup, Toggle, ToggleButton.
 
 use super::{Size, icon, root_methods};
 use crate::cmd::Commands;
 use crate::html::Href;
 use crate::icons::Icon;
 use crate::node::{Element, IntoNodes, Node, Uses, el, into_node};
+use crate::render::POST_FORM;
 
 /// How a button looks.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -63,6 +64,7 @@ pub struct Button {
     kind: ButtonKind,
     disabled: bool,
     block: bool,
+    inline: bool,
     pending: bool,
     loading_text: Option<String>,
     el: Element,
@@ -82,6 +84,7 @@ impl Button {
             kind: ButtonKind::Button,
             disabled: false,
             block: false,
+            inline: false,
             pending: false,
             loading_text: None,
             el: el("button"),
@@ -217,6 +220,28 @@ impl Button {
     /// Fills the width.
     pub fn block(mut self) -> Self {
         self.block = true;
+        self
+    }
+
+    /// Draws a [`ButtonVariant::Link`] button inline: no control box (`height: auto`,
+    /// `padding: 0`), aligned to the start of its container, and set in the theme's
+    /// `inline_link` text step. On other variants it writes nothing. It links the looks
+    /// stylesheet.
+    ///
+    /// ```
+    /// use navree_ui::{Button, ButtonVariant, render};
+    ///
+    /// let link = Button::new("Acme Logistics")
+    ///     .variant(ButtonVariant::Link)
+    ///     .href("/orgs/acme")
+    ///     .inline();
+    /// assert_eq!(
+    ///     render(&link.into()),
+    ///     r#"<a data-slot="button" data-variant="link" data-inline href="/orgs/acme">Acme Logistics</a>"#
+    /// );
+    /// ```
+    pub fn inline(mut self) -> Self {
+        self.inline = true;
         self
     }
 
@@ -399,10 +424,15 @@ impl Button {
                 .attr("data-variant", "destructive-outline")
                 .uses(Uses::LOOKS),
         };
+        let inline = self.inline && self.variant == ButtonVariant::Link;
         root = root
             .attr_opt("data-size", self.size.as_str())
             .flag("data-block", self.block)
+            .flag("data-inline", inline)
             .flag("data-pending", self.pending);
+        if inline {
+            root = root.uses(Uses::LOOKS);
+        }
         if let Some(Node::Text(label)) = &self.aria_label {
             root = root.attr("aria-label", label.clone());
         }
@@ -585,5 +615,194 @@ impl Toggle {
     }
 }
 
-root_methods!(Button, ButtonGroup, Toggle);
-into_node!(Button, ButtonGroup, Toggle);
+/// A button that posts on its own to toggle a state on or off (star, pin, follow): a ghost
+/// submit button with `aria-pressed` that posts to `action` through the page's one post form.
+///
+/// It names the post form (`form="ui-post"`) with `formaction`, the way a menu's post items
+/// do, so it works with JavaScript off, never nests a form inside another, and carries the
+/// session's CSRF token from the page's post form ([`View::csrf`](crate::View::csrf), or the
+/// app shell's request). The pressed state is written as `aria-pressed="true"` or
+/// `aria-pressed="false"`, so assistive technology announces it and a theme can style it.
+///
+/// ```
+/// use navree_ui::{ToggleButton, icons, render};
+///
+/// let star = ToggleButton::post("/contacts/42/star", true)
+///     .icon(icons::STAR)
+///     .label("Starred");
+/// let html = render(&star.into());
+/// assert!(html.contains(r#"form="ui-post" formaction="/contacts/42/star" formmethod="post""#));
+/// assert!(html.contains(r#"aria-pressed="true""#));
+/// ```
+#[derive(Clone, Debug)]
+#[must_use]
+pub struct ToggleButton {
+    action: Href,
+    pressed: bool,
+    label: Option<Node>,
+    aria_label: Option<String>,
+    glyph: Option<Icon>,
+    size: Size,
+    disabled: bool,
+    el: Element,
+}
+
+impl ToggleButton {
+    /// A toggle button that posts to `action`, starting pressed when `pressed` is true.
+    pub fn post(action: impl Into<Href>, pressed: bool) -> Self {
+        Self {
+            action: action.into(),
+            pressed,
+            label: None,
+            aria_label: None,
+            glyph: None,
+            size: Size::Md,
+            disabled: false,
+            el: el("button").slot("button"),
+        }
+    }
+
+    /// Sets the button's visible label.
+    pub fn label(mut self, label: impl Into<Node>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// Sets the accessible label, for an icon-only toggle button with no visible text.
+    pub fn aria_label(mut self, label: impl Into<String>) -> Self {
+        self.aria_label = Some(label.into());
+        self
+    }
+
+    /// Adds an icon before the label.
+    pub fn icon(mut self, glyph: Icon) -> Self {
+        self.glyph = Some(glyph);
+        self
+    }
+
+    /// Sets the button's size.
+    pub fn size(mut self, size: Size) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// Disables the button: it then names no post form, so it posts nothing.
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    fn into_node(self) -> Node {
+        let icon_only = self.label.is_none() && self.glyph.is_some();
+        let button = self
+            .el
+            .attr("data-variant", "ghost")
+            .attr_opt("data-size", self.size.as_str())
+            .flag("data-icon-only", icon_only)
+            .flag("data-toggle", true)
+            .attr("type", "submit");
+        let button = if self.disabled {
+            button.flag("disabled", true)
+        } else {
+            button
+                .attr("form", POST_FORM)
+                .attr("formaction", self.action)
+                .attr("formmethod", "post")
+        };
+        button
+            .attr("aria-pressed", if self.pressed { "true" } else { "false" })
+            .attr_opt("aria-label", self.aria_label)
+            .uses(Uses::LOOKS)
+            .children((self.glyph.map(icon), self.label))
+            .into()
+    }
+}
+
+root_methods!(Button, ButtonGroup, Toggle, ToggleButton);
+into_node!(Button, ButtonGroup, Toggle, ToggleButton);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::icons;
+    use crate::render::{measure, render};
+
+    #[test]
+    fn inline_marks_link_buttons_only_and_links_looks() {
+        let link: Node = Button::new("Acme")
+            .variant(ButtonVariant::Link)
+            .href("/orgs/1")
+            .inline()
+            .into();
+        let html = render(&link);
+        assert_eq!(
+            html,
+            r#"<a data-slot="button" data-variant="link" data-inline href="/orgs/1">Acme</a>"#
+        );
+        assert!(measure(&link).uses.has(Uses::LOOKS));
+
+        // Call order does not matter.
+        let before: Node = Button::new("Acme")
+            .inline()
+            .variant(ButtonVariant::Link)
+            .href("/orgs/1")
+            .into();
+        assert_eq!(render(&before), html);
+
+        // Non-link buttons ignore inline and stay unchanged.
+        let primary: Node = Button::primary("Save").inline().into();
+        assert!(!render(&primary).contains("data-inline"));
+        assert!(!measure(&primary).uses.has(Uses::LOOKS));
+
+        // Plain link buttons without inline stay unchanged.
+        let plain: Node = Button::new("Acme")
+            .variant(ButtonVariant::Link)
+            .href("/orgs/1")
+            .into();
+        assert!(!render(&plain).contains("data-inline"));
+        assert!(!measure(&plain).uses.has(Uses::LOOKS));
+    }
+
+    #[test]
+    fn toggle_button_posts_through_the_page_post_form_with_aria_pressed() {
+        let on: Node = ToggleButton::post("/items/1/star", true)
+            .icon(icons::STAR)
+            .label("Starred")
+            .size(Size::Sm)
+            .into();
+        let html = render(&on);
+        assert!(
+            html.starts_with(
+                r#"<button data-slot="button" data-variant="ghost" data-size="sm" data-toggle type="submit" form="ui-post" formaction="/items/1/star" formmethod="post" aria-pressed="true""#
+            ),
+            "{html}"
+        );
+        assert!(html.ends_with("Starred</button>"), "{html}");
+        assert!(!html.contains("<form"), "{html}");
+        let found = measure(&on);
+        assert!(found.uses.has(Uses::LOOKS));
+        assert!(found.posts, "the page must draw its post form");
+
+        let off = render(
+            &ToggleButton::post("/items/1/star", false)
+                .icon(icons::STAR)
+                .aria_label("Star")
+                .into(),
+        );
+        assert!(off.contains(r#"aria-pressed="false""#), "{off}");
+        assert!(off.contains("data-icon-only"), "{off}");
+        assert!(off.contains(r#"aria-label="Star""#), "{off}");
+
+        let disabled: Node = ToggleButton::post("/items/1/star", false)
+            .label("Star")
+            .disabled(true)
+            .into();
+        let html = render(&disabled);
+        assert!(html.contains(" disabled"), "{html}");
+        assert!(
+            !html.contains("formaction") && !html.contains("ui-post"),
+            "{html}"
+        );
+        assert!(!measure(&disabled).posts);
+    }
+}

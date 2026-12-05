@@ -134,13 +134,13 @@ fn values_out_of_range_are_refused_by_name() {
 fn the_sheets_read_the_values_with_the_toolkits_own_behind_them() {
     let base = source("styles/00-base.css");
     assert!(base.contains(
-        ":focus-visible{outline:2px solid var(--ring);outline-offset:var(--focus-offset,2px)}"
+        ":focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px);box-shadow:var(--btn-focus-shadow)}"
     ));
     assert!(base.contains("stroke-width:var(--icon-stroke,1.75)"));
     let controls = source("styles/10-controls.css");
     assert_eq!(
         controls
-            .matches("outline-offset:var(--focus-offset,-1px);border-color:var(--focus-border,transparent)")
+            .matches("outline-offset:var(--focus-offset,-1px);border-color:var(--field-focus-line,var(--field-focus-border,var(--focus-border,transparent)));box-shadow:var(--field-focus-shadow)")
             .count(),
         2
     );
