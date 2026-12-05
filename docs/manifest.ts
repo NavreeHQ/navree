@@ -368,6 +368,7 @@ export const sections: DocsSection[] = [
       "color-picker",
       "questionnaire",
       "upload",
+      "composer",
       // Date and time
       "calendar",
       "date-picker",
@@ -396,6 +397,9 @@ export const sections: DocsSection[] = [
       "message",
       "timeline",
       "activity-feed",
+      "activity-stream",
+      "recording",
+      "file-rows",
       "fact-card",
       "pips",
       // Feedback

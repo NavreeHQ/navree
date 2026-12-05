@@ -1,0 +1,119 @@
+---
+title: "Composer"
+description: "A framed card for adding to a record's activity: a row of kinds to add, the open kind's form drawn borderless, and a foot of small buttons, a pin toggle, a keyboard hint and the submit button."
+---
+
+`Composer::new(label)` draws a `<section data-slot="composer">`: a row of the kinds a person can add (a note, a call log, a follow-up), the current one underlined, over the open kind's form. Each kind is a link, so switching kinds is a page load that needs no script. The form is a [FormView](/docs/ui/forms/) drawn with `.composer(ComposerFoot)`: its text boxes come first, borderless and labelled for assistive technology only, its other fields in a compact row, and the foot last.
+
+```rust
+use navree::ui::form::FormView;
+use navree::ui::*;
+use serde::Deserialize;
+
+#[derive(Deserialize, Validate, Form)]
+struct NewNote {
+    #[form(widget = textarea)]
+    #[validate(length(min = 1))]
+    note: String,
+    #[form(widget = switch)]
+    #[validate(skip)]
+    pinned: bool,
+}
+
+Composer::new("Add to the activity")
+    .kind(ComposerKind::new("Note", icons::NOTEBOOK_PEN, "?add=note").current(true))
+    .kind(ComposerKind::new("Call log", icons::PHONE, "?add=call"))
+    .kind(ComposerKind::new("Follow-up", icons::CALENDAR_PLUS, "?add=follow-up"))
+    .kind(ComposerKind::new("Email", icons::MAIL, "?add=email").locked(true))
+    .end(Button::ghost("Templates").size(Size::Xs).icon(icons::FILE_TEXT))
+    .form(
+        FormView::<NewNote>::new()
+            .post("/leads/7/notes")
+            .submit("Save note")
+            .composer(
+                ComposerFoot::new()
+                    .attach("Attach a file", "?add=note&attach=1")
+                    .mention("Mention a colleague")
+                    .pin("pinned", "Pin")
+                    .hint(vec!["Ctrl", "Enter"], "to save"),
+            ),
+    )
+```
+
+A page that draws a composer links the small `activity` module and the `activity-styles` sheet. The module sends the form on Ctrl+Enter or Cmd+Enter from any of its fields and puts an `@` at the caret when the mention button is pressed. Without it the form is a plain form that posts with its submit button.
+
+## When to use it
+
+Use `Composer` at the top of an [activity stream](/docs/components/activity-stream/), where a person adds one of several kinds of entry to a record. For a single message box in a conversation, use [PromptInput](/docs/components/prompt-input/); for a form that is the page's main task, use a plain [FormView](/docs/ui/forms/).
+
+## The foot
+
+| Part | Method | Draws |
+|---|---|---|
+| Attach | `.attach(label, href)` | A paperclip button linking to where a file is attached. |
+| Mention | `.mention(label)` | A button that puts an `@` at the caret in the form's text. Drawn only where script runs. |
+| Pin | `.pin(field, label)` | The form's switch `field` as a ghost toggle button with a pin, in the foot instead of in the row. It posts as the switch does. |
+| Hint | `.hint(keys, text)` | "Ctrl + Enter to save", before the submit button. Drawn only where script runs, and not on a phone. |
+| Submit | the form's | Small, with a check, at the end. `submit_button` gives another; `without_actions` draws none. |
+
+A cancel link is not drawn in a composer.
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--composer`, `--composer-line` | `--card` / `--ink-1`, `--line` | The frame's surface and border |
+| `--composer-kind-fg`, `--composer-kind-icon` | `--fg-1`, `--fg-3` | A kind's label and icon |
+| `--composer-kind-current`, `--composer-kind-current-fg` | `--accent`, `--fg` | The current kind's underline and icon, its label |
+| `--composer-kind-locked-fg` | `--fg-3` | A locked kind's label and icon |
+| `--composer-kind-h`, `--composer-kind-px` | 36 px, 8 px | A kind's height and side padding |
+| `--composer-text-min-h`, `--composer-pad-y`, `--composer-pad-x` | 64 px, 10 px, 12 px | The text box's least height and padding |
+| `--composer-foot-gap` | 8 px | The gap between the foot's parts and the row's fields |
+| `--radius-composer` | `--radius-card` / `--radius-lg` | The frame's corner |
+| `--text-composer-kind-*` | 13 px / 600 / 18 px | A kind's label |
+
+A theme sets them with `Roles::composer(ComposerRoles::new()...)`, `Sizes::composer(ComposerSizes::new()...)`, `Corners::composer` and `TypeScale::composer_kind`. A kind's label is checked against the frame (4.5:1) and its icon and the current mark at 3:1. A locked kind's label is not checked, as with any disabled control.
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves along the kinds, then into the form and its foot. |
+| `Enter` | Follows a kind's link. |
+| `Ctrl` + `Enter` / `Cmd` + `Enter` | Sends the form from any of its fields. |
+
+- The frame is a `<section>` named by the label given to `Composer::new`.
+- The current kind carries `aria-current="true"`.
+- A locked kind is a link with `aria-disabled="true"` and no `href`, so it cannot be followed; the lock after its label shows why.
+- The text box keeps its label for assistive technology, hidden from view.
+
+</UiA11y>
+
+## API
+
+### Composer
+
+| Method | Does |
+|---|---|
+| `Composer::new(label)` | Creates a `<section data-slot="composer" aria-label="...">`. |
+| `.kind(ComposerKind)` | Adds a kind to the row. |
+| `.end(node)` | Puts `node` at the end of the kinds' row, such as a "Templates" button. |
+| `.form(node)` | The open kind's form: a `FormView` with `.composer(...)`. |
+
+### ComposerKind
+
+| Method | Does |
+|---|---|
+| `ComposerKind::new(label, icon, href)` | A kind linking to `href`. |
+| `.current(bool)` | Marks it the open kind. |
+| `.locked(bool)` | Draws it with a lock and links nowhere. |
+
+### ComposerFoot and FormView::composer
+
+| Method | Does |
+|---|---|
+| `FormView::composer(ComposerFoot)` | Draws the form in the composer's look, with `foot` last. |
+| `ComposerFoot::new()` | A foot with only the submit button. |
+| `.attach(label, href)`, `.mention(label)`, `.pin(field, label)`, `.hint(keys, text)` | The foot's parts, in the table above. |

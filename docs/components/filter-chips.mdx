@@ -58,6 +58,19 @@ FilterChips::new("Filter by stage")
     .total("All", 23);
 ```
 
+## A check on the active chip
+
+`.check()` draws a check before the label while the chip is the active filter, as the "All" chip above an [activity stream](/docs/components/activity-stream/) shows it. A chip that is not active draws none, so the same builder can be given to every chip:
+
+```rust
+use navree::ui::*;
+
+FilterChips::new("Show")
+    .chip(FilterChip::new("All", "?show=all").count(24).current(true).check())
+    .chip(FilterChip::new("Notes", "?show=notes").count(6).check())
+    .chip(FilterChip::new("Calls", "?show=calls").count(9).check());
+```
+
 ## Theme tokens
 
 Every colour, size, corner and type step falls back to Navree's tokens so a theme without overrides draws a pill bar with crisp contrast in light and dark:
@@ -66,6 +79,7 @@ Every colour, size, corner and type step falls back to Navree's tokens so a them
 |---|---|---|
 | `--chip`, `--chip-line`, `--chip-fg`, `--chip-count` | `--card` / `--ink-1`, `--line-2`, `--fg`, `--fg-2` | Rest surface, border, label and count colours |
 | `--chip-current`, `--chip-current-line`, `--chip-current-count` | `--ink-3`, `--line-3`, `--link` / `--fg` | Active (`aria-current`) surface, border and count colours |
+| `--chip-check` | `--chip-current-count` | The active chip's check (`.check()`) |
 | `--chip-h`, `--chip-ps`, `--chip-pe`, `--chip-gap` | `--control-xs` (1.5 rem), 0.5 rem, 0.625 rem, 0.375 rem | Height, start/end padding and inner gap |
 | `--radius-chip` | `999px` | Chip corner radius |
 | `--text-chip-*`, `--text-chip-count-*` | 12 px / 500 / 1.33, count weight 600 | Label and count typography |
@@ -104,3 +118,4 @@ Every colour, size, corner and type step falls back to Navree's tokens so a them
 | `.tone(Tone)` | Adds a coloured dot before the label (`Tone::Neutral` draws none). |
 | `.count(n)` | Shows a tabular count (`<span data-slot="filter-chip-count">`) after the label. |
 | `.current(bool)` | Sets `aria-current="true"` when `true`. |
+| `.check()` | Draws a check before the label while the chip is current. |

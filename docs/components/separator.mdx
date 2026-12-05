@@ -33,6 +33,26 @@ Card::titled("Sutlej Supply renewal").body(Stack::gap(3).children((
 
 Leave the line out where the gap of the `Stack` is enough.
 
+## A labelled line
+
+`Separator::labelled(label)` is a line with a label first and the rule running on after it, for the days of an [activity stream](/docs/components/activity-stream/) or the groups of a long list. `.meta(text)` adds quieter words after the label:
+
+```rust
+use navree::ui::*;
+
+Separator::labelled("Today").meta("23 Nov 2026")
+```
+
+It is a `<div role="separator">` named by its label and meta ("Today, 23 Nov 2026"). Its styles are in the `activity-cards` sheet, which a page links only when it draws one; a plain line links nothing more. `.meta` on a plain line does nothing.
+
+| Property | Default | Controls |
+|---|---|---|
+| `--divider-line`, `--divider-fg` | `--line`, `--fg-2` | The rule and the label |
+| `--divider-gap` | 8 px | The gap between the label and the rule |
+| `--text-divider-*` | 12 px / 700 / 16 px | The label's text |
+
+A theme sets them with `ActivityRoles::divider_line` and `divider_text`, `ActivitySizes::divider_gap` and `TypeScale::divider`. The label is checked against the page (4.5:1).
+
 ## Anatomy
 
 <UiAnatomy component="separator" />
