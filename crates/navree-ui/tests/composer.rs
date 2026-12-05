@@ -102,16 +102,16 @@ fn a_form_in_the_composers_look_draws_its_text_row_and_foot() {
 
     let foot = &html[foot_at..];
     assert!(
-        foot.starts_with(r#"<div data-slot="composer-foot"><a data-slot="button" data-variant="ghost" data-size="xs" data-icon-only aria-label="Attach a file" href="?add=call&amp;attach=1">"#),
+        foot.starts_with(r#"<div data-slot="composer-foot"><a data-slot="button" data-icon-only data-variant="ghost" data-size="xs" aria-label="Attach a file" href="?add=call&amp;attach=1">"#),
         "{foot}"
     );
     assert!(
-        foot.contains(r#"<span data-script-only><button data-slot="button" data-variant="ghost" data-size="xs" data-icon-only data-composer-mention="" aria-label="Mention a colleague" type="button">"#),
+        foot.contains(r#"<span data-script-only><button data-slot="button" data-icon-only data-composer-mention="" data-variant="ghost" data-size="xs" aria-label="Mention a colleague" type="button">"#),
         "{foot}"
     );
     // The switch posts as a checkbox in the pin toggle, on as the value says.
     assert!(
-        foot.contains(r#"<label data-slot="toggle" data-composer-pin data-size="xs"><input type="checkbox" name="pinned" checked><svg"#),
+        foot.contains(r#"<label data-slot="toggle" data-composer-pin="" data-size="xs"><input type="checkbox" name="pinned" checked><svg"#),
         "{foot}"
     );
     assert!(foot.contains("</svg>Pin</label>"), "{foot}");

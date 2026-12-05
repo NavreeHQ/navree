@@ -25,7 +25,7 @@ fn each_file_is_a_row_with_a_link_and_a_download_button() {
         "{html}"
     );
     assert!(
-        html.contains(r#"<a data-slot="button" data-variant="ghost" data-size="sm" data-icon-only download="" aria-label="Download IELTS TRF.pdf" href="/files/31">"#),
+        html.contains(r#"<a data-slot="button" data-icon-only download="" data-variant="ghost" data-size="sm" aria-label="Download IELTS TRF.pdf" href="/files/31">"#),
         "{html}"
     );
     assert_eq!(html.matches(r#"<li data-slot="file-row">"#).count(), 2);

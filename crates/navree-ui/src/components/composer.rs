@@ -181,7 +181,7 @@ impl ComposerFoot {
     }
 
     /// A button, named `label`, that puts an `@` at the caret in the form's text: the runtime's
-    /// composer module does it, and with no script the button is not drawn.
+    /// activity module does it, and with no script the button is not drawn.
     pub fn mention(mut self, label: impl Into<String>) -> Self {
         self.mention = Some(label.into());
         self
@@ -195,7 +195,7 @@ impl ComposerFoot {
     }
 
     /// Keys and a word on what they do, "Ctrl + Enter to save", before the submit button. The
-    /// runtime's composer module submits the form on Ctrl+Enter or Cmd+Enter; the hint shows
+    /// runtime's activity module submits the form on Ctrl+Enter or Cmd+Enter; the hint shows
     /// only where it does, and not on a phone.
     pub fn hint(mut self, keys: Vec<&str>, text: impl Into<Node>) -> Self {
         self.hint = Some((keys.into_iter().map(str::to_owned).collect(), text.into()));

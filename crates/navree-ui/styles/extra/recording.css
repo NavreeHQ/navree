@@ -1,6 +1,6 @@
 /*
  * navree-ui's stylesheet: a recording's player, in a sheet of its own that a page links with
- * the recording module. A tonal play button, a track that fills as it plays and the time, on
+ * the activity module. A tonal play button, a track that fills as it plays and the time, on
  * a tinted row; with no script the browser's own player takes the row. Written for Navree;
  * every colour is a part role or a token and every size and corner a value of the theme.
  */

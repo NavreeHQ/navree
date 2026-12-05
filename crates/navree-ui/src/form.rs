@@ -1579,7 +1579,7 @@ impl<T: Form> FormView<T> {
     ///     .composer(ComposerFoot::new().pin("pinned", "Pin").hint(vec!["Ctrl", "Enter"], "to save"));
     /// let html = render(&form.into());
     /// assert!(html.contains(r#"<div data-slot="composer-text">"#));
-    /// assert!(html.contains(r#"<label data-slot="toggle" data-composer-pin data-size="xs">"#));
+    /// assert!(html.contains(r#"<label data-slot="toggle" data-composer-pin="" data-size="xs">"#));
     /// assert!(html.contains("Save note</button></div></form>"));
     /// # }
     /// ```

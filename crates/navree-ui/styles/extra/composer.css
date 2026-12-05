@@ -1,6 +1,6 @@
 /*
  * navree-ui's stylesheet: an activity composer, in a sheet of its own that a page links with
- * the composer module. A framed card with a row of kinds to add, the current one underlined,
+ * the activity module. A framed card with a row of kinds to add, the current one underlined,
  * over the open kind's form: its text boxes borderless, its other fields in a compact row,
  * and a foot of small buttons, a pin toggle, a keyboard hint and the submit button. Written
  * for Navree; every colour is a part role or a token and every size, corner and kind of text
