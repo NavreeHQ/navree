@@ -671,6 +671,8 @@ fn the_modules_styles_are_at_most_3_kb_gzip_each() {
         "time-styles",
         "theme-builder",
         "sortable-grid-styles",
+        "record-parts",
+        "side-parts",
     ] {
         assert!(size(name) <= 3 * 1024, "{name}: {}", size(name));
     }
@@ -1023,6 +1025,34 @@ fn the_option_cards_and_segments_sheets_are_small_and_come_only_with_their_part(
     }
 }
 
+/// A record page's parts and its side column's each have a sheet of their own, linked by a page
+/// that draws one of the parts and by no other, with no script of their own.
+#[test]
+fn the_record_and_side_parts_sheets_come_only_with_their_parts() {
+    use navree_ui::{Callout, Pips, Steps};
+
+    let page = |body: Node| linked(&View::new("x").body(body).to_html());
+    assert_eq!(
+        page(Pips::new(2, 5, "2 of 5").into()),
+        (vec![], vec!["navree-ui", "record-parts"])
+    );
+    assert_eq!(
+        page(Callout::new("Call back").into()),
+        (vec![], vec!["navree-ui", "side-parts"])
+    );
+    assert_eq!(
+        page(Node::list((
+            Steps::new("Journey"),
+            Callout::new("Call back")
+        ))),
+        (vec![], vec!["navree-ui", "record-parts", "side-parts"])
+    );
+    for uses in [Uses::RECORD_PARTS, Uses::SIDE_PARTS] {
+        assert_eq!(assets::scripts(uses).count(), 0);
+        assert_eq!(assets::stylesheets(uses).count(), 1);
+    }
+}
+
 /// The looks sheet's bit is its own.
 #[test]
 fn the_looks_sheet_has_a_bit_of_its_own() {
@@ -1129,6 +1159,8 @@ fn no_two_modules_share_a_bit() {
         Uses::CHOICE_CARDS,
         Uses::OPTION_CARDS,
         Uses::SEGMENTS,
+        Uses::RECORD_PARTS,
+        Uses::SIDE_PARTS,
     ];
     for (at, one) in all.iter().enumerate() {
         for other in &all[at + 1..] {
@@ -1255,9 +1287,11 @@ fn the_heaviest_page_loads_at_most_52_kb_gzip_of_script() {
     assert!(total <= 52 * 1024, "{total}");
 }
 
-/// The styles of the heaviest page: the sheet every page loads and its modules' own.
+/// The styles of the heaviest page: the sheet every page loads and its modules' own. It was 26
+/// KB until tabs read the theme for their height, padding, gaps, type, colours and counts and a
+/// card could carry a count: measured at 26,794 bytes then (the menus' styles 2,235 -> 2,443).
 #[test]
-fn the_heaviest_page_loads_at_most_26_kb_gzip_of_styles() {
+fn the_heaviest_page_loads_at_most_27_kb_gzip_of_styles() {
     let (_, sheets) = linked(&conversation_page());
     assert_eq!(
         sheets,
@@ -1271,7 +1305,7 @@ fn the_heaviest_page_loads_at_most_26_kb_gzip_of_styles() {
         ]
     );
     let total = weight(&sheets);
-    assert!(total <= 26 * 1024, "{total}");
+    assert!(total <= 27 * 1024, "{total}");
 }
 
 #[test]
