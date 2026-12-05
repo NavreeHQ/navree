@@ -299,6 +299,50 @@ async fn contact(shell: AppShell) -> AppPage {
 }
 ```
 
+A record's facts can do more than show a value, and its page more than head it:
+
+- **`Meta::copy(value, label)`** puts a small copy button after the text, named `label` ("Copy the phone number"); it copies as a [CopyField](/docs/components/copy-field/) does and shows only where scripts run. **`Meta::hidden(label)`** puts a lock and the quieter `label` after the text ("Hidden by your role"), for a value the reader may see only part of.
+- **`Meta::add(label, href)`** is a link in the link colour with a plus before it, where a value the record lacks would stand ("+ Add email"). **`Meta::person(avatar, name)`** is a person with their avatar before the name, and `.start("Lead manager")` puts its key before the avatar.
+- **`AppPage::steps(Steps)`** draws the journey the record has made inside its header, as a strip across its foot under a hairline: see [Steps](/docs/components/steps/).
+- **`AppPage::presence(Presence)`** and **`AppPage::pager(RecordPager)`** put who else has the record open, and where it stands in its list with the keys to the one before and after, at the end of the top bar, a thin line between each: see [RecordPager and Presence](/docs/components/record-pager/).
+
+```rust
+use navree::ui::*;
+
+async fn lead(shell: AppShell) -> AppPage {
+    shell
+        .page("Navdeep Gill")
+        .presence(Presence::new(
+            Avatar::initials("Tanvi Arora").size(Size::Xs).online(),
+            "Tanvi Arora is viewing",
+        ))
+        .pager(
+            RecordPager::new("5 of 248 in All leads")
+                .prev("/leads/240", "Previous lead", "k")
+                .next("/leads/242", "Next lead", "j"),
+        )
+        .record()
+        .leading(Avatar::initials("Navdeep Gill").size(Size::Lg).ring())
+        .meta([
+            Meta::icon(icons::PHONE, "+919814483059")
+                .ltr()
+                .copy("+919814483059", "Copy the phone number"),
+            Meta::add("Add email", "/leads/241/edit#email").start(icon(icons::MAIL)),
+            Meta::person(Avatar::initials("Imran Qureshi").size(Size::Xs), "Imran Qureshi")
+                .start("Lead manager"),
+        ])
+        .steps(
+            Steps::new("Journey")
+                .step(Step::new("Lead").caption("Assigned 21 Nov").done())
+                .step(Step::new("Admission").caption("Offer received").current())
+                .step(Step::new("Visa").caption("Not started")),
+        )
+        .body(Card::titled("Personal details"))
+}
+```
+
+A theme sets the header's gap (`RecordSizes::gap`, `--record-gap`), the facts' gaps and height (`fact_gap_x`, `fact_gap_y`, `fact_height`), their text and icon colours (`RecordRoles::fact_text`, `fact_icon`) and type (`TypeScale::record_meta`); with none set the header is drawn as before. What these draw is in the record parts stylesheet, which a page links only when it draws one.
+
 ## The title in the tab
 
 The page's heading is also its title in the browser's tab, unless you say otherwise. `Shell::title_template("{} · Kesar")` writes every title through a template, `{}` standing for the page's own, and `AppPage::document_title("Today")` titles a page whose heading is a greeting ("Good evening, Simran") by what it is. Both keep the heading as it is.

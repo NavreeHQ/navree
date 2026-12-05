@@ -1,0 +1,79 @@
+---
+title: "SelectMenu"
+description: "A label and a box drawn as a select's that opens a menu of what the value can change to, each item posting the change."
+---
+
+`SelectMenu` draws a label, then a box drawn as a select's showing the current value: "Lead status [Assigned ▾]". The box opens a [DropdownMenu](/docs/components/dropdown-menu/) of what the value can change to, and each item is a `MenuItem`, most often a `MenuItem::post` that makes the change and comes back to the page. It needs no form around it.
+
+```rust
+use navree::ui::*;
+
+SelectMenu::new("Lead status", "Assigned")
+    .item(MenuItem::post("Contacted", "/leads/241/status/contacted"))
+    .item(MenuItem::post("Cold", "/leads/241/status/cold"))
+    .item(MenuItem::post("Lost", "/leads/241/status/lost"))
+```
+
+For a reader who may not change the value, `.disabled(true)` draws the box disabled, with a lock before the value, and it opens nothing; `.disabled(false)` leaves it as it is, so a permission check can be passed straight in.
+
+```rust
+use navree::ui::*;
+
+let may_change = false;
+SelectMenu::new("Lead status", "Assigned").disabled(!may_change)
+```
+
+## When to use it
+
+Use it where one value of a record changes on its own, with a click, such as a status at the end of a record's [Steps](/docs/components/steps/). For a value chosen inside a form and saved with the rest, use a [Select](/docs/components/select/) or a [NativeSelect](/docs/components/native-select/).
+
+## Theme tokens
+
+The box is drawn as the theme's fields: their height of the small size, padding, border, corner, fill, text and focus ring, disabled colors included.
+
+| Property | Default | Controls |
+|---|---|---|
+| `--select-menu-w` | 9 rem | The box's width (`RecordSizes::select_menu_width`, 64 to 480 px) |
+| `--field-sm`, `--field-px`, `--radius-field` | the small control, 10 px, the corner | The box's height, side padding and corner |
+| `--field`, `--field-disabled`, `--field-disabled-line`, `--field-disabled-fg` | `ink-1`, `ink-2`, `line`, `fg-2` | The box's fill, and its colors when disabled |
+| `--text-label-*`, `--text-input-*` | 13 px / 500; 14 px | The label and the value |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Enter`, `Space`, `Down` on the box | Open the menu with focus on the first item. |
+| `Down`, `Up` | Move to the next or previous item. |
+| `Enter`, `Space` | Do the item: post the change. |
+| `Esc` | Closes the menu and returns focus to the box. |
+
+- The box is a button named by the label and the value together (`aria-labelledby`), so a screen reader says "Lead status, Assigned".
+- The menu is the toolkit's [dropdown menu](/docs/components/dropdown-menu/#keyboard-and-accessibility), with all its roles and keys; a posting item needs the core runtime, as a menu's does.
+- A disabled box is a disabled `<button>`: it is skipped by `Tab`, and its lock is hidden from assistive technology.
+
+</UiA11y>
+
+## API
+
+### SelectMenu
+
+| Method | Does |
+|---|---|
+| `SelectMenu::new(label, current)` | A select menu labelled `label`, showing `current`. |
+| `.item(MenuItem)` | Adds an item to the menu. |
+| `.items(iter)` | Adds items from an iterator. |
+| `.disabled(bool)` | Draws the box disabled with a lock, opening nothing, when `true`. |
+| `.menu_id(id)` | Sets the menu's id, which its label's and box's ids start with. Without it the id is made from the label (`select-menu-lead-status`): give one when a page has two select menus with the same label. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/dropdown-menu/" title="DropdownMenu">
+    The menu the box opens.
+  </LinkCard>
+  <LinkCard href="/docs/components/steps/" title="Steps">
+    The journey whose end it often stands at.
+  </LinkCard>
+</LinkCards>

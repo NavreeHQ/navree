@@ -1,0 +1,91 @@
+---
+title: "RecordPager and Presence"
+description: "The end of a record page's top bar: who else has the record open, where it stands in its list, and the keys and buttons to the one before and after."
+---
+
+A record page's top bar ends with who else has the record open and the way through the list it was opened from. `Presence` draws a colleague's avatar and a few words ("Tanvi Arora is viewing"). `RecordPager` draws where the record stands ("5 of 248 in All leads"), the keys that move, and two buttons, an arrow up to the record before and an arrow down to the one after. `AppPage::presence` and `AppPage::pager` put them at the end of the top bar, before its actions, with a thin line between each.
+
+```rust
+use navree::ui::*;
+
+async fn lead(shell: AppShell) -> AppPage {
+    shell
+        .page("Navdeep Gill")
+        .presence(Presence::new(
+            Avatar::initials("Tanvi Arora").size(Size::Xs).online(),
+            "Tanvi Arora is viewing",
+        ))
+        .pager(
+            RecordPager::new("5 of 248 in All leads")
+                .prev("/leads/240", "Previous lead", "k")
+                .next("/leads/242", "Next lead", "j"),
+        )
+        .record()
+        .body(Card::titled("Personal details"))
+}
+```
+
+Each key is a hotkey (`hotkey`, as on [your own components](/docs/ui/your-own-components/)) on its button's link: pressed while the focus is not in a field, it follows the link. The keys module that does it is about a kilobyte, so moving through a list needs no script of the page's own. A way that is not given (the first record has none before it) draws no button and no key. On a phone the presence and the position are hidden, and the two buttons stay.
+
+## When to use it
+
+Use them on a record opened from a list that a person works through one record after another: leads, tickets, applications. For pages of a list, use [Pagination](/docs/components/pagination/); for days, the [DayPager](/docs/components/day-pager/).
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--success-mark` | `--success` | The online dot (`RecordRoles::success_mark`) |
+| `--text-caption-*` | 12 px / 600 / 1.33 | The presence's words and the position |
+| `--line` | the theme's line | The thin lines between the presence, the pager and the actions |
+
+The buttons are the theme's ghost icon buttons of the small size, and the keys its [Kbd](/docs/components/kbd/).
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| The pager's keys (`k`, `j` above) | Follow the link to the record before or after, while the focus is not in a field. |
+| `Tab` | Moves to the two buttons. |
+
+- Each button is a link named by its label ("Previous lead"), and carries its key in `aria-keyshortcuts`.
+- The `Kbd`s beside the position are hidden from assistive technology: the buttons announce their keys.
+- The online dot is said as "Online".
+
+</UiA11y>
+
+## API
+
+### Presence
+
+| Method | Does |
+|---|---|
+| `Presence::new(avatar, text)` | The avatar, then the words (`<span data-slot="presence">`). |
+
+### RecordPager
+
+| Method | Does |
+|---|---|
+| `RecordPager::new(position)` | A pager saying where the record stands (`<span data-slot="record-pager">`). |
+| `.prev(href, label, key)` | The way to the record before: a link to `href` named `label`, drawn as an arrow up, that `key` follows. |
+| `.next(href, label, key)` | The way to the record after: a link to `href` named `label`, drawn as an arrow down, that `key` follows. |
+
+### AppPage
+
+| Method | Does |
+|---|---|
+| `.presence(Presence)` | Puts the presence at the end of the top bar, before the pager and the actions. |
+| `.pager(RecordPager)` | Puts the pager at the end of the top bar, after the presence and before the actions. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/avatar/" title="Avatar">
+    The online dot and the sizes of an avatar.
+  </LinkCard>
+  <LinkCard href="/docs/ui/app-shell/#record-headers" title="Record headers">
+    The rest of a record page's head.
+  </LinkCard>
+</LinkCards>

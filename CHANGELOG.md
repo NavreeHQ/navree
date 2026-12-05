@@ -9,6 +9,32 @@ every `@navree/*` package carries the same version.
 
 ### Added
 
+- The parts of a record page (`navree-ui`), each drawn from the theme with no stylesheet of
+  the app's own:
+  - `Steps` (with `Step::caption`, `done`, `current`, `number` and `href`): the journey a
+    record has made, marks joined by lines and a node at the end, drawn inside a record header
+    by `AppPage::steps`. `SelectMenu`: a label and a select-looking box opening a menu of
+    `MenuItem::post` changes, or disabled with a lock.
+  - `Presence` and `RecordPager` at the end of the top bar (`AppPage::presence`,
+    `AppPage::pager`), thin lines between them; the pager's keys follow its links through the
+    keys module, while the focus is not in a field.
+  - `Pips`, `Callout`, `Radial` (an inline SVG ring at four sizes), `Checks` and `CheckRow`,
+    `ItemList` and `TagChips` (whose add chip opens a form in a `<details>`, with no script).
+  - `Avatar::ring`, `badge`, `href` and `online`; `Meta::add`, `Meta::person`, `Meta::copy` and
+    `Meta::hidden`; `Card::count`; `Text::masked`; and `Button::post`, which makes any button
+    post through the page's one post form (`form="ui-post"`).
+  - `FormView::prefix_select(field, select_field)`, a money field's currency picked inside its
+    box, and `FormView::option_flags(field, flag)`, a flag before each choice.
+  - The header and top bar parts are in a `record-parts` sheet and the side column's in a
+    `side-parts` sheet, each linked only by a page that draws one.
+- Theme parameters for those parts and for tabs, each with a default that draws what was drawn
+  before, carried by the short form, stored JSON and Rust export: `RecordRoles`
+  (`Roles::record`) and `TabRoles` (`Roles::tabs`), whose tab text is measured at 4.5:1 and
+  counts at 3:1; `RecordSizes` (`Sizes::record`) and `TabSizes` (`Sizes::tabs`);
+  `Corners::tab_count` and `tag`; and the type steps `tab`, `tab_current`, `tab_count`,
+  `record_meta`, `step`, `step_caption`, `callout_title` and `radial`. The open tab's count
+  can now be drawn solid and the others quiet. The heaviest page's styles budget grows from 26
+  to 27 KB gzip (measured at 26,794 bytes) as the tabs read the theme.
 - `Roles::link` (`--link`) and forty-seven grouped part colour roles (`navree-ui`), built with
   `ButtonRoles`, `FieldRoles`, `TableRoles`, `ShellRoles`, `FeedbackRoles` and `ChipRoles` and
   attached via `Roles::buttons`, `fields`, `tables`, `shell`, `feedback` and `chips`. Each role

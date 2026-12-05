@@ -55,6 +55,8 @@ A tab can have an icon before or after its label, and a count. A tab with an ico
 
 <UiPreview example="tabs/icons" />
 
+A theme draws the counts as its design does: the open tab's count solid and the others quiet, with `TabRoles` (`Roles::tabs`: `count_fill`, `count_text`, `current_count_fill`, `current_count_text`), their corner with `Corners::tab_count` and their size with `TabSizes` (`count_height`, `count_padding_x`). The same builders set the tabs' text at rest, on hover and open, the underline and its hover line, and the tabs' height, padding, gaps and the line's inset, and `TypeScale::tab`, `tab_current` and `tab_count` their type. A theme that sets none draws the tabs as above; see [Themes](/docs/ui/themes/#sizes).
+
 ## Manual activation
 
 By default the arrow keys open the tab they land on, which is right when the panels are ready. When opening one costs something, such as a panel loaded from the server, `.activation(Activation::Manual)` makes the arrows only move focus, and Enter or Space opens the tab.

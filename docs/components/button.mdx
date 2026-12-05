@@ -94,6 +94,12 @@ In a list that is sorted, filtered or redrawn, give each row its own small form 
 
 <UiPreview example="button/submit" />
 
+`.post(href)` makes any button post to `href` when pressed, in place of linking: "Record walk-in", "Mark done", "Send receipt", an action that changes something. It is a submit button tied to the page's one hidden post form (`form="ui-post"`), so it needs no form around it, carries the session's CSRF token, and keeps its variant, size and icons. A link it had is dropped, and a disabled button posts nothing.
+
+```rust
+Button::new("Record walk-in").icon(icons::PLUS).post("/leads/241/walk-ins")
+```
+
 `.opens_dialog(id)` and `.closes_dialog(id)` open and close a `<dialog>` with the browser's `command` attribute, with no script; see [Dialog](/docs/components/dialog/). `.on_click(cmd)` runs [commands](/docs/ui/commands-and-ops/) in the browser.
 
 ## Keyboard and accessibility
