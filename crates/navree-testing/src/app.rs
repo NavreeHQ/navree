@@ -12,7 +12,7 @@ use navree_kernel::{App, AppBuilder, AppContext, BoxError, Module};
 
 use crate::auth::TestAuthenticator;
 use crate::client::Target;
-use crate::{TempDirGuard, TestClient, temp_sqlite_url};
+use crate::{Crawl, TempDirGuard, TestClient, temp_sqlite_url};
 
 /// A booted app under test.
 ///
@@ -87,6 +87,10 @@ impl TestApp {
         };
         let app = builder.boot().await?;
         let ctx = app.ctx();
+        let app_url = ctx
+            .try_get::<navree_config::Config>()
+            .await
+            .and_then(|config| config.app_url());
         let target = match ctx.try_get::<HttpServer>().await {
             Some(server) => Some(Arc::new(Target {
                 router: build_router(ctx).await?,
@@ -96,6 +100,8 @@ impl TestApp {
                     .allowed_origins
                     .first()
                     .and_then(|origin| HeaderValue::from_str(origin.trim()).ok()),
+                app_url,
+                addr: server.options().addr.clone(),
                 test_auth: TestAuthenticator::is_active(ctx).await,
             })),
             None => None,
@@ -174,6 +180,17 @@ impl TestApp {
     /// authenticator of its own (see [`TestAppBuilder::fake_auth`]).
     pub fn acting_as(&self, principal: Principal) -> TestClient {
         self.client().acting_as(principal)
+    }
+
+    /// Starts a [`Crawl`] of the app's pages with a fresh guest client; to
+    /// crawl with cookies or as a signed-in user, call
+    /// [`TestClient::crawl`] on that client instead.
+    ///
+    /// # Panics
+    ///
+    /// When the app has no `HttpModule`.
+    pub fn crawl(&self) -> Crawl {
+        self.client().crawl()
     }
 }
 

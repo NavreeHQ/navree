@@ -9,6 +9,7 @@ A Navree UI page is a value until it is rendered, and the handler that returns i
 |---|---|---|
 | What a page or a component shows, what a click does, what a form decodes to | [`TestView`](#a-page-in-a-plain-test) | In a plain test, with no app |
 | A route end to end: the redirect to sign in, the HTML a browser gets, a form post, the CSRF check | [`TestApp` and `TestClient`](#a-route-over-http) | In process, on a fresh SQLite file |
+| Every link and form a page renders, and that no linked page in the app errors | [`links`, `forms` and `Crawl`](#links-forms-and-crawling) | In process |
 | A live region and its event stream | [The same client](#a-live-region-and-its-stream) | In process |
 | What only a browser settles: focus, layout, scripts, JavaScript off | [`navree-browser`](#in-a-real-browser) | In a real Chrome |
 
@@ -108,6 +109,47 @@ assert_eq!(plain.status(), 303);
 // With the runtime: ops, as `application/vnd.navree.ops+json`.
 let ops = client.post("/customers/new").header("x-navree-ui", "1").xsrf().form(&fields).send().await;
 assert_eq!(ops.header("content-type"), Some("application/vnd.navree.ops+json"));
+```
+
+## Links, forms and crawling
+
+`TestResponse::links()` lists every `<a href>` on an HTML response in document order (`Link { href, text }`, with nested tags dropped and whitespace collapsed). `TestResponse::forms()` lists every `<form>` with its upper-case `method` (`GET` when absent), `action` as written, and `(name, value)` `fields` in document order (named inputs except unchecked checkboxes and radios, each select's selected option or its first, textareas, and named submit buttons). Both use a small scanner written for well-formed HTML, which is what Navree writes; comments, `<script>` and `<style>` bodies are skipped and HTML character references are decoded.
+
+```rust
+let page = client
+    .get("/customers")
+    .header("accept", "text/html")
+    .send()
+    .await
+    .assert_status(200);
+
+let links = page.links();
+assert!(links.iter().any(|link| link.href == "/customers/new" && link.text == "New customer"));
+
+let form = &page.forms()[0];
+assert_eq!(form.method, "POST");
+assert_eq!(form.action, "/customers/new");
+client
+    .post(&form.action)
+    .header("accept", "text/html")
+    .xsrf()
+    .form(&form.fields)
+    .send()
+    .await;
+```
+
+To check that no linked page in the app errors, crawl from a starting path with `app.crawl()` or `client.crawl()` (or `Crawl::new(client)`). A crawl sends `GET` requests with `Accept: text/html`, keeps the client's cookies and `acting_as` user, follows same-origin links and redirects, strips fragments, ignores external hosts and schemes such as `mailto:` and `tel:`, visits each path once up to `max_pages` (default 500), and never submits forms. `CrawlReport::assert_ok()` panics listing every page that answered neither 2xx nor 3xx:
+
+```rust
+let report = client
+    .crawl()
+    .start("/customers")
+    .skip("/sign-out")
+    .max_pages(200)
+    .run()
+    .await;
+report.assert_ok();
+assert!(report.visited.len() >= 3);
 ```
 
 ## A live region and its stream

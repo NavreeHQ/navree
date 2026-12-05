@@ -26,15 +26,25 @@ every `@navree/*` package carries the same version.
   JSON, Rust export and stylesheet (`--tone-*`). Seven new colour names (`blue`, `green`,
   `yellow`, `red`, `pink`, `purple` and `gray`) join the stylesheet for badges, dots, toned text,
   timelines and solid avatars, bringing the shipped tone names to sixteen.
+- `TestResponse::links` and `TestResponse::forms` (`navree-testing`) scan well-formed HTML
+  responses without adding a dependency, returning `Link { href, text }` for every `<a href>`
+  (nested tags dropped, whitespace collapsed) and `Form { method, action, fields }` for every
+  `<form>` (upper-case method defaulting to `GET`, action as written, and `(name, value)` pairs
+  for named inputs excluding unchecked checkboxes and radios, selects' selected or first option,
+  textareas and named submit buttons), skipping comments, `<script>` and `<style>` bodies and
+  decoding HTML character references.
+- `Crawl`, `CrawlReport` and `CrawledPage` (`navree-testing`, started from `TestApp::crawl`,
+  `TestClient::crawl` or `Crawl::new`) walk every same-origin link and redirect reachable from a
+  starting path with `GET` requests (keeping the client's cookies and `acting_as` user, stripping
+  fragments, ignoring non-HTTP schemes and off-site hosts, capping the walk with `max_pages` and
+  skipping prefixes with `skip`, never submitting forms) and panic with `CrawlReport::assert_ok`
+  listing every page that answered neither 2xx nor 3xx.
 
 ### Changed
 
 - `Roles::nav_text` and `Roles::nav_text_current` (`navree-ui`) are now measured only in the
   sidebar pairs where navigation text is drawn (sidebar surface, hover and current item) rather
   than across every pair their underlying tokens take part in.
-- Theme short-form capacity (`navree-ui`) is now computed from each segment's own maximum rather
-  than a fixed 1,024-byte cap, so every theme that can be built is served by the stylesheet route
-  and fits inside the appearance cookie limit.
 
 ### Fixed
 
