@@ -58,6 +58,14 @@
   & [data-slot=page-title][data-face=mono]{font-family:var(--font-mono)}
   & [data-slot=page-leading]{min-height:calc(var(--text-record-title-size,var(--text-page-title-size,1.25rem))*var(--text-record-title-line,var(--text-page-title-line,1.25)))}
 }
+/* A record header's facts: their gaps, height, words and icons, and the gap under the title. Each
+ * a value of the theme, the same as any other heading's by default. */
+[data-slot=page-header][data-variant=record]{
+  & :is([data-slot=page-heading-body],[data-slot=page-heading]:not(:has(> [data-slot=page-leading]))){row-gap:var(--record-gap,.375rem)}
+  & [data-slot=meta]{gap:var(--record-meta-gap-y,.25rem) var(--record-meta-gap-x,.875rem);color:var(--record-meta,var(--fg-2));font-size:var(--text-record-meta-size,12px);font-weight:var(--text-record-meta-weight);line-height:var(--text-record-meta-line);letter-spacing:var(--text-record-meta-tracking);font-family:var(--text-record-meta-face)}
+  & [data-slot=meta-item]{min-height:var(--record-fact-h)}
+  & [data-slot=meta-start]{color:var(--record-meta-icon)}
+}
 @media (min-width:768px){
   [data-slot=page-header][data-variant=record]{flex-wrap:nowrap;align-items:flex-start;
     & > [data-slot=page-heading]{flex:1 1 0;min-width:0}

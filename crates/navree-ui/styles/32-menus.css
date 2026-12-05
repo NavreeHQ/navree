@@ -8,25 +8,27 @@
 [data-slot=tabs]{display:flex;flex-direction:column;gap:.75rem;min-width:0;
   &[data-orientation=vertical]{flex-direction:row;align-items:flex-start;gap:1.25rem}
 }
-[data-slot=tabs-list]{display:flex;gap:.125rem;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line-3) transparent;
+[data-slot=tabs-list]{display:flex;gap:var(--tab-list-gap,.125rem);max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line-3) transparent;
   &[data-fade-l]{mask-image:linear-gradient(to left,#000 calc(100% - 2rem),transparent)}
   &[data-fade-r]{mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent)}
   &[data-fade-l][data-fade-r]{mask-image:linear-gradient(to right,transparent,#000 2rem,#000 calc(100% - 2rem),transparent)}
 }
-[data-slot=tab]{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:.5rem;height:2.25rem;padding:0 .75rem;border:0;color:var(--fg-2);font-size:14px;font-weight:500;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;user-select:none;transition:color .1s,background-color .1s;
-  &:hover{color:var(--fg)}
+[data-slot=tab]{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:var(--tab-gap,.5rem);height:var(--tab-h,2.25rem);padding:0 var(--tab-px,.75rem);border:0;color:var(--tab-fg,var(--fg-2));font-size:var(--text-tab-size,14px);font-weight:var(--text-tab-weight,500);line-height:var(--text-tab-line,1);letter-spacing:var(--text-tab-tracking);font-family:var(--text-tab-face);white-space:nowrap;text-decoration:none;cursor:pointer;user-select:none;transition:color .1s,background-color .1s;
+  &:hover{color:var(--tab-hover-fg,var(--fg))}
   &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:-2px;box-shadow:var(--btn-focus-shadow)}
-  &[aria-selected=true]{color:var(--fg)}
+  &[aria-selected=true]{color:var(--tab-current-fg,var(--fg));font-weight:var(--text-tab-current-weight,var(--text-tab-weight,500))}
   &[aria-disabled=true]{opacity:.5;pointer-events:none}
 }
-[data-slot=tab-count]{display:inline-flex;align-items:center;height:1.125rem;padding:0 .3125rem;border-radius:var(--radius-badge,var(--radius));background:var(--ink-3);color:var(--fg-2);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+[data-slot=tab-count]{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tab-count-h);height:var(--tab-count-h,1.125rem);padding:0 var(--tab-count-px,.3125rem);border-radius:var(--radius-tab-count,var(--radius-badge,var(--radius)));background:var(--tab-count,var(--ink-3));color:var(--tab-count-fg,var(--fg-2));font-size:var(--text-tab-count-size,12px);font-weight:var(--text-tab-count-weight,500);line-height:var(--text-tab-count-line);letter-spacing:var(--text-tab-count-tracking);font-family:var(--text-tab-count-face);font-variant-numeric:tabular-nums}
+/* The open tab's count drawn solid, the others quiet: each the theme's roles, the same by default. */
+[aria-selected=true] > [data-slot=tab-count]{background:var(--tab-current-count,var(--tab-count,var(--ink-3)));color:var(--tab-current-count-fg,var(--tab-count-fg,var(--fg-2)))}
 
 /* Underline: a line under the open tab, on a faint line under the list. */
 [data-variant=underline] > [data-slot=tabs-list]{box-shadow:inset 0 -1px 0 var(--line)}
 [data-variant=underline] > [data-slot=tabs-list] > [data-slot=tab]{border-radius:var(--radius) var(--radius) 0 0;
-  &::after{content:"";position:absolute;inset:auto .75rem 0;height:2px;background:transparent;transition:background-color .1s}
-  &:hover::after{background:var(--line-3)}
-  &[aria-selected=true]::after{background:var(--fg)}
+  &::after{content:"";position:absolute;inset:auto var(--tab-line-inset,.75rem) 0;height:2px;background:transparent;transition:background-color .1s}
+  &:hover::after{background:var(--tab-hover-line,var(--line-3))}
+  &[aria-selected=true]::after{background:var(--tab-line,var(--fg))}
 }
 [data-variant=underline][data-orientation=vertical] > [data-slot=tabs-list]{flex-direction:column;flex:none;min-width:8rem;max-width:min(14rem,42%);max-height:100%;overflow:auto;box-shadow:inset -1px 0 0 var(--line);
   &:dir(rtl){box-shadow:inset 1px 0 0 var(--line)}
