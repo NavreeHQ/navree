@@ -555,6 +555,7 @@ fn stylesheet() -> String {
         "choice-cards",
         "option-cards",
         "segments",
+        "filter-chips",
     ] {
         files.push(root.join(format!("extra/{name}.css")));
     }

@@ -267,6 +267,13 @@ impl Grid {
         self
     }
 
+    /// Sets where items sit across their row (such as [`Align::Start`] so items of
+    /// different heights keep their own height instead of stretching).
+    pub fn align(mut self, align: Align) -> Self {
+        self.el = self.el.attr("data-align", align.as_str());
+        self
+    }
+
     /// Adds items.
     pub fn children(mut self, children: impl IntoNodes) -> Self {
         self.el = self.el.child(children);
@@ -404,5 +411,21 @@ mod ratio_tests {
             }
         }
         assert!(css.contains(r#"@media (min-width:768px){[data-slot=grid][data-ratio="2"]"#));
+    }
+
+    #[test]
+    fn a_grid_can_align_its_children() {
+        let html = render(
+            &Grid::cols(2)
+                .align(Align::Start)
+                .children(("a", "b"))
+                .into(),
+        );
+        assert_eq!(
+            html,
+            r#"<div data-slot="grid" data-cols="2" data-gap="4" data-align="start">ab</div>"#
+        );
+        let plain = render(&Grid::cols(2).children(("a", "b")).into());
+        assert!(!plain.contains("data-align"));
     }
 }

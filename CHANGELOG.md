@@ -63,6 +63,41 @@ every `@navree/*` package carries the same version.
     matches today's look (`ButtonFocusLook`, `FieldFocusLook`, `CardLook`, `ToastLook`,
     `ToastActionLook`, `EmptyLook`, `GroupLabelLook`, `SidebarCountLook`, `NavCurrentLook`,
     `FactLabelLook`), emitting CSS custom properties only when set to a non-default choice.
+- Record page headers and shell group helpers (`navree-ui`):
+  - `AppPage::record` frames the page header as a card (`data-variant="record"`) on `--card`
+    (with `--ink-1` behind), bordered with `--record-line` (`--line` behind), rounded in the card
+    corner, padded by `--record-py` and `--record-px` and drawing its title in
+    `--text-record-title-*` (falling back to the page title step). At the shell's wide breakpoint
+    the header does not wrap, aligns to the top, lets the heading shrink and keeps the actions on
+    one row; pages without `record()` render unchanged.
+  - `AppPage::leading` places a node (such as an avatar or mark) before the title inside the
+    heading (`data-slot="page-leading"`), vertically centred on the title's first line.
+  - `AppPage::meta` renders a `<ul data-slot="meta">` row of `Meta` items under the title (after
+    any subtitle) as valid HTML rather than nested inside the subtitle's `<p>`.
+  - `Shell::groups` adds multiple `NavGroup`s from any iterator.
+- `KeyValues::stacked(cols)` (`navree-ui`) lays out a key-and-value list as a grid of 1 to 4
+  equal columns from 768 px up (clamped to `1..=4`, collapsing to one column on phones), stacking
+  each key above its value with `--kv-stack-gap`, `--kv-stack-inner`, `--text-detail-key-*`
+  (caption fallback) and `--text-detail-value-*` (14 px / 20 px / 500 fallback), start-aligned
+  with `overflow-wrap: anywhere`.
+- `FilterChips` and `FilterChip` (`navree-ui`): a `<nav data-slot="filter-chips">` bar of filter
+  links (`<a data-slot="filter-chip">`) with optional tone dots, tabular counts,
+  `aria-current="true"` on the active chip and a non-link total chip at the end. Its styles live
+  in `styles/extra/filter-chips.css`, linked only on pages that draw filter chips, reading
+  `--chip*`, `--radius-chip` and the `chip` / `chip_count` type steps with pill defaults.
+- `ToggleButton::post` (`navree-ui`) draws a toggle that posts on its own (star, pin, follow): a
+  ghost `<button data-toggle aria-pressed>` that posts through the page's one post form
+  (`form="ui-post"`, `formaction`), so it works with JavaScript off, never nests a form and
+  carries the page's CSRF token, with `.label`, `.aria_label`, `.icon`, `.size` and `.disabled`.
+- `Grid::align` (`navree-ui`) aligns grid items across their row using `Align`, matching
+  `Stack::align` and `Row::align`.
+- Two-line table cells (`navree-ui`): `TableCell::lines(main, sub)` for `Table`, `CellLines` and
+  `CellWriter::lines(main, sub)` for `DataTable` and `DescribedCell::lines(main, sub)` for
+  `DescribedTable`, rendering `data-slot="cell-lines"` with `cell-main` over `cell-sub` in
+  `--fg-2` and the caption step, both truncating with an ellipsis inside `nowrap` data-table cells.
+- `Button::inline` (`navree-ui`) draws a `ButtonVariant::Link` link without a control box
+  (`height: auto; padding: 0; border: 0`), start-aligned, reading `--text-inline-link-*` with
+  button values behind.
 
 ### Changed
 

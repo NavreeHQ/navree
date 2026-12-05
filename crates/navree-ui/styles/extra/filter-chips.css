@@ -1,0 +1,20 @@
+/*
+ * navree-ui's stylesheet: a row of filter chips, in a sheet of its own that a page links only
+ * when it draws one. Each chip is a link with an optional tone dot, a label and a count; the
+ * current one stands out and the total is a last chip that is not a link. Written for Navree;
+ * every colour is a role or token, every size and corner a value of the theme, scoped to
+ * `[data-slot=filter-chips]` so a data table's active filter chips stay untouched.
+ */
+
+[data-slot=filter-chips]{--_chip:var(--card,var(--ink-1));--_chip-cc:var(--link,var(--fg));display:flex;flex-wrap:wrap;align-items:center;gap:.375rem;
+  & [data-slot=filter-chip]{display:inline-flex;align-items:center;gap:var(--chip-gap,.375rem);max-width:none;height:var(--chip-h,var(--control-xs,1.5rem));min-height:0;padding:0 var(--chip-pe,.625rem) 0 var(--chip-ps,.5rem);border:1px solid var(--chip-line,var(--line-2));border-radius:var(--radius-chip,999px);background:var(--chip,var(--_chip));color:var(--chip-fg,var(--fg));font-size:var(--text-chip-size,12px);font-weight:var(--text-chip-weight,500);line-height:var(--text-chip-line,1.33);letter-spacing:var(--text-chip-tracking);font-family:var(--text-chip-face);white-space:nowrap;text-decoration:none;transition:background-color .1s,border-color .1s,color .1s;
+    & > [data-tone]{display:inline-flex;align-items:center;flex:none}
+    & [data-slot=filter-chip-count]{color:var(--chip-count,var(--fg-2));font-size:var(--text-chip-count-size,inherit);font-weight:var(--text-chip-count-weight,600);line-height:var(--text-chip-count-line,inherit);letter-spacing:var(--text-chip-count-tracking);font-family:var(--text-chip-count-face);font-variant-numeric:tabular-nums}
+  }
+  & a[data-slot=filter-chip]{cursor:pointer;
+    &:hover{border-color:var(--chip-current-line,var(--line-3));color:var(--chip-fg,var(--fg))}
+    &[aria-current]{border-color:var(--chip-current-line,var(--line-3));background:var(--chip-current,var(--ink-3));color:var(--chip-fg,var(--fg));
+      & [data-slot=filter-chip-count]{color:var(--chip-current-count,var(--_chip-cc))}
+    }
+  }
+}

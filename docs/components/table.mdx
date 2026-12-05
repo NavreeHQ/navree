@@ -37,6 +37,22 @@ Use it for a few rows you already have. For rows from a query, with sorting, fil
 
 `Table::body_id(id)` names the body, so a feed [region](/docs/ui/regions/) can add rows to it.
 
+## Two-line cells
+
+`TableCell::lines(main, sub)` draws a primary line above a quieter caption line (`--fg-2` in the theme's `caption` step), linking the looks stylesheet. For a [DataTable](/docs/ui/data-table/#two-line-cells), use `CellLines` or `CellWriter::lines`.
+
+```rust
+use navree::ui::*;
+
+Table::new()
+    .caption("Contacts")
+    .head((TableHead::new("Contact"), TableHead::new("Location")))
+    .rows(TableRowEl::new((
+        TableCell::lines("Ananya Sharma", "ananya@acme.test"),
+        TableCell::lines("Mumbai", "India Standard Time"),
+    )));
+```
+
 ## Keyboard and accessibility
 
 <UiA11y>

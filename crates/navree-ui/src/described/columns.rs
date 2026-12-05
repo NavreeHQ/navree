@@ -406,6 +406,8 @@ enum Content {
     Plain(String),
     /// A component, and the text it stands for.
     Node(Node, String),
+    /// Two stacked lines: primary text, quieter caption text, and joined plain text.
+    Lines(String, String, String),
 }
 
 impl DescribedCell {
@@ -437,11 +439,29 @@ impl DescribedCell {
         }
     }
 
+    /// Two stacked lines: a primary value above a quieter caption line.
+    pub fn lines(main: impl Into<String>, sub: impl Into<String>) -> Self {
+        let main = main.into();
+        let sub = sub.into();
+        let text = match (main.is_empty(), sub.is_empty()) {
+            (false, false) => format!("{main} · {sub}"),
+            (false, true) => main.clone(),
+            (true, false) => sub.clone(),
+            (true, true) => String::new(),
+        };
+        Self {
+            content: Content::Lines(main, sub, text),
+        }
+    }
+
     /// The cell's plain text.
     pub fn as_text(&self) -> &str {
         match &self.content {
             Content::Empty => "",
-            Content::Text(text) | Content::Plain(text) | Content::Node(_, text) => text,
+            Content::Text(text)
+            | Content::Plain(text)
+            | Content::Node(_, text)
+            | Content::Lines(_, _, text) => text,
         }
     }
 }
@@ -494,6 +514,7 @@ impl TableRow for DescribedRow {
             Some(Content::Text(text)) => out.text(text),
             Some(Content::Plain(text)) => out.plain(text),
             Some(Content::Node(node, _)) => out.node(node),
+            Some(Content::Lines(main, sub, _)) => out.lines(main, sub),
             Some(Content::Empty) | None => {}
         }
     }

@@ -18,6 +18,7 @@ mod context_menu;
 mod display;
 mod dropdown;
 mod fact;
+mod filter_chips;
 mod flag;
 mod input_otp;
 mod inputs;
@@ -41,7 +42,7 @@ mod tone;
 mod trace;
 mod trend;
 
-pub use actions::{Button, ButtonGroup, ButtonKind, ButtonVariant, Toggle};
+pub use actions::{Button, ButtonGroup, ButtonKind, ButtonVariant, Toggle, ToggleButton};
 pub use activity::{ActivityFeed, ActivityItem, ActivityRows, FeedHeight};
 pub use app_blocks::{
     AuthLayout, BreathingGuide, BreathingLabels, ChartSkeleton, CopyField, DayPager, Dock,
@@ -62,6 +63,7 @@ pub use display::{
 pub(crate) use dropdown::menu_element;
 pub use dropdown::{DropdownMenu, MenuCheckbox, MenuGroup, MenuItem, MenuRadios, MenuSub};
 pub use fact::{FactCard, FactGrid};
+pub use filter_chips::{FilterChip, FilterChips};
 pub use flag::{Flag, FlagShape, FlagSize, FlagSprite};
 pub use input_otp::{InputOtp, OtpError, OtpKind, OtpRules};
 pub use inputs::{

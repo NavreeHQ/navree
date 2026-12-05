@@ -26,6 +26,7 @@
 //! | `/themes/scopes` | the app's, a workspace's (locked or not) and a user's choice |
 //! | `/themes/shaped` | a theme with a shape and colour roles, and the inverse surface |
 //! | `/shell/options` | a shell with a bare and dark mark, a badge, a workspace switcher drawn as a card, a slot above the person, the person's initials, top bar actions, badges and a subtitle by the title; `?mono` for a mono title and crumb |
+//! | `/record` | a record header (`AppPage::record`, `leading`, `meta`), `Shell::groups`, `FilterChips`, `KeyValues::stacked`, `ToggleButton::post`, `Grid::align`, two-line table cells and `Button::inline`, in a shaped theme and in the built-in one (`/record/plain`) |
 //! | `/pages` | error pages, sign-in and the states inside a page, in every case |
 //! | `/flow` | the stepper, slider, tree view and toolbar in every state, and a wizard at `/flow/wizard/start` |
 //! | `/markdown` | Markdown and code blocks: a reply, tables, links, pictures, raw HTML, code in every language, and `/markdown/render?text=` for any text |
@@ -88,6 +89,7 @@ mod otp_carousel;
 mod pages;
 mod parts;
 mod phone;
+mod record;
 mod select;
 mod shell_options;
 mod site;
@@ -176,6 +178,7 @@ impl Module for ProofModule {
             .controller::<form_parts::FormPartsPages>()
             .controller::<themes::ThemePages>()
             .controller::<shell_options::ShellPages>()
+            .controller::<record::RecordPages>()
             .controller::<pages::Pages>()
             .controller::<flow::FlowPages>()
             .controller::<otp_carousel::CodePages>()

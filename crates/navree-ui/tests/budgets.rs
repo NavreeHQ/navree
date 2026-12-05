@@ -670,11 +670,18 @@ fn the_modules_styles_are_at_most_3_kb_gzip_each() {
         "dates-styles",
         "time-styles",
         "theme-builder",
-        "parts-styles",
         "sortable-grid-styles",
     ] {
         assert!(size(name) <= 3 * 1024, "{name}: {}", size(name));
     }
+}
+
+/// The shared parts (avatars, badges, kbd, toggles, button groups): every state of each reads
+/// its part's colour role, with the value it drew before as the fallback, so the sheet carries
+/// those fallbacks too.
+#[test]
+fn the_parts_styles_are_at_most_3_25_kb_gzip() {
+    assert!(size("parts-styles") <= 3328, "{}", size("parts-styles"));
 }
 
 /// The data table's own styles: its toolbar, filters, columns, sticky cells and pages.
@@ -1134,10 +1141,13 @@ fn no_two_modules_share_a_bit() {
 }
 
 /// The stylesheet every page loads: the tokens, the base, controls, display, states,
-/// overlays, toasts and the shell. A module's own parts are styled in its own sheet.
+/// overlays, toasts and the shell. A module's own parts are styled in its own sheet. Every
+/// value a part draws is a theme parameter read with its old value as the fallback (1.9 added
+/// the part roles, sizes and looks: about 1.4 KB), so a theme changes any of it without a
+/// stylesheet of its own.
 #[test]
-fn the_stylesheet_is_at_most_16_kb_gzip() {
-    assert!(size("navree-ui") <= 16 * 1024, "{}", size("navree-ui"));
+fn the_stylesheet_is_at_most_18_kb_gzip() {
+    assert!(size("navree-ui") <= 18 * 1024, "{}", size("navree-ui"));
 }
 
 #[test]
@@ -1152,7 +1162,7 @@ fn a_typical_crud_page_loads_at_most_30_kb_gzip_of_script() {
 /// The typical CRUD page above, built: the shell and a table whose rows have menus. It
 /// loads the files the budget counts, and those styles.
 #[test]
-fn a_typical_crud_page_loads_its_scripts_and_at_most_22_kb_gzip_of_styles() {
+fn a_typical_crud_page_loads_its_scripts_and_at_most_24_kb_gzip_of_styles() {
     use navree_ui::{DataTable, RowAction, TableQuery, TableRow};
 
     #[derive(Clone, TableRow)]
@@ -1182,7 +1192,7 @@ fn a_typical_crud_page_loads_its_scripts_and_at_most_22_kb_gzip_of_styles() {
     assert_eq!(scripts, ["core", "sidebar", "overlay", "table", "menus"]);
     assert_eq!(sheets, ["navree-ui", "table-styles", "menus-styles"]);
     let total = weight(&sheets);
-    assert!(total <= 22 * 1024, "{total}");
+    assert!(total <= 24 * 1024, "{total}");
 }
 
 /// The heaviest screen of the example apps, as its parts load: the inbox's conversation.
