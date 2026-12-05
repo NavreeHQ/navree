@@ -139,7 +139,7 @@ fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
 }
 
 /// How many grouped part roles live in the `-p` segment.
-const PART_ROLES: usize = 47;
+const PART_ROLES: usize = 63;
 
 /// Start index and length of each part-role group inside `Roles::parts`.
 const BUTTONS_AT: usize = 0;
@@ -154,6 +154,20 @@ const FEEDBACK_AT: usize = SHELL_AT + SHELL_LEN;
 const FEEDBACK_LEN: usize = 4;
 const CHIPS_AT: usize = FEEDBACK_AT + FEEDBACK_LEN;
 const CHIPS_LEN: usize = 7;
+// A record page's parts and the tabs' (groups `h` and `q` of the short form).
+const RECORD_AT: usize = CHIPS_AT + CHIPS_LEN;
+const RECORD_LEN: usize = 7;
+const TABS_AT: usize = RECORD_AT + RECORD_LEN;
+const TABS_LEN: usize = 9;
+const RECORD_STEPS: usize = RECORD_AT + 2;
+const RECORD_META: usize = RECORD_AT + 3;
+const TAB_FG: usize = TABS_AT;
+const TAB_HOVER_FG: usize = TABS_AT + 1;
+const TAB_CURRENT_FG: usize = TABS_AT + 2;
+const TAB_COUNT: usize = TABS_AT + 5;
+const TAB_COUNT_FG: usize = TABS_AT + 6;
+const TAB_CURRENT_COUNT: usize = TABS_AT + 7;
+const TAB_CURRENT_COUNT_FG: usize = TABS_AT + 8;
 
 /// Indices into [`PART_TABLE`] for declared contrast checks.
 const BTN_FILL: usize = BUTTONS_AT;
@@ -271,16 +285,36 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("chip-current", 'c', 'e', "current_fill"),
     part("chip-current-line", 'c', 'f', "current_line"),
     part("chip-current-count", 'c', 'g', "current_count"),
+    // A record page (group 'h')
+    part("avatar-ring", 'h', 'a', "avatar_ring"),
+    part("success-mark", 'h', 'b', "success_mark"),
+    part("record-steps", 'h', 'c', "steps_fill"),
+    part("record-meta", 'h', 'd', "fact_text"),
+    part("record-meta-icon", 'h', 'e', "fact_icon"),
+    part("pip-lit", 'h', 'f', "pip_lit"),
+    part("pip-empty", 'h', 'g', "pip_empty"),
+    // Tabs (group 'q')
+    part("tab-fg", 'q', 'a', "text"),
+    part("tab-hover-fg", 'q', 'b', "hover_text"),
+    part("tab-current-fg", 'q', 'c', "current_text"),
+    part("tab-line", 'q', 'd', "current_line"),
+    part("tab-hover-line", 'q', 'e', "hover_line"),
+    part("tab-count", 'q', 'f', "count_fill"),
+    part("tab-count-fg", 'q', 'g', "count_text"),
+    part("tab-current-count", 'q', 'h', "current_count_fill"),
+    part("tab-current-count-fg", 'q', 'i', "current_count_text"),
 ];
 
 /// Each part-role group's slice in [`PART_TABLE`], Rust type name and [`Roles`] method.
-const PART_GROUPS: [(usize, usize, &str, &str); 6] = [
+const PART_GROUPS: [(usize, usize, &str, &str); 8] = [
     (BUTTONS_AT, BUTTONS_LEN, "ButtonRoles", "buttons"),
     (FIELDS_AT, FIELDS_LEN, "FieldRoles", "fields"),
     (TABLES_AT, TABLES_LEN, "TableRoles", "tables"),
     (SHELL_AT, SHELL_LEN, "ShellRoles", "shell"),
     (FEEDBACK_AT, FEEDBACK_LEN, "FeedbackRoles", "feedback"),
     (CHIPS_AT, CHIPS_LEN, "ChipRoles", "chips"),
+    (RECORD_AT, RECORD_LEN, "RecordRoles", "record"),
+    (TABS_AT, TABS_LEN, "TabRoles", "tabs"),
 ];
 
 /// The colours of the inverse surface: a part of a page drawn on the theme's other palette,
@@ -782,6 +816,159 @@ impl ChipRoles {
     }
 }
 
+/// A record page's colour roles, given to [`Roles::record`]: the ring of its photo, the mark of
+/// what is done, the strip of its steps, its facts, and its pips. Each colour is given for
+/// light mode, then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{RecordRoles, Rgb};
+///
+/// let record = RecordRoles::new()
+///     .avatar_ring(Rgb::hex(0xf26b1d), Rgb::hex(0xff8a3d))
+///     .success_mark(Rgb::hex(0x18ba92), Rgb::hex(0x2dd4a7));
+/// assert!(!record.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct RecordRoles([Option<Pair>; RECORD_LEN]);
+
+impl RecordRoles {
+    /// Every record page colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; RECORD_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// The ring around a record's photo and its badge (`--avatar-ring`). Without it: `accent`.
+    pub const fn avatar_ring(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// What is done: a done step's mark and the line after it, the ring of the current step, the
+    /// online dot, a fact's copy button once it has copied, and a success radial
+    /// (`--success-mark`). Without it: `success`.
+    pub const fn success_mark(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// The ground of the strip of steps at the foot of a record header (`--record-steps`).
+    /// Without it: `ink-2`.
+    pub const fn steps_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// The text of a record header's facts (`--record-meta`). Without it: `fg-2`.
+    pub const fn fact_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// The icons of a record header's facts, of a copy button and of a hidden value
+    /// (`--record-meta-icon`). Without it: the facts' text colour.
+    pub const fn fact_icon(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// A lit pip (`--pip-lit`). Without it: the orange tone's dot, then a mix of `amber` and
+    /// `danger`.
+    pub const fn pip_lit(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// A pip that is not lit (`--pip-empty`). Without it: `fg-3`.
+    pub const fn pip_empty(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// Whether no record page colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// The colour roles of tabs and their counts, given to [`Roles::tabs`]. Each colour is given for
+/// light mode, then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{Rgb, TabRoles};
+///
+/// let tabs = TabRoles::new()
+///     .current_line(Rgb::hex(0xf26b1d), Rgb::hex(0xff8a3d))
+///     .current_count_fill(Rgb::hex(0x1f1d24), Rgb::hex(0xf4f4f5))
+///     .current_count_text(Rgb::hex(0xffffff), Rgb::hex(0x1f1d24));
+/// assert!(!tabs.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct TabRoles([Option<Pair>; TABS_LEN]);
+
+impl TabRoles {
+    /// Every tab colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; TABS_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// A tab's text at rest (`--tab-fg`). Without it: `fg-2`.
+    pub const fn text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// A hovered tab's text (`--tab-hover-fg`). Without it: `fg`.
+    pub const fn hover_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// The open tab's text (`--tab-current-fg`). Without it: `fg`.
+    pub const fn current_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// The line under the open tab of underlined tabs (`--tab-line`). Without it: `fg`.
+    pub const fn current_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// The line under a hovered tab of underlined tabs (`--tab-hover-line`). Without it:
+    /// `line-3`.
+    pub const fn hover_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// A tab's count (`--tab-count`). Without it: `ink-3`.
+    pub const fn count_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// The text of a tab's count (`--tab-count-fg`). Without it: `fg-2`.
+    pub const fn count_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// The open tab's count (`--tab-current-count`). Without it: the other counts' fill.
+    pub const fn current_count_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
+    /// The text of the open tab's count (`--tab-current-count-fg`). Without it: the other counts'
+    /// text.
+    pub const fn current_count_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
+    }
+
+    /// Whether no tab colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
 /// Colours for things one token paints today, each in both palettes and each falling back
 /// to today's value: white cards beside an off-white sidebar, a ghost button in the text's own
 /// colour, grouped part roles, tones and the inverse surface. A theme takes them with
@@ -824,7 +1011,7 @@ impl Roles {
     /// The longest `-r` short-form segment: `-r` plus 16 roles × 13 bytes.
     pub(crate) const PLAIN_FORM_MOST: usize = 2 + ROLES * 13;
 
-    /// The longest `-p` short-form segment: `-p` plus 47 part roles × 14 bytes.
+    /// The longest `-p` short-form segment: `-p` plus each part role's 14 bytes.
     pub(crate) const PARTS_FORM_MOST: usize = 2 + PART_ROLES * 14;
 
     /// No role or tone set: every thing in its token's colour.
@@ -951,6 +1138,16 @@ impl Roles {
         self.put_parts(CHIPS_AT, chips.0)
     }
 
+    /// A record page's colour roles, in place of any set before.
+    pub const fn record(self, record: RecordRoles) -> Self {
+        self.put_parts(RECORD_AT, record.0)
+    }
+
+    /// Tab colour roles, in place of any set before.
+    pub const fn tabs(self, tabs: TabRoles) -> Self {
+        self.put_parts(TABS_AT, tabs.0)
+    }
+
     /// Status and category tone colours and mappings, in place of any set before.
     pub const fn tones(mut self, tones: Tones) -> Self {
         self.tones = tones;
@@ -1054,7 +1251,7 @@ impl Roles {
         out
     }
 
-    /// Measures every declared-pair role (`nav-fg`, `nav-fg-current`, `link` and all 47 part
+    /// Measures every declared-pair role (`nav-fg`, `nav-fg-current`, `link` and the part
     /// roles) only in the pairs it is drawn in, for one palette.
     fn check_declared(&self, palette: &Palette, side: Side, out: &mut Vec<(String, String)>) {
         let plain = |at: usize| self.plain[at].map(|pair| pick(pair, side));
@@ -1477,6 +1674,61 @@ impl Roles {
                 "chip-current"
             };
             check_declared_pair(owner, count, chip_current_bg, 4.5, side, out);
+        }
+
+        // A record page: its facts' text on its card, and its steps' words on their strip. The
+        // rest of its roles are marks beside words that say the same.
+        if let Some(c) = part(RECORD_META) {
+            check_declared_pair("record-meta", (c, "record-meta"), card, 4.5, side, out);
+        }
+        if let Some(bg) = part(RECORD_STEPS) {
+            check_declared_pair("record-steps", fg2, (bg, "record-steps"), 4.5, side, out);
+        }
+
+        // Tabs: their text on the page and on a card, and each count's figures on its fill. A
+        // count's figures are bold and stand beside the tab's name, so they need 3:1, as a
+        // design's solid count of white on its brand colour draws them.
+        for (at, name) in [
+            (TAB_FG, "tab-fg"),
+            (TAB_HOVER_FG, "tab-hover-fg"),
+            (TAB_CURRENT_FG, "tab-current-fg"),
+        ] {
+            if let Some(c) = part(at) {
+                check_declared_pair(name, (c, name), page, 4.5, side, out);
+                check_declared_pair(name, (c, name), card, 4.5, side, out);
+            }
+        }
+        let count_bg = match part(TAB_COUNT) {
+            Some(c) => (c, "tab-count"),
+            None => ink3,
+        };
+        let count_fg = match part(TAB_COUNT_FG) {
+            Some(c) => (c, "tab-count-fg"),
+            None => fg2,
+        };
+        if part(TAB_COUNT).is_some() || part(TAB_COUNT_FG).is_some() {
+            let owner = if part(TAB_COUNT_FG).is_some() {
+                "tab-count-fg"
+            } else {
+                "tab-count"
+            };
+            check_declared_pair(owner, count_fg, count_bg, 3.0, side, out);
+        }
+        if part(TAB_CURRENT_COUNT).is_some() || part(TAB_CURRENT_COUNT_FG).is_some() {
+            let text = match part(TAB_CURRENT_COUNT_FG) {
+                Some(c) => (c, "tab-current-count-fg"),
+                None => count_fg,
+            };
+            let bg = match part(TAB_CURRENT_COUNT) {
+                Some(c) => (c, "tab-current-count"),
+                None => count_bg,
+            };
+            let owner = if part(TAB_CURRENT_COUNT_FG).is_some() {
+                "tab-current-count-fg"
+            } else {
+                "tab-current-count"
+            };
+            check_declared_pair(owner, text, bg, 3.0, side, out);
         }
     }
 
@@ -2085,6 +2337,28 @@ pub(crate) mod tests {
                     .current_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
                     .current_line(Rgb::hex(0xaeb6b2), Rgb::hex(0x3a4741))
                     .current_count(light_accent, dark_accent),
+            )
+            .record(
+                RecordRoles::new()
+                    .avatar_ring(light_accent, dark_accent)
+                    .success_mark(Rgb::hex(0x15803d), Rgb::hex(0x4ade80))
+                    .steps_fill(light_surface, dark_surface)
+                    .fact_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+                    .fact_icon(Rgb::hex(0x55615b), Rgb::hex(0x8a968f))
+                    .pip_lit(Rgb::hex(0xc2410c), Rgb::hex(0xfb923c))
+                    .pip_empty(Rgb::hex(0x8a968f), Rgb::hex(0x55615b)),
+            )
+            .tabs(
+                TabRoles::new()
+                    .text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+                    .hover_text(light_fg, dark_fg)
+                    .current_text(light_fg, dark_fg)
+                    .current_line(light_accent, dark_accent)
+                    .hover_line(light_line, dark_line)
+                    .count_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
+                    .count_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+                    .current_count_fill(light_fg, dark_fg)
+                    .current_count_text(Rgb::hex(0xffffff), Rgb::hex(0x0a0e0c)),
             )
             .tones(tones)
     }
