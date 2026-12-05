@@ -151,6 +151,12 @@ criteria = "safe-to-deploy"
 delta = "0.2.17 -> 0.2.18"
 notes = "Diff read. The blanket impl that turns a hand-written Drop on a projected type into a compile error now covers unsized types (T: ?Sized + Drop), so a type that is always unsized can no longer implement Drop and move a pinned field; __private re-exports Sized for it. Compile errors only: no runtime code, no dependencies, no build script. Published from github:taiki-e/pin-project-lite."
 
+[[audits.pin-project-lite]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.2.18 -> 0.2.19"
+notes = "Diff read. __pin_project_make_drop_impl requires an empty project_replace slot on the PinnedDrop arm so project_replace and PinnedDrop cannot be combined, checks that $self_ty is the projected struct through an invariant &mut *mut $ident<..> parameter, and emits GeneratedDrop, DetectDrop and verify_drop when the PinnedDrop impl carries attributes so a hand-written Drop is still rejected when cfg disables PinnedDrop; __pin_project_make_unpin_impl matches literal Unpin in #[project(!Unpin)]. Compile-time checks only: no runtime dependencies, no build script, no I/O. Published from github:taiki-e/pin-project-lite."
+
 [[audits.prost]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"

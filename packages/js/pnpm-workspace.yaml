@@ -17,20 +17,23 @@ allowBuilds:
 
 overrides:
   # listhen (nuxt dev's HTTPS certificates) asks for node-forge ^1.4.0. Releases
-  # before 1.4.3 accept forged RSA PKCS#1 v1.5 signatures (GHSA-86w9-cpqp-85rv)
-  # and have the flaws 1.4.3 fixes (GHSA-6889-vf6x-f3g5, GHSA-6cv4-p8m7-4r25,
-  # GHSA-j8rw-jp99-435v, GHSA-w4xr-hqv8-ch44).
-  node-forge: 1.4.3
-  # Nitro's bundler tooling (archiver-utils, @vercel/nft, js-beautify) asks for
-  # glob 10 to 13, and glob before 14.0.6 and minimatch before 11 have known
-  # advisories (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-qxr8-q827-836c).
-  # Their newest releases still ask for those lines. glob 14 and minimatch 11
-  # keep the named exports they call (glob, globSync, sync, hasMagic, Minimatch,
-  # escape).
+  # before 1.4.4 accept forged RSA PKCS#1 v1.5 signatures or carry ASN.1 / TLS
+  # advisories fixed through 1.4.4 (GHSA-86w9-cpqp-85rv, GHSA-6889-vf6x-f3g5,
+  # GHSA-6cv4-p8m7-4r25, GHSA-j8rw-jp99-435v, GHSA-w4xr-hqv8-ch44,
+  # GHSA-w73w-hhm4-q25p).
+  node-forge: ^1.4.4
+  # Nitro's bundler and test tooling (archiver-utils, @vercel/nft,
+  # @mapbox/node-pre-gyp, js-beautify, editorconfig, @rollup/plugin-terser,
+  # vite, happy-dom) ask for older lines or lock older patch releases with
+  # published advisories. glob 14, minimatch 11 and tar 8 keep the exports
+  # those tools load.
   glob@<14.0.6: ^14.0.6
   cross-spawn@<7.1.0: ^7.1.0
-  minimatch@>=9 <11: ^11.0.1
-  readdir-glob>minimatch: ^11.0.1
+  minimatch@>=9 <11.0.8: ^11.0.8
+  readdir-glob>minimatch: ^11.0.8
+  tar@<8.0.2: ^8.0.2
+  terser@<5.51.3: ^5.51.3
+  ws@<8.23.0: ^8.23.0
   # Nitro's bundler (@rollup/plugin-node-resolve, under nuxt) asks for deepmerge ^4.2.2.
   # Navree's own copy (deepmerge/) keeps its API and never copies a key that
   # reaches a prototype.
