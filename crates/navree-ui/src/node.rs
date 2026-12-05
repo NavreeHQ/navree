@@ -372,6 +372,9 @@ impl Uses {
     /// [`ToggleGroup`](crate::ToggleGroup) drawn as segments on a track or as chips,
     /// linked on a page that draws one.
     pub const SEGMENTS: Self = Self(1 << 52);
+    /// The filter chips' stylesheet: no script, only the styles of
+    /// [`FilterChips`](crate::FilterChips), linked on a page that draws one.
+    pub const FILTER_CHIPS: Self = Self(1 << 53);
 
     /// Both sets together.
     #[must_use]

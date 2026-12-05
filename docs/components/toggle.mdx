@@ -31,6 +31,21 @@ Use a toggle for one on and off choice that sits with other buttons, such as sta
 
 <UiPreview example="toggle/sizes" />
 
+## Posting a toggle immediately
+
+`Toggle` is a checkbox meant to submit as part of a larger form. When pressing a toggle should post on its own — such as starring, pinning or following a record from a page header — use `ToggleButton::post(action, pressed)`.
+
+It renders a ghost `<button data-slot="button" data-toggle aria-pressed="...">` that posts to `action` through the page's one post form (`form="ui-post"` with `formaction`), the way a menu's post items do. So it works with JavaScript off, never nests a form inside another (a toggle may sit inside an edit form), and carries the CSRF token the page's post form holds from `View::csrf` or the app shell's request. Its pressed state (`[aria-pressed="true"]`) is styled and readable by themes. Use `.label(...)`, `.icon(...)`, `.size(Size)` and `.disabled(bool)` to configure it; a disabled toggle posts nothing. Icon-only toggles take `.aria_label(...)` so they remain named for assistive technology.
+
+```rust
+use navree::ui::*;
+
+ToggleButton::post("/contacts/42/star", true)
+    .icon(icons::STAR)
+    .label("Starred")
+    .size(Size::Sm);
+```
+
 ## Keyboard and accessibility
 
 <UiA11y>

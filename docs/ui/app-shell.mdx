@@ -89,6 +89,7 @@ The same page after the button is pressed: the sidebar sits over the page and th
 - **Width:** 16 rem open, 3 rem collapsed to its icons. Give every top-level item an icon: the collapsed sidebar shows only that. A theme of your own sets the open width, the sidebar's insets and the gap between its blocks, its links' height, and the top bar's height and padding with the [sizes](/docs/ui/themes/#sizes) of its shape.
 - **Collapsing:** the top bar's button and `Ctrl+B` (`Cmd+B` on a Mac) toggle it. The choice is kept in a cookie, so the next page renders the same way with no flash.
 - **Phones:** below 768 px it becomes a sheet that slides over the page.
+- **Groups:** `.group(group)` adds one navigation group, and `.groups(iter)` adds several `NavGroup`s from any iterator.
 - **Items:** `.count(text)` puts a count at the end, `.sub(item)` nests an item under another, and `.current(true)` marks a link as the current page when several differ only in their query.
 - **The user menu:** `.link` adds a page to read; `.action` adds a button that posts, for signing out or switching workspace. It works with JavaScript off and carries the session's CSRF token when there is one.
 - **For one request:** `AppShell::user_menu(menu)` puts the person signed in at the foot, `AppShell::context(text)` sets the line below the app's name, `AppShell::header_slot(node)` puts something under the app's name, one gap between the sidebar's blocks below it (a workspace switcher, which `SwitcherVariant::Card` draws as a card lined up with the links' rows; `Shell::header_slot` for every page), and `AppShell::csrf(token)` gives the shell's own forms the session's token. The app's one `Shell` stays as it is.
@@ -262,6 +263,41 @@ async fn invoice(shell: AppShell, invoice: Invoice) -> AppPage {
 ```
 
 What these draw is in the shell parts stylesheet, and the mono crumb in the parts stylesheet; a page links them only when it draws one.
+
+### Record headers
+
+Detail pages for a contact, company or deal can frame the header as a record card with `AppPage::record()`, place an avatar or mark before the title with `AppPage::leading(node)`, and list metadata items under the title with `AppPage::meta(items)`:
+
+- **`AppPage::record()`** marks the page header (`data-variant="record"`) on `--card` (`--ink-1` behind), bordered with `--record-line` (`--line` behind), using the card corner and `--record-py` / `--record-px` padding. Its title reads `--text-record-title-*` with the page title step behind. At 768 px and up, the header does not wrap, aligns to the top, lets the heading shrink (`flex: 1 1 0; min-width: 0`) and keeps the actions on one row. A page without `.record()` draws as before.
+- **`AppPage::leading(node)`** places a node before the title inside the heading (`data-slot="page-leading"`), vertically centred on the title's first line.
+- **`AppPage::meta(items)`** renders a `<ul data-slot="meta">` from public `Meta` items under the title, after `subtitle` when both are present, as a sibling element rather than inside the subtitle's `<p>`.
+
+```rust
+use navree::ui::*;
+
+async fn contact(shell: AppShell) -> AppPage {
+    shell
+        .page("Ananya Sharma")
+        .crumb("Contacts", "/contacts")
+        .record()
+        .leading(Avatar::initials("Ananya Sharma").solid_in(Tone::Info))
+        .title_aside(Badge::new("Active").variant(BadgeVariant::Success))
+        .subtitle("Acme Logistics · Enterprise account")
+        .meta([
+            Meta::icon(icons::MAIL, "ananya@acme.test"),
+            Meta::icon(icons::PHONE, "+91 98200 12345"),
+            Meta::new("Mumbai"),
+        ])
+        .actions((
+            ToggleButton::post("/contacts/42/star", false)
+                .icon(icons::STAR)
+                .label("Star"),
+            Button::outline("Edit").href("/contacts/42/edit"),
+            Button::primary("New note"),
+        ))
+        .body(Card::titled("Notes").body(Text::new("Quarterly review scheduled.")))
+}
+```
 
 ## The title in the tab
 
