@@ -3,9 +3,9 @@
  * sheet of its own that a page links only when it draws one (`Uses::RECORD_PARTS`): an avatar's
  * ring, badge, link and online dot; a fact that copies, is hidden, adds what is missing or names
  * a person; pips; the journey's steps, drawn as a strip at the foot of a record header; a select
- * menu; who else is viewing; the record pager and the thin lines between them in the top bar.
- * Every colour is a role or token and every size and type a value of the theme, each read with
- * the toolkit's own as its fallback.
+ * menu; who else is viewing; the record pager and the thin lines between them in the top bar;
+ * and a money field's currency, picked inside its box. Every colour is a role or token and every
+ * size and type a value of the theme, each read with the toolkit's own as its fallback.
  */
 
 /* Avatar: a ring of the brand's colour with the face inside it, a badge and the online dot at
@@ -29,7 +29,7 @@ a[data-slot=avatar]{text-decoration:none;cursor:pointer;transition:border-color 
   &:hover{text-decoration:underline}
   & [data-slot=icon]{flex:none;width:12px;height:12px}
 }
-[data-slot=meta-copy]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;margin:0 -.25rem;padding:0;border:0;border-radius:var(--radius-tag,var(--radius));background:none;color:var(--record-meta-icon,currentColor);cursor:pointer;
+[data-slot=meta-copy]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;margin:0 -.25rem;padding:0;border:0;border-radius:var(--radius);background:none;color:var(--record-meta-icon,currentColor);cursor:pointer;
   &:hover{background:var(--ink-2);color:var(--fg)}
   &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:0}
   &[data-copied]{color:var(--success-mark,var(--success))}
@@ -97,3 +97,14 @@ a[data-slot=pips-meter]{&:hover{background:var(--ink-2)}&:focus-visible{outline:
 [data-slot=record-pager-keys]{display:inline-flex;gap:.25rem}
 [data-slot=topbar-vsep]{flex:none;align-self:stretch;width:1px;margin:.25rem 0;background:var(--line)}
 @media (max-width:767.98px){[data-slot=presence],[data-slot=presence] + [data-slot=topbar-vsep],[data-slot=record-pager-position]{display:none}}
+
+/* A money field's currency: the browser's select inside the field's box before the amount, a
+ * segment split from it by a hairline, as a phone field's country is; figures one width. */
+[data-slot=input-group][data-prefix-select]{
+  & > [data-slot=input-group-addon]:first-child{align-self:stretch;padding:0;border-inline-end:1px solid var(--line-2)}
+  & > :first-child > [data-slot=native-select]{height:100%;padding-inline:.5rem 1.625rem;--_r:calc(var(--radius-field,var(--radius)) - 1px);border-radius:0;border-start-start-radius:var(--_r);border-end-start-radius:var(--_r);color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;
+    &:hover{background-color:var(--ink-2)}
+    &:focus-visible{outline:var(--field-focus-outline,2px solid var(--ring));outline-offset:-2px}
+  }
+  & > [data-slot=input]{font-variant-numeric:tabular-nums}
+}

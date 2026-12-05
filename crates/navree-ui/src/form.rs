@@ -1373,6 +1373,12 @@ pub struct FormView<T> {
     cards: BTreeMap<&'static str, Vec<crate::OptionCard>>,
     searches: BTreeMap<&'static str, Href>,
     uploads: BTreeMap<&'static str, crate::Upload>,
+    /// The select drawn inside a field's box before what is typed, by the field's name, from
+    /// [`prefix_select`](Self::prefix_select).
+    prefixes: BTreeMap<&'static str, &'static str>,
+    /// What draws the flag before each choice of a field, by the field's name, from
+    /// [`option_flags`](Self::option_flags).
+    flags: BTreeMap<&'static str, fn(&str) -> Option<Node>>,
     /// What ends the form: its submit button in a look, a button of the app's own, or none.
     actions: Actions,
     columns: bool,
@@ -1412,6 +1418,8 @@ impl<T: Form> FormView<T> {
             cards: BTreeMap::new(),
             searches: BTreeMap::new(),
             uploads: BTreeMap::new(),
+            prefixes: BTreeMap::new(),
+            flags: BTreeMap::new(),
             actions: Actions::Drawn(ButtonVariant::Primary),
             columns: true,
             inline: false,
@@ -1607,6 +1615,100 @@ impl<T: Form> FormView<T> {
     /// show their labels.
     pub fn search(mut self, field: &'static str, url: impl Into<Href>) -> Self {
         self.searches.insert(field, url.into());
+        self
+    }
+
+    /// Draws the select field `select_field` inside the box of the field `field`, before what is
+    /// typed, as its picker: the currency of an amount, split from the amount by a hairline as a
+    /// phone field's country is. The select has no box of its own and posts under its own name
+    /// as any field does; its label names it for assistive technology. Draw it as the browser's
+    /// select (`#[form(widget = select)]`), which needs no script. It links the record parts
+    /// stylesheet.
+    ///
+    /// ```
+    /// # // In navree-ui's own examples the derive names the crate `crate`: these are its paths.
+    /// # use navree_ui::{InputKind, form};
+    /// use navree_ui::form::FormView;
+    /// use navree_ui::{Form, Money, Options, Validate, render};
+    /// use serde::Deserialize;
+    ///
+    /// #[derive(Clone, Copy, Deserialize, Options)]
+    /// enum Currency {
+    ///     /// INR
+    ///     Inr,
+    ///     /// CAD
+    ///     Cad,
+    /// }
+    ///
+    /// #[derive(Deserialize, Validate, Form)]
+    /// struct Preferences {
+    ///     /// Estimated budget
+    ///     #[validate(skip)]
+    ///     budget: Money,
+    ///     /// Currency
+    ///     #[validate(skip)]
+    ///     #[form(widget = select)]
+    ///     currency: Currency,
+    /// }
+    ///
+    /// # fn main() {
+    /// let form = FormView::<Preferences>::new().post("/leads/241").prefix_select("budget", "currency");
+    /// let html = render(&form.into());
+    /// assert!(html.contains(r#"<div data-slot="input-group" data-prefix-select><div data-slot="input-group-addon"><select"#));
+    /// assert!(html.contains(r#"aria-label="Currency""#));
+    /// // The currency has no field of its own.
+    /// assert_eq!(html.matches(r#"data-slot="field""#).count(), 1);
+    /// # }
+    /// ```
+    pub fn prefix_select(mut self, field: &'static str, select_field: &'static str) -> Self {
+        self.prefixes.insert(field, select_field);
+        self
+    }
+
+    /// Draws a flag before each choice of the field `field` that `flag` gives one for: in its
+    /// list, and in its control once chosen, as [`Choice::lead`](crate::Choice::lead) does. A
+    /// country's flag before its name, say. `flag` is asked with each choice's value, and a
+    /// choice it answers `None` for, or that has a node of its own before it, is drawn as it was.
+    /// The flag is hidden from assistive technology, so the choice's label should say what it
+    /// shows.
+    ///
+    /// ```
+    /// # // In navree-ui's own examples the derive names the crate `crate`: these are its paths.
+    /// # use navree_ui::{InputKind, form};
+    /// use navree_ui::form::FormView;
+    /// use navree_ui::{Flag, Form, Node, Validate, flags, render};
+    /// use serde::Deserialize;
+    ///
+    /// #[derive(Deserialize, Validate, Form)]
+    /// struct Preferences {
+    ///     /// Preferred country
+    ///     #[validate(skip)]
+    ///     #[form(widget = listbox)]
+    ///     country: String,
+    /// }
+    ///
+    /// fn flag(code: &str) -> Option<Node> {
+    ///     let code = match code {
+    ///         "CA" => flags::CA,
+    ///         "AU" => flags::AU,
+    ///         _ => return None,
+    ///     };
+    ///     Some(Flag::new(code).decorative().into())
+    /// }
+    ///
+    /// # fn main() {
+    /// let form = FormView::<Preferences>::new()
+    ///     .options("country", [("CA".to_owned(), "Canada".to_owned()), ("AU".to_owned(), "Australia".to_owned())])
+    ///     .option_flags("country", flag)
+    ///     .with_values(vec![("country".to_owned(), "CA".to_owned())]);
+    /// let html = render(&form.into());
+    /// // The chosen country's flag is drawn in the control, before its name.
+    /// let trigger = html.split(r#"data-slot="select-trigger""#).nth(1).unwrap();
+    /// assert!(trigger.find(r#"data-lead"#).unwrap() < trigger.find("Canada").unwrap());
+    /// # }
+    /// ```
+    pub fn option_flags(mut self, field: &'static str, flag: fn(&str) -> Option<Node>) -> Self {
+        self.flags.insert(field, flag);
         self
     }
 
@@ -1809,8 +1911,24 @@ impl<T: Form> FormView<T> {
             .collect()
     }
 
-    /// The choices of a field: the form's own, or the ones the field's type lists.
+    /// The choices of a field: the form's own, or the ones the field's type lists, each with the
+    /// flag [`option_flags`](Self::option_flags) gives it.
     fn choices_of(&self, field: &FormField) -> Vec<crate::select::Choice> {
+        let choices = self.plain_choices_of(field);
+        match self.flags.get(field.name) {
+            Some(flag) => choices
+                .into_iter()
+                .map(|choice| match flag(choice.value()) {
+                    Some(node) if choice.lead.is_none() => choice.lead(node),
+                    _ => choice,
+                })
+                .collect(),
+            None => choices,
+        }
+    }
+
+    /// The choices of a field as they were given.
+    fn plain_choices_of(&self, field: &FormField) -> Vec<crate::select::Choice> {
         if let Some(choices) = self.rich.get(field.name) {
             return choices.clone();
         }
@@ -2299,12 +2417,9 @@ impl<T: Form> FormView<T> {
 
     fn field(&self, field: &FormField) -> Option<Element> {
         // A field drawn inside another's input group has no box of its own.
-        if self
-            .shape
-            .fields
-            .iter()
-            .any(|other| other.addon == Some(field.name))
-        {
+        if self.shape.fields.iter().any(|other| {
+            other.addon == Some(field.name) || self.prefixes.get(other.name) == Some(&field.name)
+        }) {
             return None;
         }
         let error = self
@@ -2372,23 +2487,46 @@ impl<T: Form> FormView<T> {
                 .child(self.control(field)),
             _ => {
                 let mut control = self.control(field);
-                if let Some(addon) = field
-                    .addon
-                    .and_then(|name| self.shape.fields.iter().find(|other| other.name == name))
-                {
-                    let mut select = self.control(addon);
-                    if let Node::Element(element) = &mut select {
-                        *element =
-                            std::mem::replace(element, el("x")).attr("aria-label", addon.label);
-                    }
+                let other = |name: &str| self.shape.fields.iter().find(|other| other.name == name);
+                // A field drawn after what is typed (`addon`), and a select drawn before it
+                // (`prefix_select`), each named by its own label.
+                let end = field.addon.and_then(other);
+                let start = self.prefixes.get(field.name).and_then(|name| other(name));
+                if end.is_some() || start.is_some() {
+                    let labelled = |addon: &FormField| {
+                        let mut select = self.control(addon);
+                        if let Node::Element(element) = &mut select {
+                            *element =
+                                std::mem::replace(element, el("x")).attr("aria-label", addon.label);
+                        }
+                        select
+                    };
+                    let mut start = start.map(labelled);
+                    let mut end = end.map(labelled);
                     if field.size != Size::Md {
-                        for part in [&mut control, &mut select] {
+                        for part in [Some(&mut control), start.as_mut(), end.as_mut()]
+                            .into_iter()
+                            .flatten()
+                        {
                             if let Node::Element(element) = part {
                                 element.attrs.retain(|attr| attr.name != "data-size");
                             }
                         }
                     }
-                    control = InputGroup::new(control).end(select).size(field.size).into();
+                    let prefixed = start.is_some();
+                    let mut group = InputGroup::new(control).size(field.size);
+                    if let Some(start) = start {
+                        group = group.start(start);
+                    }
+                    if let Some(end) = end {
+                        group = group.end(end);
+                    }
+                    control = group.into();
+                    if prefixed && let Node::Element(element) = &mut control {
+                        *element = std::mem::replace(element, el("x"))
+                            .flag("data-prefix-select", true)
+                            .uses(Uses::RECORD_PARTS);
+                    }
                 }
                 let mut box_field = Field::new(id, field.label)
                     .error_opt(error)
