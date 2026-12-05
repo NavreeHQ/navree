@@ -280,6 +280,15 @@ fn build_page(headers: &HeaderMap, query: Option<&str>, shaped: bool) -> AppPage
                 "Posting toggle buttons",
                 toggle_post_sample(star_path, starred),
             ),
+            section(
+                "activity",
+                "Activity",
+                crate::record_activity::activity_sample(
+                    base,
+                    query_value(query, "add").unwrap_or("note"),
+                    query_value(query, "added") == Some("1"),
+                ),
+            ),
         )))
 }
 

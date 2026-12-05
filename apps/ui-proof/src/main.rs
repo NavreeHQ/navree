@@ -28,6 +28,7 @@
 //! | `/shell/options` | a shell with a bare and dark mark, a badge, a workspace switcher drawn as a card, a slot above the person, the person's initials, top bar actions, badges and a subtitle by the title; `?mono` for a mono title and crumb |
 //! | `/record` | a record header (`AppPage::record`, `leading`, `meta`), `Shell::groups`, `FilterChips`, `KeyValues::stacked`, `ToggleButton::post`, `Grid::align`, two-line table cells and `Button::inline`, in a shaped theme and in the built-in one (`/record/plain`) |
 //! | `/record/lead` | a lead's record page from the record page's parts alone: the header's ringed photo and facts, `Steps` and a `SelectMenu`, `Presence` and a `RecordPager`, a `Callout`, tabs with counts, a currency inside a money field, `Radial`, `Checks`, `ItemList`, `TagChips` and `Pips`, in a theme that sets their colours and sizes and in the built-in one (`/record/lead/plain`) |
+//! | `/record#activity` | an activity stream (`ActivityStream`, `ActivityCard` with every part, `Separator::labelled`, `Recording`, `FileRows`, `SystemRow`), a composer (`Composer`, `FormView::composer`) and `FilterChip::check`; `?add=call` opens the call form |
 //! | `/pages` | error pages, sign-in and the states inside a page, in every case |
 //! | `/flow` | the stepper, slider, tree view and toolbar in every state, and a wizard at `/flow/wizard/start` |
 //! | `/markdown` | Markdown and code blocks: a reply, tables, links, pictures, raw HTML, code in every language, and `/markdown/render?text=` for any text |
@@ -91,6 +92,7 @@ mod pages;
 mod parts;
 mod phone;
 mod record;
+mod record_activity;
 mod record_parts;
 mod select;
 mod shell_options;
@@ -182,6 +184,7 @@ impl Module for ProofModule {
             .controller::<shell_options::ShellPages>()
             .controller::<record::RecordPages>()
             .controller::<record_parts::RecordPartsPages>()
+            .controller::<record_activity::ActivityPages>()
             .controller::<pages::Pages>()
             .controller::<flow::FlowPages>()
             .controller::<otp_carousel::CodePages>()
