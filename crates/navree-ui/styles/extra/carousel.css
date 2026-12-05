@@ -9,7 +9,7 @@
    a button is beside the slides, never over one. */
 [data-slot=carousel-viewport]{position:relative;min-width:0;padding-inline:var(--carousel-room)}
 [data-slot=carousel-track]{display:flex;gap:var(--carousel-gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line-3) transparent;border-radius:var(--radius-lg);
-  &:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px);box-shadow:var(--btn-focus-shadow)}
 }
 [data-slot=carousel-slide]{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start}
 
@@ -64,5 +64,5 @@
   &::after{content:"";position:absolute;inset:auto .25rem calc(50% - 2px);height:4px;border-radius:2px;background:var(--line-3);transition:background-color .1s}
   &:hover::after{background:var(--fg-3)}
   &[aria-selected=true]::after{background:var(--fg)}
-  &:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+  &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:1px;box-shadow:var(--btn-focus-shadow)}
 }

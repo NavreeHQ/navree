@@ -31,8 +31,8 @@ span[data-slot=tree-label]{cursor:default}
 [data-slot=tree-row][aria-selected=true] > [data-slot=tree-label]{background:var(--ink-3);color:var(--fg)}
 [data-slot=tree-item][data-checked=mixed] > [data-slot=tree-row] input[data-slot=checkbox]{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2303130a' stroke-width='3' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E")}
 /* The keyboard's place: a ring on the row. */
-[data-slot=tree-row]:focus{outline:0}
-[data-slot=tree-row]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--radius)}
+[data-slot=tree-row]:focus{outline:0;box-shadow:none}
+[data-slot=tree-row]:focus-visible{outline:var(--btn-focus-outline,2px solid var(--accent));outline-offset:-2px;box-shadow:var(--btn-focus-shadow);border-radius:var(--radius)}
 /* Branches fold once the module runs; with no script every level shows. */
 [data-slot=tree][data-enhanced] [data-slot=tree-item]:not([data-open]) > [data-slot=tree-group]{display:none}
 [data-slot=tree-row][aria-busy=true] > [data-slot=tree-toggle]{animation:ui-pulse 1s ease-in-out infinite}

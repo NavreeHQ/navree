@@ -73,7 +73,7 @@
 [data-slot=fact-grid][data-tile="96"]{--tile:96px}[data-slot=fact-grid][data-tile="112"]{--tile:112px}[data-slot=fact-grid][data-tile="128"]{--tile:128px}[data-slot=fact-grid][data-tile="144"]{--tile:144px}[data-slot=fact-grid][data-tile="160"]{--tile:160px}[data-slot=fact-grid][data-tile="176"]{--tile:176px}[data-slot=fact-grid][data-tile="192"]{--tile:192px}[data-slot=fact-grid][data-tile="208"]{--tile:208px}[data-slot=fact-grid][data-tile="256"]{--tile:256px}[data-slot=fact-grid][data-tile="320"]{--tile:320px}
 
 /* A raised card: the theme's soft shadow under it, none in a flat theme. */
-[data-slot=card][data-raised]{box-shadow:var(--shadow-raised)}
+[data-slot=card][data-raised]{box-shadow:var(--shadow-card,var(--shadow-raised))}
 
 /* Text in the mono face with nothing behind it, at the size and colour of the text around it, and in the medium weight. */
 [data-slot=text][data-mono]{font-family:var(--font-mono)}[data-slot=text][data-strong]{font-weight:500}

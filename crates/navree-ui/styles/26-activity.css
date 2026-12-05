@@ -44,7 +44,7 @@
 [data-slot=hidden-notice-text]{flex:1 1 12rem;min-width:0}
 [data-slot=hidden-notice-toggle]{position:relative;display:inline-flex;align-items:center;min-height:1.75rem;color:var(--accent-text);font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
   & input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-  &:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius)}
+  &:has(input:focus-visible){outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px);box-shadow:var(--btn-focus-shadow);border-radius:var(--radius)}
   & [data-state=on],&:has(input:checked) [data-state=off]{display:none}
   &:has(input:checked) [data-state=on]{display:inline}
 }
@@ -110,13 +110,13 @@ html[data-ui-js] [data-slot=hidden-notice-dismiss]{display:inline-flex}
 }
 [data-slot=activity-item]{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:.75rem;padding:.625rem 1rem;border-top:1px solid var(--line);
   &[data-link]:hover{background:var(--ink-2)}
-  &:has([data-slot=activity-actor]:focus-visible){outline:2px solid var(--ring);outline-offset:-2px}
+  &:has([data-slot=activity-actor]:focus-visible){outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:-2px;box-shadow:var(--btn-focus-shadow)}
 }
 [data-slot=activity-icon]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border-radius:50%;background:color-mix(in oklab,var(--tone) 16%,var(--ink-2));color:var(--tone-text);& [data-slot=icon]{width:14px;height:14px}}
 [data-slot=activity-body]{min-width:0}
 [data-slot=activity-line]{color:var(--fg-1);overflow-wrap:anywhere}
 [data-slot=activity-actor]{color:var(--fg);font-weight:500;text-decoration:none;
-  &:focus-visible{outline:0}
+  &:focus-visible{outline:0;box-shadow:none}
   &[href]::after{content:"";position:absolute;inset:0}
 }
 [data-slot=activity-verb]{color:var(--tone-text)}
@@ -136,10 +136,10 @@ dd,dl{margin:0}
 /* A row, not a grid: a flex container's narrowest width keeps its longest word, so a
    card in a table cell, an auto column or a row beside other content never squeezes a
    word apart; the body may still shrink, so a word too long for the card breaks inside it. */
-[data-slot=fact-card]{display:flex;align-items:flex-start;gap:.75rem;padding:.875rem 1rem;border:1px solid var(--line);border-radius:var(--radius-card,var(--radius-lg));background:var(--card,var(--ink-1))}
+[data-slot=fact-card]{display:flex;align-items:flex-start;gap:.75rem;padding:.875rem 1rem;border:1px solid var(--line);border-radius:var(--radius-card,var(--radius-lg));background:var(--card,var(--ink-1));box-shadow:var(--card-shadow)}
 [data-slot=fact-body]{flex:1 1 auto;min-width:0}
 [data-slot=fact-icon]{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:var(--radius);background:color-mix(in oklab,var(--tone) 14%,var(--ink-2));color:var(--tone-text)}
 [data-slot=fact-body] > div{display:flex;flex-direction:column;gap:.125rem;min-width:0}
-[data-slot=fact-label]{color:var(--fg-3);font-size:var(--text-fact-label-size,11px);font-weight:var(--text-fact-label-weight,600);line-height:var(--text-fact-label-line);letter-spacing:var(--text-fact-label-tracking,.06em);font-family:var(--text-fact-label-face);text-transform:uppercase;overflow-wrap:break-word}
+[data-slot=fact-label]{color:var(--fg-3);font-size:var(--text-fact-label-size,11px);font-weight:var(--text-fact-label-weight,600);line-height:var(--text-fact-label-line);letter-spacing:var(--text-fact-label-tracking,.06em);font-family:var(--text-fact-label-face);text-transform:var(--fact-label-case,uppercase);overflow-wrap:break-word}
 [data-slot=fact-value]{color:var(--fg);font-size:var(--text-fact-value-size,1.125rem);font-weight:var(--text-fact-value-weight,600);line-height:var(--text-fact-value-line,1.35);letter-spacing:var(--text-fact-value-tracking);font-family:var(--text-fact-value-face);overflow-wrap:break-word}
 [data-slot=fact-detail]{color:var(--fg-2);font-size:var(--text-fact-detail-size,13px);font-weight:var(--text-fact-detail-weight);line-height:var(--text-fact-detail-line);letter-spacing:var(--text-fact-detail-tracking);font-family:var(--text-fact-detail-face);overflow-wrap:break-word}
