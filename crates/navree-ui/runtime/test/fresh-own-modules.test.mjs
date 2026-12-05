@@ -60,6 +60,7 @@ const OWN = [
   "parts",
   "genui",
   "extensions",
+  "activity",
   "phone",
 ];
 

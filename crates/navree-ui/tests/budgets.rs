@@ -1053,6 +1053,64 @@ fn the_record_and_side_parts_sheets_come_only_with_their_parts() {
     }
 }
 
+/// The activity stream's parts are styled in sheets of their own: the cards, system rows,
+/// labelled lines and file rows in one, linked with no script, and the recording and the
+/// composer in another that comes with the small module that plays a recording and sends a
+/// composer's form with Ctrl+Enter. A page links each only where it draws the part.
+#[test]
+fn the_activity_sheets_and_module_are_small_and_come_only_with_their_parts() {
+    use navree_ui::{
+        ActivityCard, ActivityStream, Composer, ComposerKind, FileRows, Recording, Separator,
+    };
+
+    assert!(size("activity-cards") <= 1536, "{}", size("activity-cards"));
+    assert!(
+        size("activity-styles") <= 1536,
+        "{}",
+        size("activity-styles")
+    );
+    assert!(size("activity") <= 1280, "{}", size("activity"));
+    let page = |body: Node| linked(&View::new("x").body(body).to_html());
+    let stream = ActivityStream::new("Activity")
+        .divider(Separator::labelled("Today"))
+        .card(ActivityCard::new("Asha", "added a note").body("Called back."));
+    assert_eq!(
+        page(stream.into()),
+        (vec![], vec!["navree-ui", "activity-cards"])
+    );
+    let files = FileRows::new("Files").file("a.pdf", "1 KB", "/a", "Download a.pdf");
+    assert_eq!(
+        page(files.into()),
+        (vec![], vec!["navree-ui", "activity-cards"])
+    );
+    let call = ActivityCard::new("Asha", "logged a call").recording(Recording::new(
+        "/calls/1.mp3",
+        "1:05",
+        "Play recording",
+    ));
+    assert_eq!(
+        page(call.into()),
+        (
+            vec!["activity"],
+            vec!["navree-ui", "activity-cards", "activity-styles"]
+        )
+    );
+    let composer = Composer::new("Add")
+        .kind(ComposerKind::new("Note", icons::NOTEBOOK_PEN, "?add=note").current(true));
+    assert_eq!(
+        page(composer.into()),
+        (vec!["activity"], vec!["navree-ui", "activity-styles"])
+    );
+    assert_eq!(
+        page(Separator::horizontal().into()),
+        (vec![], vec!["navree-ui"])
+    );
+    assert_eq!(assets::scripts(Uses::ACTIVITY_CARDS).count(), 0);
+    assert_eq!(assets::stylesheets(Uses::ACTIVITY_CARDS).count(), 1);
+    assert_eq!(assets::scripts(Uses::ACTIVITY).count(), 1);
+    assert_eq!(assets::stylesheets(Uses::ACTIVITY).count(), 1);
+}
+
 /// The looks sheet's bit is its own.
 #[test]
 fn the_looks_sheet_has_a_bit_of_its_own() {
@@ -1161,6 +1219,8 @@ fn no_two_modules_share_a_bit() {
         Uses::SEGMENTS,
         Uses::RECORD_PARTS,
         Uses::SIDE_PARTS,
+        Uses::ACTIVITY_CARDS,
+        Uses::ACTIVITY,
     ];
     for (at, one) in all.iter().enumerate() {
         for other in &all[at + 1..] {

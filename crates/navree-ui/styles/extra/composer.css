@@ -1,0 +1,42 @@
+/*
+ * navree-ui's stylesheet: an activity composer, in a sheet of its own that a page links with
+ * the composer module. A framed card with a row of kinds to add, the current one underlined,
+ * over the open kind's form: its text boxes borderless, its other fields in a compact row,
+ * and a foot of small buttons, a pin toggle, a keyboard hint and the submit button. Written
+ * for Navree; every colour is a part role or a token and every size, corner and kind of text
+ * a value of the theme, each read with its default as the fallback.
+ */
+
+[data-slot=composer]{display:flex;flex-direction:column;min-width:0;border:1px solid var(--composer-line,var(--line));border-radius:var(--radius-composer,var(--radius-card,var(--radius-lg)));background:var(--composer,var(--card,var(--ink-1)));box-shadow:var(--shadow-card,var(--shadow-raised));
+  &:has([data-slot=composer-text] :focus-visible){border-color:var(--field-focus-line,var(--ring))}
+  & > [data-composer]{gap:0}
+}
+[data-slot=composer-kinds]{display:flex;align-items:flex-end;gap:4px;padding:0 8px;border-bottom:1px solid var(--composer-line,var(--line));overflow-x:auto;scrollbar-width:none}
+[data-slot=composer-kind]{display:inline-flex;flex:none;align-items:center;gap:6px;height:var(--composer-kind-h,36px);padding:0 var(--composer-kind-px,8px);border-bottom:2px solid transparent;color:var(--composer-kind-fg,var(--fg-1));font-size:var(--text-composer-kind-size,13px);font-weight:var(--text-composer-kind-weight,600);line-height:var(--text-composer-kind-line,18px);letter-spacing:var(--text-composer-kind-tracking);font-family:var(--text-composer-kind-face);text-decoration:none;white-space:nowrap;
+  & [data-slot=icon]{width:14px;height:14px;color:var(--composer-kind-icon,var(--fg-3))}
+  &[href]:hover{color:var(--composer-kind-current-fg,var(--fg))}
+  &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:-2px}
+  &[aria-current]{border-bottom-color:var(--composer-kind-current,var(--accent));color:var(--composer-kind-current-fg,var(--fg));font-weight:700;& [data-slot=icon]{color:var(--composer-kind-current,var(--accent))}}
+  &[aria-disabled=true]{color:var(--composer-kind-locked-fg,var(--fg-3));cursor:not-allowed;& [data-slot=icon]{color:inherit}}
+}
+[data-slot=composer-kind-lock]{display:inline-flex}
+[data-slot=composer-kinds-end]{flex:none;align-self:center;margin-inline-start:auto}
+
+/* The open kind's form: its text borderless, its other fields in a row. */
+[data-slot=composer-text]{display:flex;flex-direction:column;
+  & [data-slot=label]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  & [data-slot=textarea]{min-height:var(--composer-text-min-h,64px);padding:var(--composer-pad-y,10px) var(--composer-pad-x,12px);border:0;border-radius:0;background:transparent;outline:0;box-shadow:none;resize:none;font-size:var(--text-activity-size,14px);line-height:var(--text-activity-line,20px)}
+  & [data-slot=field-description],& [data-slot=field-error]{padding:0 var(--composer-pad-x,12px)}
+}
+[data-slot=composer-row]{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--composer-foot-gap,8px);padding:4px var(--composer-pad-x,12px);
+  & > [data-slot=field]{flex:1 1 10rem}
+}
+[data-slot=composer-foot]{display:flex;flex-wrap:wrap;align-items:center;gap:var(--composer-foot-gap,8px);padding:6px 8px 8px var(--composer-pad-x,12px);
+  &:not(:has([data-slot=composer-hint])) > [data-slot=button]:last-child{margin-inline-start:auto}
+  & [data-composer-pin]{border-color:transparent;color:var(--composer-kind-fg,var(--fg-1));& [data-slot=icon]{width:14px;height:14px}}
+}
+[data-slot=composer-hint]{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;color:var(--activity-meta,var(--fg-2));font-size:12px;font-weight:500;line-height:16px;
+  & [data-slot=kbd]{min-width:16px;height:16px;padding:0 4px;font-size:11px;line-height:14px}
+}
+[data-slot=composer-hint-sep]{font-size:11px;line-height:14px}
+[data-slot=composer-hint-text]{margin-inline-start:2px}

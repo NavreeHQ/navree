@@ -3,9 +3,10 @@
 
 use std::fmt::Display;
 
-use super::root_methods;
 use super::tone::Tone;
+use super::{icon, root_methods};
 use crate::html::Href;
+use crate::icons;
 use crate::node::{Element, Node, Uses, el, into_node};
 
 /// One filter chip in a [`FilterChips`] bar: a link to a filtered view, with an optional
@@ -30,6 +31,7 @@ pub struct FilterChip {
     tone: Tone,
     count: Option<String>,
     current: bool,
+    check: bool,
 }
 
 impl FilterChip {
@@ -41,6 +43,7 @@ impl FilterChip {
             tone: Tone::Neutral,
             count: None,
             current: false,
+            check: false,
         }
     }
 
@@ -62,12 +65,35 @@ impl FilterChip {
         self
     }
 
+    /// Draws a check before the label while this is the active filter, as the "All" chip of
+    /// an activity's filters shows it. A chip that is not current draws none.
+    ///
+    /// ```
+    /// use navree_ui::{FilterChip, render};
+    ///
+    /// let all = render(&FilterChip::new("All", "?show=all").count(24).current(true).check().into());
+    /// assert!(all.contains(r#"<span data-slot="filter-chip-check" aria-hidden="true"><svg"#));
+    /// let notes = render(&FilterChip::new("Notes", "?show=notes").check().into());
+    /// assert!(!notes.contains("filter-chip-check"));
+    /// ```
+    pub fn check(mut self) -> Self {
+        self.check = true;
+        self
+    }
+
     fn into_node(self) -> Node {
+        let check = (self.check && self.current).then(|| {
+            el("span")
+                .slot("filter-chip-check")
+                .attr("aria-hidden", "true")
+                .child(icon(icons::CHECK))
+        });
         el("a")
             .slot("filter-chip")
             .href(self.href)
             .attr_opt("aria-current", self.current.then_some("true"))
             .children((
+                check,
                 self.tone.value().map(|tone| {
                     el("span")
                         .attr("data-tone", tone)

@@ -1,0 +1,19 @@
+/*
+ * navree-ui's stylesheet: a recording's player, in a sheet of its own that a page links with
+ * the recording module. A tonal play button, a track that fills as it plays and the time, on
+ * a tinted row; with no script the browser's own player takes the row. Written for Navree;
+ * every colour is a part role or a token and every size and corner a value of the theme.
+ */
+
+[data-slot=recording]{display:flex;align-items:center;gap:8px;min-width:0;padding:4px var(--activity-inset-x,10px) 4px 4px;border-radius:var(--radius-activity-inset,var(--radius));background:var(--activity-inset,var(--ink-2));
+  & audio{display:block;width:100%;height:var(--control-md,2rem)}
+}
+[data-slot=recording-play]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--control-sm,1.75rem);height:var(--control-sm,1.75rem);padding:0;border:0;border-radius:var(--radius-button,var(--radius));background:var(--activity-play,color-mix(in oklab,var(--accent) 14%,transparent));color:var(--activity-play-fg,var(--accent-text));cursor:pointer;transition:background-color .1s;
+  &:hover{background:color-mix(in oklab,var(--activity-play,color-mix(in oklab,var(--accent) 14%,transparent)) 82%,var(--activity-play-fg,var(--accent-text)))}
+  &:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,2px)}
+  & [data-slot=icon]:last-child,&[aria-pressed=true] [data-slot=icon]:first-child{display:none}
+  &[aria-pressed=true] [data-slot=icon]:last-child{display:block}
+}
+[data-slot=recording-track]{position:relative;flex:1;min-width:32px;height:var(--activity-track-h,4px);border-radius:999px;background:var(--activity-track,var(--line-2));overflow:hidden}
+[data-slot=recording-fill]{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:var(--activity-track-fill,var(--accent))}
+[data-slot=recording-time]{flex:none;color:var(--activity-time,var(--fg-3));font-size:var(--text-activity-time-size,12px);font-weight:var(--text-activity-time-weight,400);line-height:var(--text-activity-time-line,16px);letter-spacing:var(--text-activity-time-tracking);font-family:var(--text-activity-time-face);font-variant-numeric:tabular-nums;white-space:nowrap}

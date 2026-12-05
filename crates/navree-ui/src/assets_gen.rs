@@ -6,10 +6,10 @@ use crate::assets::Asset;
 pub const BUILD: &str = "53234aac925b";
 
 /// The URL of `core.js`.
-pub const CORE_URL: &str = "/_navree/ui/core-a6240825b94f.js";
+pub const CORE_URL: &str = "/_navree/ui/core-2af6d348a13a.js";
 
 /// The URL of `sidebar.js`.
-pub const SIDEBAR_URL: &str = "/_navree/ui/sidebar-366c16d19fc8.js";
+pub const SIDEBAR_URL: &str = "/_navree/ui/sidebar-6c3b6992498d.js";
 
 /// The URL of `overlay.js`.
 pub const OVERLAY_URL: &str = "/_navree/ui/overlay-d30ab67a4ddf.js";
@@ -18,7 +18,7 @@ pub const OVERLAY_URL: &str = "/_navree/ui/overlay-d30ab67a4ddf.js";
 pub const TABLE_URL: &str = "/_navree/ui/table-4818c62c0060.js";
 
 /// The URL of `live.js`.
-pub const LIVE_URL: &str = "/_navree/ui/live-770339a59dc4.js";
+pub const LIVE_URL: &str = "/_navree/ui/live-4e587dcde8e7.js";
 
 /// The URL of `select.js`.
 pub const SELECT_URL: &str = "/_navree/ui/select-9799dd37022f.js";
@@ -48,7 +48,7 @@ pub const TOOLBAR_URL: &str = "/_navree/ui/toolbar-35e1b7d3763b.js";
 pub const SPLIT_URL: &str = "/_navree/ui/split-0a946ba1bf02.js";
 
 /// The URL of `keys.js`.
-pub const KEYS_URL: &str = "/_navree/ui/keys-d71597edbd23.js";
+pub const KEYS_URL: &str = "/_navree/ui/keys-ab4b8bf6e1ad.js";
 
 /// The URL of `lazy.js`.
 pub const LAZY_URL: &str = "/_navree/ui/lazy-faab130b2866.js";
@@ -57,10 +57,10 @@ pub const LAZY_URL: &str = "/_navree/ui/lazy-faab130b2866.js";
 pub const SORTABLE_URL: &str = "/_navree/ui/sortable-e3871427c647.js";
 
 /// The URL of `sortable-grid.js`.
-pub const SORTABLE_GRID_URL: &str = "/_navree/ui/sortable-grid-db71970fcd7d.js";
+pub const SORTABLE_GRID_URL: &str = "/_navree/ui/sortable-grid-3dbf68353e43.js";
 
 /// The URL of `upload.js`.
-pub const UPLOAD_URL: &str = "/_navree/ui/upload-4b48d16fff65.js";
+pub const UPLOAD_URL: &str = "/_navree/ui/upload-fee798317be0.js";
 
 /// The URL of `otp.js`.
 pub const OTP_URL: &str = "/_navree/ui/otp-c14aa13294f8.js";
@@ -72,7 +72,7 @@ pub const CAROUSEL_URL: &str = "/_navree/ui/carousel-804cc6ccb7fa.js";
 pub const MENUBAR_URL: &str = "/_navree/ui/menubar-d4b0cf48a645.js";
 
 /// The URL of `charts.js`.
-pub const CHARTS_URL: &str = "/_navree/ui/charts-55462f9f9efa.js";
+pub const CHARTS_URL: &str = "/_navree/ui/charts-90b2ab2fedca.js";
 
 /// The URL of `count-up.js`.
 pub const COUNT_UP_URL: &str = "/_navree/ui/count-up-d6aacedb484c.js";
@@ -81,13 +81,16 @@ pub const COUNT_UP_URL: &str = "/_navree/ui/count-up-d6aacedb484c.js";
 pub const ISLANDS_URL: &str = "/_navree/ui/islands-0580de6138a8.js";
 
 /// The URL of `parts.js`.
-pub const PARTS_URL: &str = "/_navree/ui/parts-4b0a47100b91.js";
+pub const PARTS_URL: &str = "/_navree/ui/parts-4c03e3eb22b1.js";
 
 /// The URL of `genui.js`.
 pub const GENUI_URL: &str = "/_navree/ui/genui-3bec3423c6ce.js";
 
 /// The URL of `extensions.js`.
-pub const EXTENSIONS_URL: &str = "/_navree/ui/extensions-35d5116c2380.js";
+pub const EXTENSIONS_URL: &str = "/_navree/ui/extensions-75d7e3b208ed.js";
+
+/// The URL of `activity.js`.
+pub const ACTIVITY_URL: &str = "/_navree/ui/activity-6060d790a4fd.js";
 
 /// The URL of `phone.js`.
 #[cfg(feature = "phone")]
@@ -164,7 +167,13 @@ pub const OPTION_CARDS_URL: &str = "/_navree/ui/option-cards-8a561de2c0ad.css";
 pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 
 /// The URL of `filter-chips.css`.
-pub const FILTER_CHIPS_URL: &str = "/_navree/ui/filter-chips-6d2609ebd91b.css";
+pub const FILTER_CHIPS_URL: &str = "/_navree/ui/filter-chips-9f34e8b6280f.css";
+
+/// The URL of `activity-cards.css`.
+pub const ACTIVITY_CARDS_URL: &str = "/_navree/ui/activity-cards-c0c83abd31ef.css";
+
+/// The URL of `activity-styles.css`.
+pub const ACTIVITY_STYLES_URL: &str = "/_navree/ui/activity-styles-f89d4b9fff4e.css";
 
 /// The URL of `record-parts.css`.
 pub const RECORD_PARTS_URL: &str = "/_navree/ui/record-parts-5e27db3ee86a.css";
@@ -229,7 +238,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "core",
         ext: "js",
-        hash: "a6240825b94f",
+        hash: "2af6d348a13a",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/core.js"),
         gzip: Some(include_bytes!("../dist/core.js.gz")),
@@ -238,7 +247,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "sidebar",
         ext: "js",
-        hash: "366c16d19fc8",
+        hash: "6c3b6992498d",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/sidebar.js"),
         gzip: Some(include_bytes!("../dist/sidebar.js.gz")),
@@ -265,7 +274,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "live",
         ext: "js",
-        hash: "770339a59dc4",
+        hash: "4e587dcde8e7",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/live.js"),
         gzip: Some(include_bytes!("../dist/live.js.gz")),
@@ -355,7 +364,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "keys",
         ext: "js",
-        hash: "d71597edbd23",
+        hash: "ab4b8bf6e1ad",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/keys.js"),
         gzip: Some(include_bytes!("../dist/keys.js.gz")),
@@ -382,7 +391,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "sortable-grid",
         ext: "js",
-        hash: "db71970fcd7d",
+        hash: "3dbf68353e43",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/sortable-grid.js"),
         gzip: Some(include_bytes!("../dist/sortable-grid.js.gz")),
@@ -391,7 +400,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "upload",
         ext: "js",
-        hash: "4b48d16fff65",
+        hash: "fee798317be0",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/upload.js"),
         gzip: Some(include_bytes!("../dist/upload.js.gz")),
@@ -427,7 +436,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "charts",
         ext: "js",
-        hash: "55462f9f9efa",
+        hash: "90b2ab2fedca",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/charts.js"),
         gzip: Some(include_bytes!("../dist/charts.js.gz")),
@@ -454,7 +463,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "parts",
         ext: "js",
-        hash: "4b0a47100b91",
+        hash: "4c03e3eb22b1",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/parts.js"),
         gzip: Some(include_bytes!("../dist/parts.js.gz")),
@@ -472,11 +481,20 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "extensions",
         ext: "js",
-        hash: "35d5116c2380",
+        hash: "75d7e3b208ed",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/extensions.js"),
         gzip: Some(include_bytes!("../dist/extensions.js.gz")),
         brotli: Some(include_bytes!("../dist/extensions.js.br")),
+    },
+    Asset {
+        name: "activity",
+        ext: "js",
+        hash: "6060d790a4fd",
+        content_type: "text/javascript; charset=utf-8",
+        bytes: include_bytes!("../dist/activity.js"),
+        gzip: Some(include_bytes!("../dist/activity.js.gz")),
+        brotli: Some(include_bytes!("../dist/activity.js.br")),
     },
     #[cfg(feature = "phone")]
     Asset {
@@ -699,7 +717,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "filter-chips",
         ext: "css",
-        hash: "6d2609ebd91b",
+        hash: "9f34e8b6280f",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/filter-chips.css"),
         gzip: Some(include_bytes!("../dist/filter-chips.css.gz")),
@@ -722,6 +740,24 @@ pub static FILES: &[Asset] = &[
         bytes: include_bytes!("../dist/side-parts.css"),
         gzip: Some(include_bytes!("../dist/side-parts.css.gz")),
         brotli: Some(include_bytes!("../dist/side-parts.css.br")),
+    },
+    Asset {
+        name: "activity-cards",
+        ext: "css",
+        hash: "c0c83abd31ef",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/activity-cards.css"),
+        gzip: Some(include_bytes!("../dist/activity-cards.css.gz")),
+        brotli: Some(include_bytes!("../dist/activity-cards.css.br")),
+    },
+    Asset {
+        name: "activity-styles",
+        ext: "css",
+        hash: "f89d4b9fff4e",
+        content_type: "text/css; charset=utf-8",
+        bytes: include_bytes!("../dist/activity-styles.css"),
+        gzip: Some(include_bytes!("../dist/activity-styles.css.gz")),
+        brotli: Some(include_bytes!("../dist/activity-styles.css.br")),
     },
     Asset {
         name: "marketing",
