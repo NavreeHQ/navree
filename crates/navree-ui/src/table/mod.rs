@@ -383,6 +383,18 @@ impl<'a> CellWriter<'a> {
         escape_into(self.out, text);
     }
 
+    /// Writes a primary line above a quieter caption line, both escaped with their own text
+    /// direction.
+    pub fn lines(&mut self, main: &str, sub: &str) {
+        self.out
+            .push_str(r#"<span data-slot="cell-lines"><span data-slot="cell-main"><bdi>"#);
+        escape_into(self.out, main);
+        self.out
+            .push_str(r#"</bdi></span><span data-slot="cell-sub"><bdi>"#);
+        escape_into(self.out, sub);
+        self.out.push_str("</bdi></span></span>");
+    }
+
     /// Writes a value through `Display`, escaped.
     pub fn display(&mut self, value: &impl std::fmt::Display) {
         struct Escaped<'b>(&'b mut String);
@@ -626,6 +638,74 @@ impl ColumnValue for Computed {
     const KIND: ValueKind = ValueKind::Text;
 }
 
+/// Two stacked lines for a [`DataTable`] cell: a primary value above a quieter caption
+/// line. Use it as a [`TableRow`] field type (including with `#[col(link = "...")]`), or
+/// return it from `#[col(cell = ...)]` or [`DataTable::cell`].
+///
+/// ```
+/// use navree_ui::table::CellLines;
+/// use navree_ui::render;
+///
+/// let html = render(&CellLines::new("Ananya Sharma", "ananya@acme.test").into());
+/// assert!(html.contains(r#"<span data-slot="cell-lines">"#));
+/// assert!(html.contains(r#"<span data-slot="cell-main"><bdi>Ananya Sharma</bdi></span>"#));
+/// assert!(html.contains(r#"<span data-slot="cell-sub"><bdi>ananya@acme.test</bdi></span>"#));
+/// ```
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[must_use]
+pub struct CellLines {
+    /// The primary line.
+    pub main: String,
+    /// The quieter line beneath it.
+    pub sub: String,
+}
+
+impl CellLines {
+    /// Two stacked lines for a table cell.
+    pub fn new(main: impl Into<String>, sub: impl Into<String>) -> Self {
+        Self {
+            main: main.into(),
+            sub: sub.into(),
+        }
+    }
+}
+
+impl ColumnValue for CellLines {
+    const KIND: ValueKind = ValueKind::Text;
+}
+
+impl CellValue for CellLines {
+    fn write_cell(&self, out: &mut CellWriter<'_>) {
+        out.lines(&self.main, &self.sub);
+    }
+
+    fn write_text(&self, out: &mut String) {
+        out.push_str(&self.main);
+        if !self.sub.is_empty() {
+            if !self.main.is_empty() {
+                out.push_str(" · ");
+            }
+            out.push_str(&self.sub);
+        }
+    }
+}
+
+impl From<CellLines> for Node {
+    fn from(lines: CellLines) -> Self {
+        crate::node::el("span")
+            .slot("cell-lines")
+            .children((
+                crate::node::el("span")
+                    .slot("cell-main")
+                    .child(crate::node::el("bdi").child(lines.main)),
+                crate::node::el("span")
+                    .slot("cell-sub")
+                    .child(crate::node::el("bdi").child(lines.sub)),
+            ))
+            .into()
+    }
+}
+
 /// Where a table's rows come from, when that isn't `navree-orm`. Rows can always be
 /// handed straight to [`DataTable`]; this is the shape to give a reusable source, such
 /// as another service. `TableQuery` has already checked the state against the
@@ -807,3 +887,27 @@ pub enum Direction {
 
 /// The largest page size a URL can ask for, whatever a definition offers.
 pub const MAX_PER_PAGE: u32 = 1000;
+
+#[cfg(test)]
+mod cell_lines_tests {
+    use super::*;
+
+    #[test]
+    fn cell_writer_and_cell_lines_escape_and_write_plain_text() {
+        let mut out = String::new();
+        let mut writer = CellWriter::new(&mut out);
+        CellLines::new("<b>Main</b>", "sub & more").write_cell(&mut writer);
+        assert_eq!(
+            out,
+            concat!(
+                r#"<span data-slot="cell-lines">"#,
+                r#"<span data-slot="cell-main"><bdi>&lt;b&gt;Main&lt;/b&gt;</bdi></span>"#,
+                r#"<span data-slot="cell-sub"><bdi>sub &amp; more</bdi></span>"#,
+                "</span>"
+            )
+        );
+        let mut plain = String::new();
+        CellLines::new("Main", "Sub").write_text(&mut plain);
+        assert_eq!(plain, "Main · Sub");
+    }
+}

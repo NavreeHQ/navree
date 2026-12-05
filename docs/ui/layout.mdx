@@ -70,6 +70,20 @@ Grid::ratio([7, 5]).gap(4).children((
 
 <UiPreview example="layout/span" />
 
+`Grid::align(Align)` aligns items vertically within their row, matching `Stack::align` and `Row::align`. Use `Align::Start` when cards in adjacent columns should keep their own height rather than stretching to match the tallest sibling:
+
+```rust
+use navree::ui::*;
+
+Grid::cols(2).gap(4).align(Align::Start).children((
+    Card::titled("Summary").body(Text::new("Short card.")),
+    Card::titled("Details").body(Stack::gap(2).children((
+        Text::new("Line one."),
+        Text::new("Line two."),
+    ))),
+));
+```
+
 ## A container
 
 `Container` centres content up to a maximum width: 80 rem by default, 40 rem for forms and reading with `ContainerSize::Sm`.

@@ -1,0 +1,106 @@
+---
+title: "FilterChips"
+description: "A row of filter links, each with an optional tone dot, a label and a count, the active one marked, and an optional total chip at the end."
+---
+
+`FilterChips` draws a `<nav data-slot="filter-chips">` of links for switching a list or table between filtered views. Each `FilterChip` is a plain `<a>` with an optional coloured dot, a label and a tabular count; the active chip sets `aria-current="true"`, and `.total(label, n)` appends a non-link summary chip at the end. No script is required: every chip is a normal link.
+
+```rust
+use navree::ui::*;
+
+FilterChips::new("Filter deals by stage")
+    .chip(
+        FilterChip::new("Lead", "/deals?stage=lead")
+            .tone(Tone::Info)
+            .count(12)
+            .current(true),
+    )
+    .chip(
+        FilterChip::new("Won", "/deals?stage=won")
+            .tone(Tone::Success)
+            .count(9),
+    )
+    .chip(
+        FilterChip::new("At risk", "/deals?stage=at-risk")
+            .tone(Tone::Warning)
+            .count(4),
+    )
+    .total("Total", 25);
+```
+
+Its styles live in a stylesheet of their own (`filter-chips`), which a page links only when it draws a `FilterChips` bar.
+
+## When to use it
+
+Use `FilterChips` for server-driven status or category links above a list or table, where each chip links to a URL and may carry a count and a tone dot. For choices inside a form that post as radios or checkboxes, use a [ToggleGroup](/docs/components/toggle-group/) in its chips look; for view tabs that switch panels of one record, use [Tabs](/docs/components/tabs/).
+
+## Building chips from a slice
+
+Pass an iterator of chips with `.chips(...)`, and pass a boolean expression directly to `.current(bool)` (`false` writes no attribute). `Tone::Neutral` (the default) draws no dot.
+
+```rust
+use navree::ui::*;
+
+let active = "won";
+let stages = [
+    ("lead", "Lead", Tone::Info, 12_u32),
+    ("won", "Won", Tone::Success, 9_u32),
+    ("lost", "Lost", Tone::Danger, 2_u32),
+];
+
+FilterChips::new("Filter by stage")
+    .chips(stages.into_iter().map(|(slug, label, tone, count)| {
+        FilterChip::new(label, format!("/deals?stage={slug}"))
+            .tone(tone)
+            .count(count)
+            .current(slug == active)
+    }))
+    .total("All", 23);
+```
+
+## Theme tokens
+
+Every colour, size, corner and type step falls back to Navree's tokens so a theme without overrides draws a pill bar with crisp contrast in light and dark:
+
+| Property | Default | Controls |
+|---|---|---|
+| `--chip`, `--chip-line`, `--chip-fg`, `--chip-count` | `--card` / `--ink-1`, `--line-2`, `--fg`, `--fg-2` | Rest surface, border, label and count colours |
+| `--chip-current`, `--chip-current-line`, `--chip-current-count` | `--ink-3`, `--line-3`, `--link` / `--fg` | Active (`aria-current`) surface, border and count colours |
+| `--chip-h`, `--chip-ps`, `--chip-pe`, `--chip-gap` | `--control-xs` (1.5 rem), 0.5 rem, 0.625 rem, 0.375 rem | Height, start/end padding and inner gap |
+| `--radius-chip` | `999px` | Chip corner radius |
+| `--text-chip-*`, `--text-chip-count-*` | 12 px / 500 / 1.33, count weight 600 | Label and count typography |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves focus across the filter links (the total chip is not interactive). |
+| `Enter` | Follows the focused filter link. |
+
+- The bar is a `<nav>` landmark named by the required `label` argument to `FilterChips::new`.
+- The active filter carries `aria-current="true"`; tone dots carry `aria-hidden="true"` so colour is never announced alone.
+- Focus uses Navree's standard `:focus-visible` outline.
+
+</UiA11y>
+
+## API
+
+### FilterChips
+
+| Method | Does |
+|---|---|
+| `FilterChips::new(label)` | Creates a `<nav data-slot="filter-chips" aria-label="...">` bar. |
+| `.chip(chip)` | Appends one `FilterChip`. |
+| `.chips(iter)` | Appends `FilterChip` items from an iterator. |
+| `.total(label, n)` | Appends a non-link total chip (`<span data-slot="filter-chip" data-total>`) with a count. |
+
+### FilterChip
+
+| Method | Does |
+|---|---|
+| `FilterChip::new(label, href)` | Creates a filter link (`<a data-slot="filter-chip">`) to `href`. |
+| `.tone(Tone)` | Adds a coloured dot before the label (`Tone::Neutral` draws none). |
+| `.count(n)` | Shows a tabular count (`<span data-slot="filter-chip-count">`) after the label. |
+| `.current(bool)` | Sets `aria-current="true"` when `true`. |

@@ -273,6 +273,29 @@ DataTable::new("keys", &query, &page)
 
 The action keeps what it had in the menu: the handler it posts to checks access again, and `.disabled(..)` is the courtesy of showing it cannot be taken.
 
+## Two-line cells
+
+A column that pairs a primary value with a quieter line beneath it (a person and their email, a role and a city) uses `CellLines` as the field type or as the return type of a `#[col(cell = ...)]` formatter. Inside `nowrap` data-table cells, both lines truncate with an ellipsis (`cell-main` above `cell-sub` in `--fg-2` and the caption step), and linked columns (`#[col(link = "...")]`) wrap the two lines in one valid `<a>`. Custom `CellValue` implementations can write the same markup with `CellWriter::lines(main, sub)`, and runtime-described tables use `DescribedCell::lines(main, sub)`.
+
+```rust
+use navree::ui::*;
+
+#[derive(Clone, TableRow)]
+struct ContactRow {
+    #[col(skip)]
+    id: i64,
+    #[col(link = "/contacts/{id}")]
+    person: CellLines,
+    #[col(cell = role_cell)]
+    role: String,
+    city: String,
+}
+
+fn role_cell(row: &ContactRow) -> CellLines {
+    CellLines::new(&row.role, &row.city)
+}
+```
+
 ## Empty, loading and failed
 
 `.empty(empty)` shows an [Empty](/docs/components/empty/) when no row matches, `.loading()` skeleton rows, and `.failed(message)` an error with a way to try again.

@@ -77,6 +77,28 @@ A list in a card or a panel on the [inverse surface](/docs/ui/themes/) reads tha
 
 <UiPreview example="key-values/summary" />
 
+## Stacked columns
+
+`KeyValues::stacked(cols)` lays out a record's details as a grid of `1` to `4` equal columns from 768 px up (values outside `1..=4` clamp into range) and one column on phones. Each pair stacks its key above its value rather than side by side: keys take the theme's `detail_key` type step (`--text-detail-key-*`, falling back to `caption`), and values take `detail_value` (`--text-detail-value-*`, falling back to 14 px / 20 px / 500), aligned to the start with `overflow-wrap: anywhere`.
+
+```rust
+use navree::ui::*;
+
+KeyValues::new().stacked(3).rows([
+    KeyValue::new("Owner", "Ananya Sharma"),
+    KeyValue::new("Region", "Mumbai"),
+    KeyValue::new("Account ID", "ACC-00421").mono(),
+    KeyValue::new(
+        "Company",
+        Button::new("Acme Logistics")
+            .variant(ButtonVariant::Link)
+            .href("/companies/acme")
+            .inline(),
+    ),
+    KeyValue::new("Status", Badge::new("Active").variant(BadgeVariant::Success)),
+]);
+```
+
 ## API
 
 ### KeyValues
