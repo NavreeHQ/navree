@@ -215,7 +215,8 @@ fn a_theme_that_sets_none_writes_what_it_wrote_before() {
     ] {
         assert!(!css.contains(stem), "{stem}: {css}");
     }
-    let groups = extra_groups(agra().short_form());
+    let plain = agra();
+    let groups = extra_groups(plain.short_form());
     assert!(
         groups.iter().all(|group| !group.starts_with(['g', 'x'])),
         "{groups:?}"
