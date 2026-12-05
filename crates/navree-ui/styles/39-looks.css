@@ -62,8 +62,8 @@
 }
 
 /* A status dot: a dot in a tone and its word, with no chip around them. */
-:where([data-slot=status-dot]){--tone:var(--fg-3)}
-[data-slot=status-dot]{display:inline-flex;align-items:center;gap:.375rem;color:var(--fg-1);font-size:13px;&::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone)}}
+:where([data-slot=status-dot]){--tone:var(--fg-3);--tone-dot:initial}
+[data-slot=status-dot]{display:inline-flex;align-items:center;gap:.375rem;color:var(--fg-1);font-size:13px;&::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone-dot,var(--tone))}}
 
 /* A plain timeline: a time column, a bold title and a quieter detail, with no rail and no dot. The column's width and the three texts are the theme's, the toolkit's own behind each. */
 [data-slot=timeline][data-variant=plain] [data-slot=timeline-event]{grid-template-columns:var(--timeline-time-w,4.5rem) minmax(0,1fr);&::before{display:none}&[data-untimed]{grid-template-columns:minmax(0,1fr)}& [data-slot=timeline-dot]{display:none}& [data-slot=timeline-time]{font-size:var(--text-timeline-time-size,12px);font-weight:var(--text-timeline-time-weight,400);line-height:var(--text-timeline-time-line,1.25rem);letter-spacing:var(--text-timeline-time-tracking);font-family:var(--text-timeline-time-face,var(--font-mono))}& [data-slot=timeline-title]{font-size:var(--text-timeline-title-size);font-weight:var(--text-timeline-title-weight,600);line-height:var(--text-timeline-title-line);letter-spacing:var(--text-timeline-title-tracking);font-family:var(--text-timeline-title-face)}& [data-slot=timeline-detail]{font-size:var(--text-timeline-detail-size,13px);font-weight:var(--text-timeline-detail-weight);line-height:var(--text-timeline-detail-line);letter-spacing:var(--text-timeline-detail-tracking);font-family:var(--text-timeline-detail-face)}}

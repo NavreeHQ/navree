@@ -1,17 +1,21 @@
-//! Colour roles beyond the 31 tokens: [`Roles`].
+//! Colour roles beyond the 31 tokens: [`Roles`], [`Inverse`], the grouped part-role builders
+//! ([`ButtonRoles`], [`FieldRoles`], [`TableRoles`], [`ShellRoles`], [`FeedbackRoles`],
+//! [`ChipRoles`]) and [`Tones`](super::Tones).
 //!
 //! A palette can't gain a token in 1.x: apps build it from an array of 31 colours, and the
 //! Rust export writes it so. One token paints several things (`ink-1` paints cards, inputs,
 //! the sidebar and a table's header), so a theme couldn't make its cards white and its
 //! sidebar off-white. A role is a colour for one of those things, in both palettes, that a
 //! theme of your own carries beside its spec ([`Theme::with_roles`](super::Theme::with_roles)).
-//! The stylesheet reads each with the token it stands in for behind it
-//! (`var(--card,var(--ink-1))`), and a theme's stylesheet writes it only when it is set, so
-//! a theme without roles draws what it did before.
+//! The stylesheet reads each with today's value behind it, and a theme's stylesheet writes it
+//! only when it is set, so a theme without roles draws what it did before.
 //!
-//! A role is checked as its token is: every text pair the components draw with the token is
-//! measured again with the role in its place, with each other role that could sit beside it,
-//! in both palettes. A theme whose role fails one is refused.
+//! The original token-standing roles are checked as their tokens are: every text pair the
+//! components draw with the token is measured again with the role in its place, with each
+//! other role that could sit beside it, in both palettes. The navigation text roles, `link`,
+//! the grouped part roles and tones are checked only in the exact pairs they are drawn in
+//! (4.5:1 for text, 3:1 for graphics and disabled text; decorative lines need none). A theme
+//! whose role fails a pair is refused by the role's name.
 //!
 //! The inverse surface ([`Inverse`]) is a part of a page drawn in the theme's other palette: a
 //! dark card on a light page, a light one on a dark page. The stylesheet flips the colour
@@ -25,33 +29,44 @@ use std::fmt::Write as _;
 use serde_json::{Map, Value};
 
 use super::pairs::{self, PairKind};
+use super::tones::{Tones, read_json_pair};
 use super::{Palette, Rgb, Side, ThemeSpec, Token};
 
 /// A colour in each palette: the one a page in light mode shows, then dark.
-type Pair = (Rgb, Rgb);
+pub(crate) type Pair = (Rgb, Rgb);
 
-/// How many roles there are: the plain ones, then the inverse surface's five parts. A key
-/// stays with its role, so a role added later takes the next key, not the next place: the short
-/// form lists the roles by key.
-const ROLES: usize = 15;
+/// How many roles live in the `-r` segment: the plain ones (including `link`), then the
+/// inverse surface's five parts. A key stays with its role, so a role added later takes the
+/// next key, not the next place: the short form lists the roles by key.
+const ROLES: usize = 16;
 
 /// Where the inverse surface's parts start in [`TABLE`].
-const INVERSE: usize = 10;
+const INVERSE: usize = 11;
 
-/// One role.
+/// Indices into [`TABLE`] for roles referenced by name.
+const CARD: usize = 0;
+const FIELD: usize = 1;
+const SHELL_MUTED: usize = 3;
+const NAV_FG: usize = 7;
+const NAV_FG_CURRENT: usize = 8;
+const LINK: usize = 10;
+
+/// One role in the `-r` segment.
 struct Role {
     /// The custom property, without `--`: also its name in a stored theme and in errors.
     name: &'static str,
-    /// The token the stylesheet reads behind it, which it is checked as. The inverse
+    /// The token the stylesheet reads behind it, which legacy roles are checked as. The inverse
     /// surface's parts set several tokens in their scope ([`inverse_tokens`]).
     stands_for: Token,
-    /// Its letter in the short form.
+    /// Its letter in the `-r` short-form segment.
     key: char,
     /// The builder method that sets it, for the Rust export.
     method: &'static str,
     /// Whether it paints a mark that carries no meaning of its own (a separator), which no
     /// contrast rule applies to.
     decorative: bool,
+    /// Whether it is checked only in its declared pairs rather than every pair of `stands_for`.
+    declared: bool,
 }
 
 const fn role(name: &'static str, stands_for: Token, key: char, method: &'static str) -> Role {
@@ -61,6 +76,7 @@ const fn role(name: &'static str, stands_for: Token, key: char, method: &'static
         key,
         method,
         decorative: false,
+        declared: false,
     }
 }
 
@@ -69,7 +85,12 @@ const fn decorative(mut role: Role) -> Role {
     role
 }
 
-/// Every role, in the order a sheet writes them.
+const fn declared(mut role: Role) -> Role {
+    role.declared = true;
+    role
+}
+
+/// Every `-r` role, in the order a sheet writes them.
 const TABLE: [Role; ROLES] = [
     role("card", Token::Ink1, 'a', "card"),
     role("field", Token::Ink1, 'b', "field"),
@@ -78,9 +99,10 @@ const TABLE: [Role; ROLES] = [
     role("segment-track", Token::Ink2, 'e', "segment_track"),
     role("segment-on", Token::Ink3, 'f', "segment_on"),
     role("row-selected", Token::Ink3, 'g', "selected_row"),
-    role("nav-fg", Token::Fg2, 'm', "nav_text"),
-    role("nav-fg-current", Token::Fg, 'n', "nav_text_current"),
+    declared(role("nav-fg", Token::Fg2, 'm', "nav_text")),
+    declared(role("nav-fg-current", Token::Fg, 'n', "nav_text_current")),
     decorative(role("crumb-sep", Token::Fg3, 'o', "breadcrumb_separator")),
+    declared(role("link", Token::Fg, 'p', "link")),
     role("inverse", Token::Ink1, 'h', "surface"),
     role("inverse-raised", Token::Ink2, 'i', "raised"),
     role("inverse-line", Token::Line, 'j', "line"),
@@ -93,12 +115,15 @@ const TABLE: [Role; ROLES] = [
 fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
     match at {
         // The surface: the page and cards, the text on the accent, cards and fields.
-        10 => (&[Token::Ink0, Token::Ink1, Token::AccentInk], &[0, 1]),
+        11 => (
+            &[Token::Ink0, Token::Ink1, Token::AccentInk],
+            &[CARD, FIELD],
+        ),
         // Raised: hover and selected, the segment's track and chosen tab, a selected row.
-        11 => (&[Token::Ink2, Token::Ink3], &[4, 5, 6]),
-        12 => (&[Token::Line, Token::Line2], &[]),
+        12 => (&[Token::Ink2, Token::Ink3], &[4, 5, 6]),
+        13 => (&[Token::Line, Token::Line2], &[]),
         // The text, and the accent: on a dark card the primary button is the text's colour.
-        13 => (
+        14 => (
             &[
                 Token::Fg,
                 Token::Fg1,
@@ -106,12 +131,157 @@ fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
                 Token::AccentText,
                 Token::Ring,
             ],
-            &[2],
+            &[2, NAV_FG_CURRENT],
         ),
-        14 => (&[Token::Fg2, Token::Fg3], &[3]),
+        15 => (&[Token::Fg2, Token::Fg3], &[SHELL_MUTED, NAV_FG]),
         _ => (&[], &[]),
     }
 }
+
+/// How many grouped part roles live in the `-p` segment.
+const PART_ROLES: usize = 47;
+
+/// Start index and length of each part-role group inside `Roles::parts`.
+const BUTTONS_AT: usize = 0;
+const BUTTONS_LEN: usize = 17;
+const FIELDS_AT: usize = BUTTONS_AT + BUTTONS_LEN;
+const FIELDS_LEN: usize = 10;
+const TABLES_AT: usize = FIELDS_AT + FIELDS_LEN;
+const TABLES_LEN: usize = 2;
+const SHELL_AT: usize = TABLES_AT + TABLES_LEN;
+const SHELL_LEN: usize = 7;
+const FEEDBACK_AT: usize = SHELL_AT + SHELL_LEN;
+const FEEDBACK_LEN: usize = 4;
+const CHIPS_AT: usize = FEEDBACK_AT + FEEDBACK_LEN;
+const CHIPS_LEN: usize = 7;
+
+/// Indices into [`PART_TABLE`] for declared contrast checks.
+const BTN_FILL: usize = BUTTONS_AT;
+const BTN_FG: usize = BUTTONS_AT + 2;
+const BTN_HOVER: usize = BUTTONS_AT + 3;
+const BTN_ACTIVE: usize = BUTTONS_AT + 5;
+const BTN_ACTIVE_FG: usize = BUTTONS_AT + 7;
+const BTN_PRIMARY_HOVER: usize = BUTTONS_AT + 8;
+const BTN_PRIMARY_ACTIVE: usize = BUTTONS_AT + 9;
+const BTN_OUTLINE_FILL: usize = BUTTONS_AT + 11;
+const BTN_OUTLINE_FG: usize = BUTTONS_AT + 12;
+const BTN_OUTLINE_HOVER: usize = BUTTONS_AT + 13;
+const BTN_DESTRUCTIVE_FILL: usize = BUTTONS_AT + 14;
+const BTN_DESTRUCTIVE_FG: usize = BUTTONS_AT + 15;
+const BTN_DESTRUCTIVE_HOVER: usize = BUTTONS_AT + 16;
+
+const FIELD_PLACEHOLDER: usize = FIELDS_AT;
+const FIELD_REQUIRED: usize = FIELDS_AT + 1;
+const FIELD_INVALID_LINE: usize = FIELDS_AT + 4;
+const FIELD_READONLY: usize = FIELDS_AT + 6;
+const FIELD_DISABLED: usize = FIELDS_AT + 7;
+const FIELD_DISABLED_LINE: usize = FIELDS_AT + 8;
+const FIELD_DISABLED_FG: usize = FIELDS_AT + 9;
+
+const TABLE_HEAD: usize = TABLES_AT;
+const TABLE_HEAD_FG: usize = TABLES_AT + 1;
+
+const NAV_LABEL: usize = SHELL_AT + 1;
+const NAV_CURRENT: usize = SHELL_AT + 3;
+const NAV_COUNT: usize = SHELL_AT + 4;
+const NAV_COUNT_FG: usize = SHELL_AT + 5;
+
+const TOAST: usize = FEEDBACK_AT;
+const EMPTY_MEDIA: usize = FEEDBACK_AT + 1;
+const EMPTY_MEDIA_FG: usize = FEEDBACK_AT + 2;
+
+const CHIP_FILL: usize = CHIPS_AT;
+const CHIP_FG: usize = CHIPS_AT + 2;
+const CHIP_COUNT: usize = CHIPS_AT + 3;
+const CHIP_CURRENT: usize = CHIPS_AT + 4;
+const CHIP_CURRENT_COUNT: usize = CHIPS_AT + 6;
+
+/// One grouped part role in the `-p` segment.
+struct PartRole {
+    /// Custom property name without `--`, also used in JSON (`roles.<name>`) and errors.
+    name: &'static str,
+    /// Two-letter key in `-p`: group letter then role letter.
+    group: char,
+    key: char,
+    /// Builder method on its group struct, for Rust export.
+    method: &'static str,
+}
+
+const fn part(name: &'static str, group: char, key: char, method: &'static str) -> PartRole {
+    PartRole {
+        name,
+        group,
+        key,
+        method,
+    }
+}
+
+/// Every grouped part role, in the order a sheet, JSON and Rust export write them.
+const PART_TABLE: [PartRole; PART_ROLES] = [
+    // Buttons (group 'b')
+    part("button", 'b', 'a', "fill"),
+    part("button-line", 'b', 'b', "line"),
+    part("button-fg", 'b', 'c', "text"),
+    part("button-hover", 'b', 'd', "hover_fill"),
+    part("button-hover-line", 'b', 'e', "hover_line"),
+    part("button-active", 'b', 'f', "active_fill"),
+    part("button-active-line", 'b', 'g', "active_line"),
+    part("button-active-fg", 'b', 'h', "active_text"),
+    part("primary-hover", 'b', 'i', "primary_hover"),
+    part("primary-active", 'b', 'j', "primary_active"),
+    part("outline-line", 'b', 'k', "outline_line"),
+    part("outline", 'b', 'l', "outline_fill"),
+    part("outline-fg", 'b', 'm', "outline_text"),
+    part("outline-hover", 'b', 'n', "outline_hover_fill"),
+    part("destructive", 'b', 'o', "destructive_fill"),
+    part("destructive-fg", 'b', 'p', "destructive_text"),
+    part("destructive-hover", 'b', 'q', "destructive_hover_fill"),
+    // Fields (group 'f')
+    part("placeholder", 'f', 'a', "placeholder"),
+    part("field-required", 'f', 'b', "required"),
+    part("field-focus-line", 'f', 'c', "focus_line"),
+    part("focus-halo", 'f', 'd', "focus_halo"),
+    part("invalid-line", 'f', 'e', "invalid_line"),
+    part("invalid-ring", 'f', 'f', "invalid_ring"),
+    part("field-readonly", 'f', 'g', "readonly_fill"),
+    part("field-disabled", 'f', 'h', "disabled_fill"),
+    part("field-disabled-line", 'f', 'i', "disabled_line"),
+    part("field-disabled-fg", 'f', 'j', "disabled_text"),
+    // Tables (group 't')
+    part("table-head", 't', 'a', "head_fill"),
+    part("table-head-fg", 't', 'b', "head_text"),
+    // Shell (group 's')
+    part("sidebar-line", 's', 'a', "sidebar_line"),
+    part("nav-label", 's', 'b', "group_label"),
+    part("nav-rule", 's', 'c', "group_rule"),
+    part("nav-current", 's', 'd', "current_fill"),
+    part("nav-count", 's', 'e', "count_fill"),
+    part("nav-count-fg", 's', 'f', "count_text"),
+    part("record-line", 's', 'g', "record_line"),
+    // Feedback (group 'k')
+    part("toast", 'k', 'a', "toast_fill"),
+    part("empty-media", 'k', 'b', "empty_media_fill"),
+    part("empty-media-fg", 'k', 'c', "empty_media_text"),
+    part("empty-media-line", 'k', 'd', "empty_media_line"),
+    // Chips (group 'c')
+    part("chip", 'c', 'a', "fill"),
+    part("chip-line", 'c', 'b', "line"),
+    part("chip-fg", 'c', 'c', "text"),
+    part("chip-count", 'c', 'd', "count"),
+    part("chip-current", 'c', 'e', "current_fill"),
+    part("chip-current-line", 'c', 'f', "current_line"),
+    part("chip-current-count", 'c', 'g', "current_count"),
+];
+
+/// Each part-role group's slice in [`PART_TABLE`], Rust type name and [`Roles`] method.
+const PART_GROUPS: [(usize, usize, &str, &str); 6] = [
+    (BUTTONS_AT, BUTTONS_LEN, "ButtonRoles", "buttons"),
+    (FIELDS_AT, FIELDS_LEN, "FieldRoles", "fields"),
+    (TABLES_AT, TABLES_LEN, "TableRoles", "tables"),
+    (SHELL_AT, SHELL_LEN, "ShellRoles", "shell"),
+    (FEEDBACK_AT, FEEDBACK_LEN, "FeedbackRoles", "feedback"),
+    (CHIPS_AT, CHIPS_LEN, "ChipRoles", "chips"),
+];
 
 /// The colours of the inverse surface: a part of a page drawn on the theme's other palette,
 /// such as a dark card on a light page. Each part you don't set stays the other palette's.
@@ -174,12 +344,449 @@ impl Inverse {
     }
 }
 
-/// Colours for things one token paints today, each in both palettes and each falling back
-/// to that token: white cards beside an off-white sidebar, a ghost button in the text's own
-/// colour, and the inverse surface. A theme takes them with
-/// [`Theme::with_roles`](super::Theme::with_roles), which refuses any whose text falls short
-/// of WCAG AA, in light or in dark. Each colour is given for a page in light mode, then in
+/// Button colour roles, given to [`Roles::buttons`]. Each colour is given for light mode, then
 /// dark mode.
+///
+/// ```
+/// use navree_ui::theme::{ButtonRoles, Rgb};
+///
+/// let buttons = ButtonRoles::new()
+///     .fill(Rgb::hex(0xf3f4f6), Rgb::hex(0x1f2937))
+///     .line(Rgb::hex(0xd1d5db), Rgb::hex(0x374151))
+///     .text(Rgb::hex(0x111827), Rgb::hex(0xf9fafb));
+/// assert!(!buttons.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct ButtonRoles([Option<Pair>; BUTTONS_LEN]);
+
+impl ButtonRoles {
+    /// Every button colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; BUTTONS_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Secondary button fill (`--button`). Without it: `ink-3`.
+    pub const fn fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// Secondary button border (`--button-line`). Without it: `transparent`.
+    pub const fn line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Secondary button text (`--button-fg`). Without it: `fg`.
+    pub const fn text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// Secondary button fill on hover (`--button-hover`). Without it: the button fill mixed 85%
+    /// toward `fg`.
+    pub const fn hover_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// Secondary button border on hover (`--button-hover-line`). Without it: the rest line.
+    pub const fn hover_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// Secondary button fill while pressed (`--button-active`). Without it: the hover fill.
+    pub const fn active_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// Secondary button border while pressed (`--button-active-line`). Without it: the hover line.
+    pub const fn active_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// Secondary button text while pressed (`--button-active-fg`). Without it: `button-fg`.
+    pub const fn active_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
+    /// Primary button fill on hover (`--primary-hover`). Without it: `accent` mixed 86% toward
+    /// `hover-mix`.
+    pub const fn primary_hover(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
+    }
+
+    /// Primary button fill while pressed (`--primary-active`). Without it: the primary hover fill.
+    pub const fn primary_active(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(9, light, dark)
+    }
+
+    /// Outline button border (`--outline-line`). Without it: `line-2`.
+    pub const fn outline_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(10, light, dark)
+    }
+
+    /// Outline button fill (`--outline`). Without it: `transparent`.
+    pub const fn outline_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(11, light, dark)
+    }
+
+    /// Outline button text (`--outline-fg`). Without it: `fg`.
+    pub const fn outline_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(12, light, dark)
+    }
+
+    /// Outline button fill on hover (`--outline-hover`). Without it: `ink-2`.
+    pub const fn outline_hover_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(13, light, dark)
+    }
+
+    /// Destructive button fill (`--destructive`). Without it: a 10% tint of `danger`.
+    pub const fn destructive_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(14, light, dark)
+    }
+
+    /// Destructive button text (`--destructive-fg`). Without it: `danger`.
+    pub const fn destructive_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(15, light, dark)
+    }
+
+    /// Destructive button fill on hover (`--destructive-hover`). Without it: an 18% tint of
+    /// `danger`.
+    pub const fn destructive_hover_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(16, light, dark)
+    }
+
+    /// Whether no button colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// Field colour roles, given to [`Roles::fields`]. Each colour is given for light mode, then
+/// dark mode. When any disabled role is set, the stylesheet also writes
+/// `--field-disabled-opacity:1` so disabled fields draw at full opacity in those colours.
+///
+/// ```
+/// use navree_ui::theme::{FieldRoles, Rgb};
+///
+/// let fields = FieldRoles::new()
+///     .placeholder(Rgb::hex(0x6b7280), Rgb::hex(0x9ca3af))
+///     .invalid_line(Rgb::hex(0xdc2626), Rgb::hex(0xf87171));
+/// assert!(!fields.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct FieldRoles([Option<Pair>; FIELDS_LEN]);
+
+impl FieldRoles {
+    /// Every field colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; FIELDS_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Placeholder text in inputs and pickers (`--placeholder`). Without it: `fg-3`.
+    pub const fn placeholder(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// The required-field mark (`--field-required`). Without it: `fg-3`.
+    pub const fn required(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Field border on focus (`--field-focus-line`). Without it: `var(--focus-border,transparent)`.
+    pub const fn focus_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// Focus halo colour (`--focus-halo`). Without it: a 25% tint of `ring`.
+    pub const fn focus_halo(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// Invalid field border (`--invalid-line`). Without it: `danger`.
+    pub const fn invalid_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// Invalid field focus ring or halo (`--invalid-ring`).
+    pub const fn invalid_ring(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// Read-only field fill (`--field-readonly`). Without it: `ink-2`.
+    pub const fn readonly_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// Disabled field fill (`--field-disabled`). Setting any disabled role also sets
+    /// `--field-disabled-opacity:1`.
+    pub const fn disabled_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
+    /// Disabled field border (`--field-disabled-line`).
+    pub const fn disabled_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
+    }
+
+    /// Disabled field text (`--field-disabled-fg`), checked at 3:1.
+    pub const fn disabled_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(9, light, dark)
+    }
+
+    /// Whether no field colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// Table colour roles, given to [`Roles::tables`]. Each colour is given for light mode, then
+/// dark mode.
+///
+/// ```
+/// use navree_ui::theme::{Rgb, TableRoles};
+///
+/// let tables = TableRoles::new()
+///     .head_fill(Rgb::hex(0xf3f4f6), Rgb::hex(0x111827))
+///     .head_text(Rgb::hex(0x374151), Rgb::hex(0xd1d5db));
+/// assert!(!tables.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct TableRoles([Option<Pair>; TABLES_LEN]);
+
+impl TableRoles {
+    /// Every table colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; TABLES_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Table header background (`--table-head`). Without it: none on `Table`, `ink-1` on
+    /// `DataTable`.
+    pub const fn head_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// Table header text (`--table-head-fg`). Without it: `fg-2` on `Table`, `fg` on
+    /// `DataTable`.
+    pub const fn head_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Whether no table colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// Application shell colour roles, given to [`Roles::shell`]. Each colour is given for light
+/// mode, then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{Rgb, ShellRoles};
+///
+/// let shell = ShellRoles::new()
+///     .sidebar_line(Rgb::hex(0xe5e7eb), Rgb::hex(0x1f2937))
+///     .current_fill(Rgb::hex(0xe0e7ff), Rgb::hex(0x1e1b4b));
+/// assert!(!shell.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct ShellRoles([Option<Pair>; SHELL_LEN]);
+
+impl ShellRoles {
+    /// Every shell colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; SHELL_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Sidebar divider border (`--sidebar-line`). Without it: `line`.
+    pub const fn sidebar_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// Sidebar navigation group label text (`--nav-label`). Without it: `shell-muted`, then
+    /// `fg-3`.
+    pub const fn group_label(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Rule after a sidebar navigation group label (`--nav-rule`), drawn by ruled group-label
+    /// looks. Without it: `line-2`.
+    pub const fn group_rule(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// Current sidebar link background (`--nav-current`). Without it: `ink-3`.
+    pub const fn current_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// Sidebar link count chip background (`--nav-count`), drawn by the chip look. Without it:
+    /// `ink-3`.
+    pub const fn count_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// Sidebar link count text (`--nav-count-fg`). Without it: `shell-muted`, then `fg-3`.
+    pub const fn count_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// Record header card border (`--record-line`). Without it: `line`.
+    pub const fn record_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// Whether no shell colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// Toast and empty-state colour roles, given to [`Roles::feedback`]. Each colour is given for
+/// light mode, then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{FeedbackRoles, Rgb};
+///
+/// let feedback = FeedbackRoles::new()
+///     .toast_fill(Rgb::hex(0xffffff), Rgb::hex(0x111827))
+///     .empty_media_fill(Rgb::hex(0xf3f4f6), Rgb::hex(0x1f2937));
+/// assert!(!feedback.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct FeedbackRoles([Option<Pair>; FEEDBACK_LEN]);
+
+impl FeedbackRoles {
+    /// Every feedback colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; FEEDBACK_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Toast surface background (`--toast`). Without it: `ink-2`.
+    pub const fn toast_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// Empty and state media container background (`--empty-media`). Without it: `ink-2`.
+    pub const fn empty_media_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Empty and state media icon colour (`--empty-media-fg`), checked at 3:1. Without it: `fg`.
+    pub const fn empty_media_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// Empty and state media container border (`--empty-media-line`). Without it: none.
+    pub const fn empty_media_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// Whether no feedback colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// Filter chip colour roles, given to [`Roles::chips`]. Each colour is given for light mode,
+/// then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{ChipRoles, Rgb};
+///
+/// let chips = ChipRoles::new()
+///     .fill(Rgb::hex(0xffffff), Rgb::hex(0x111827))
+///     .text(Rgb::hex(0x111827), Rgb::hex(0xf9fafb));
+/// assert!(!chips.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct ChipRoles([Option<Pair>; CHIPS_LEN]);
+
+impl ChipRoles {
+    /// Every chip colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; CHIPS_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Chip background (`--chip`). Without it: `card`, then `ink-1`.
+    pub const fn fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// Chip border (`--chip-line`). Without it: `line-2`.
+    pub const fn line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(1, light, dark)
+    }
+
+    /// Chip label text (`--chip-fg`). Without it: `fg`.
+    pub const fn text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(2, light, dark)
+    }
+
+    /// Chip count text (`--chip-count`). Without it: `fg-2`.
+    pub const fn count(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(3, light, dark)
+    }
+
+    /// Selected chip background (`--chip-current`). Without it: `ink-3`.
+    pub const fn current_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// Selected chip border (`--chip-current-line`). Without it: `line-3`.
+    pub const fn current_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// Selected chip count text (`--chip-current-count`). Without it: `link`, then `fg`.
+    pub const fn current_count(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
+    }
+
+    /// Whether no chip colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
+/// Colours for things one token paints today, each in both palettes and each falling back
+/// to today's value: white cards beside an off-white sidebar, a ghost button in the text's own
+/// colour, grouped part roles, tones and the inverse surface. A theme takes them with
+/// [`Theme::with_roles`](super::Theme::with_roles), which refuses any whose contrast falls
+/// short in light or in dark. Each colour is given for a page in light mode, then in dark mode.
 ///
 /// ```
 /// use navree_ui::theme::{Inverse, Rgb, Roles, Theme, ThemeId};
@@ -198,31 +805,61 @@ impl Inverse {
 ///     .unwrap();
 /// assert!(theme.css().unwrap().contains("--card:light-dark(#ffffff,#0f1411)"));
 /// ```
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[must_use]
-pub struct Roles([Option<Pair>; ROLES]);
+pub struct Roles {
+    plain: [Option<Pair>; ROLES],
+    parts: [Option<Pair>; PART_ROLES],
+    tones: Tones,
+}
+
+// An array longer than 32 has no `Default` of its own.
+impl Default for Roles {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Roles {
-    /// No role set: every thing in its token's colour.
+    /// The longest `-r` short-form segment: `-r` plus 16 roles × 13 bytes.
+    pub(crate) const PLAIN_FORM_MOST: usize = 2 + ROLES * 13;
+
+    /// The longest `-p` short-form segment: `-p` plus 47 part roles × 14 bytes.
+    pub(crate) const PARTS_FORM_MOST: usize = 2 + PART_ROLES * 14;
+
+    /// No role or tone set: every thing in its token's colour.
     pub const fn new() -> Self {
-        Self([None; ROLES])
+        Self {
+            plain: [None; ROLES],
+            parts: [None; PART_ROLES],
+            tones: Tones::new(),
+        }
     }
 
     const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
-        self.0[at] = Some((light, dark));
+        self.plain[at] = Some((light, dark));
+        self
+    }
+
+    const fn put_parts<const N: usize>(mut self, from: usize, group: [Option<Pair>; N]) -> Self {
+        let mut at = 0;
+        while at < N {
+            self.parts[from + at] = group[at];
+            at += 1;
+        }
         self
     }
 
     /// Cards, stats, fact cards, tables, dialogs, sheets, popovers and menus: the surfaces
     /// above the page. Without it, `ink-1`, which the sidebar and a table's header keep.
     pub const fn card(self, light: Rgb, dark: Rgb) -> Self {
-        self.with(0, light, dark)
+        self.with(CARD, light, dark)
     }
 
     /// Inputs, text areas, selects, input groups, checkboxes and radios, the select and
     /// combobox controls and the phone input. Without it, `ink-1`.
     pub const fn field(self, light: Rgb, dark: Rgb) -> Self {
-        self.with(1, light, dark)
+        self.with(FIELD, light, dark)
     }
 
     /// The text of a ghost button, such as the icon buttons of a top bar. Without it, `fg-2`.
@@ -233,7 +870,7 @@ impl Roles {
     /// The sidebar's quieter text: the brand's context line, the user's email, the groups'
     /// labels and the counts. Without it, `fg-3`.
     pub const fn shell_muted(self, light: Rgb, dark: Rgb) -> Self {
-        self.with(3, light, dark)
+        self.with(SHELL_MUTED, light, dark)
     }
 
     /// The track of segmented tabs and of a segmented button group. Without it, `ink-2`.
@@ -253,12 +890,12 @@ impl Roles {
 
     /// The text of a sidebar link at rest. Without it, `fg-2`.
     pub const fn nav_text(self, light: Rgb, dark: Rgb) -> Self {
-        self.with(7, light, dark)
+        self.with(NAV_FG, light, dark)
     }
 
     /// The text of the sidebar's current link. Without it, `fg`.
     pub const fn nav_text_current(self, light: Rgb, dark: Rgb) -> Self {
-        self.with(8, light, dark)
+        self.with(NAV_FG_CURRENT, light, dark)
     }
 
     /// The `/` between the crumbs of a breadcrumb. Without it, `fg-3`. It is a mark with no
@@ -268,41 +905,100 @@ impl Roles {
         self.with(9, light, dark)
     }
 
+    /// Link text: the link button's text, a hovered table link, a link-style toast action and a
+    /// selected filter chip's count (`--link`). Without it, `fg`.
+    pub const fn link(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(LINK, light, dark)
+    }
+
     /// The inverse surface's colours, in place of any set before.
     pub const fn inverse(mut self, inverse: Inverse) -> Self {
         let mut at = 0;
         while at < ROLES - INVERSE {
-            self.0[INVERSE + at] = inverse.0[at];
+            self.plain[INVERSE + at] = inverse.0[at];
             at += 1;
         }
         self
     }
 
-    /// Whether no role is set.
-    pub fn is_default(&self) -> bool {
-        self.0.iter().all(Option::is_none)
+    /// Button colour roles, in place of any set before.
+    pub const fn buttons(self, buttons: ButtonRoles) -> Self {
+        self.put_parts(BUTTONS_AT, buttons.0)
     }
 
-    /// Every role set, with its colours, in [`TABLE`]'s order.
+    /// Field colour roles, in place of any set before.
+    pub const fn fields(self, fields: FieldRoles) -> Self {
+        self.put_parts(FIELDS_AT, fields.0)
+    }
+
+    /// Table colour roles, in place of any set before.
+    pub const fn tables(self, tables: TableRoles) -> Self {
+        self.put_parts(TABLES_AT, tables.0)
+    }
+
+    /// Application shell colour roles, in place of any set before.
+    pub const fn shell(self, shell: ShellRoles) -> Self {
+        self.put_parts(SHELL_AT, shell.0)
+    }
+
+    /// Toast and empty-state colour roles, in place of any set before.
+    pub const fn feedback(self, feedback: FeedbackRoles) -> Self {
+        self.put_parts(FEEDBACK_AT, feedback.0)
+    }
+
+    /// Filter chip colour roles, in place of any set before.
+    pub const fn chips(self, chips: ChipRoles) -> Self {
+        self.put_parts(CHIPS_AT, chips.0)
+    }
+
+    /// Status and category tone colours and mappings, in place of any set before.
+    pub const fn tones(mut self, tones: Tones) -> Self {
+        self.tones = tones;
+        self
+    }
+
+    /// Whether no role or tone is set.
+    pub fn is_default(&self) -> bool {
+        self.plain.iter().all(Option::is_none)
+            && self.parts.iter().all(Option::is_none)
+            && self.tones.is_empty()
+    }
+
+    /// Every `-r` role set, with its colours, in [`TABLE`]'s order.
     fn values(&self) -> impl Iterator<Item = (usize, &'static Role, Pair)> + '_ {
         TABLE
             .iter()
             .enumerate()
-            .filter_map(|(at, role)| self.0[at].map(|pair| (at, role, pair)))
+            .filter_map(|(at, role)| self.plain[at].map(|pair| (at, role, pair)))
     }
 
-    /// The plain roles' colours in one palette.
+    /// Every `-p` part role set, with its colours, in [`PART_TABLE`]'s order.
+    fn part_values(&self) -> impl Iterator<Item = (usize, &'static PartRole, Pair)> + '_ {
+        PART_TABLE
+            .iter()
+            .enumerate()
+            .filter_map(|(at, role)| self.parts[at].map(|pair| (at, role, pair)))
+    }
+
+    /// The plain `-r` roles' colours in one palette.
     fn plain(&self, side: Side) -> [Option<Rgb>; INVERSE] {
         let mut out = [None; INVERSE];
         for (at, colour) in out.iter_mut().enumerate() {
-            *colour = self.0[at].map(|pair| pick(pair, side));
+            *colour = self.plain[at].map(|pair| pick(pair, side));
         }
         out
     }
 
     /// Whether any part of the inverse surface is set.
     fn has_inverse(&self) -> bool {
-        self.0[INVERSE..].iter().any(Option::is_some)
+        self.plain[INVERSE..].iter().any(Option::is_some)
+    }
+
+    /// Whether any disabled-field role is set.
+    fn has_disabled_field(&self) -> bool {
+        self.parts[FIELD_DISABLED].is_some()
+            || self.parts[FIELD_DISABLED_LINE].is_some()
+            || self.parts[FIELD_DISABLED_FG].is_some()
     }
 
     /// The palette and the plain roles inside the inverse surface, on a page in `side`'s
@@ -313,7 +1009,7 @@ impl Roles {
         let mut palette = *spec.palette(other);
         let mut plain = self.plain(other);
         for at in INVERSE..ROLES {
-            let Some(pair) = self.0[at] else { continue };
+            let Some(pair) = self.plain[at] else { continue };
             let colour = pick(pair, side);
             let (tokens, roles) = inverse_tokens(at);
             for token in tokens {
@@ -334,41 +1030,506 @@ impl Roles {
     /// The inverse part that sets `token` inside the surface, if one does.
     fn part_of(&self, token: Token) -> Option<&'static str> {
         (INVERSE..ROLES)
-            .find(|at| self.0[*at].is_some() && inverse_tokens(*at).0.contains(&token))
+            .find(|at| self.plain[*at].is_some() && inverse_tokens(*at).0.contains(&token))
             .map(|at| TABLE[at].name)
     }
 
-    /// The text pairs that fall short, each by the role it draws, with what and why: empty
-    /// when every role reads in both palettes.
+    /// The pairs that fall short, each by the role it draws, with what and why: empty
+    /// when every role and tone reads in both palettes.
     pub(crate) fn errors(&self, spec: &ThemeSpec) -> Vec<(String, String)> {
         let mut out: Vec<(String, String)> = Vec::new();
         if self.is_default() {
             return out;
         }
         for side in Side::BOTH {
-            check(spec.palette(side), &self.plain(side), side, None, &mut out);
+            let palette = spec.palette(side);
+            check(palette, &self.plain(side), side, None, &mut out);
             if self.has_inverse() {
-                let (palette, plain) = self.inside(spec, side);
-                check(&palette, &plain, side, Some(self), &mut out);
+                let (inv_palette, inv_plain) = self.inside(spec, side);
+                check(&inv_palette, &inv_plain, side, Some(self), &mut out);
             }
+            self.check_declared(palette, side, &mut out);
         }
+        self.tones.errors(spec, self.plain[CARD], &mut out);
         out
     }
 
-    /// `;--name:colour` for each plain role set, `light-dark()` when the palettes differ.
+    /// Measures every declared-pair role (`nav-fg`, `nav-fg-current`, `link` and all 47 part
+    /// roles) only in the pairs it is drawn in, for one palette.
+    fn check_declared(&self, palette: &Palette, side: Side, out: &mut Vec<(String, String)>) {
+        let plain = |at: usize| self.plain[at].map(|pair| pick(pair, side));
+        let part = |at: usize| self.parts[at].map(|pair| pick(pair, side));
+
+        let page = (palette.get(Token::Ink0), "ink-0");
+        let sidebar = (palette.get(Token::Ink1), "ink-1");
+        let card = match plain(CARD) {
+            Some(c) => (c, "card"),
+            None => (palette.get(Token::Ink1), "ink-1"),
+        };
+        let field = match plain(FIELD) {
+            Some(c) => (c, "field"),
+            None => (palette.get(Token::Ink1), "ink-1"),
+        };
+        let fg = (palette.get(Token::Fg), "fg");
+        let fg2 = (palette.get(Token::Fg2), "fg-2");
+        let fg3 = (palette.get(Token::Fg3), "fg-3");
+        let ink2 = (palette.get(Token::Ink2), "ink-2");
+        let ink3 = (palette.get(Token::Ink3), "ink-3");
+        let accent = palette.get(Token::Accent);
+        let accent_ink = (palette.get(Token::AccentInk), "accent-ink");
+        let danger = (palette.get(Token::Danger), "danger");
+        let shell_muted = match plain(SHELL_MUTED) {
+            Some(c) => (c, "shell-muted"),
+            None => fg3,
+        };
+        let link = match plain(LINK) {
+            Some(c) => (c, "link"),
+            None => fg,
+        };
+
+        // nav-fg: on sidebar surface (ink-1) and hover (ink-2).
+        if let Some(nav_fg) = plain(NAV_FG) {
+            check_declared_pair("nav-fg", (nav_fg, "nav-fg"), sidebar, 4.5, side, out);
+            check_declared_pair("nav-fg", (nav_fg, "nav-fg"), ink2, 4.5, side, out);
+        }
+
+        // nav-fg-current / nav-current: on the current item (nav-current or ink-3).
+        if plain(NAV_FG_CURRENT).is_some() || part(NAV_CURRENT).is_some() {
+            let text = match plain(NAV_FG_CURRENT) {
+                Some(c) => (c, "nav-fg-current"),
+                None => fg,
+            };
+            let bg = match part(NAV_CURRENT) {
+                Some(c) => (c, "nav-current"),
+                None => ink3,
+            };
+            let owner = if plain(NAV_FG_CURRENT).is_some() {
+                "nav-fg-current"
+            } else {
+                "nav-current"
+            };
+            check_declared_pair(owner, text, bg, 4.5, side, out);
+        }
+
+        // link: text on page, card, sidebar.
+        if let Some(link_c) = plain(LINK) {
+            check_declared_pair("link", (link_c, "link"), page, 4.5, side, out);
+            check_declared_pair("link", (link_c, "link"), card, 4.5, side, out);
+            check_declared_pair("link", (link_c, "link"), sidebar, 4.5, side, out);
+        }
+
+        // Buttons: secondary rest, hover, active.
+        let btn_base = match part(BTN_FILL) {
+            Some(c) => (c, "button"),
+            None => ink3,
+        };
+        let btn_fg = match part(BTN_FG) {
+            Some(c) => (c, "button-fg"),
+            None => fg,
+        };
+        if part(BTN_FILL).is_some() || part(BTN_FG).is_some() {
+            let owner = if part(BTN_FG).is_some() {
+                "button-fg"
+            } else {
+                "button"
+            };
+            check_declared_pair(owner, btn_fg, btn_base, 4.5, side, out);
+        }
+        let btn_hover_bg = match part(BTN_HOVER) {
+            Some(c) => (c, "button-hover".to_owned()),
+            None => (
+                btn_base.0.mix(fg.0, 0.15),
+                format!("{} 85% into fg", btn_base.1),
+            ),
+        };
+        if part(BTN_FILL).is_some() || part(BTN_FG).is_some() || part(BTN_HOVER).is_some() {
+            let owner = if part(BTN_FG).is_some() {
+                "button-fg"
+            } else if part(BTN_HOVER).is_some() {
+                "button-hover"
+            } else {
+                "button"
+            };
+            check_declared_pair(
+                owner,
+                btn_fg,
+                (btn_hover_bg.0, &btn_hover_bg.1),
+                4.5,
+                side,
+                out,
+            );
+        }
+        if part(BTN_ACTIVE).is_some() || part(BTN_ACTIVE_FG).is_some() {
+            let active_fg = match part(BTN_ACTIVE_FG) {
+                Some(c) => (c, "button-active-fg"),
+                None => btn_fg,
+            };
+            let active_bg = match part(BTN_ACTIVE) {
+                Some(c) => (c, "button-active"),
+                None => (btn_hover_bg.0, btn_hover_bg.1.as_str()),
+            };
+            let owner = if part(BTN_ACTIVE_FG).is_some() {
+                "button-active-fg"
+            } else {
+                "button-active"
+            };
+            check_declared_pair(owner, active_fg, active_bg, 4.5, side, out);
+        }
+
+        // Buttons: primary hover, primary active.
+        if let Some(bg) = part(BTN_PRIMARY_HOVER) {
+            check_declared_pair(
+                "primary-hover",
+                accent_ink,
+                (bg, "primary-hover"),
+                4.5,
+                side,
+                out,
+            );
+        }
+        if let Some(bg) = part(BTN_PRIMARY_ACTIVE) {
+            check_declared_pair(
+                "primary-active",
+                accent_ink,
+                (bg, "primary-active"),
+                4.5,
+                side,
+                out,
+            );
+        }
+        let _ = accent;
+
+        // Buttons: outline rest & hover.
+        let outline_fg = match part(BTN_OUTLINE_FG) {
+            Some(c) => (c, "outline-fg"),
+            None => fg,
+        };
+        if let Some(bg) = part(BTN_OUTLINE_FILL) {
+            let owner = if part(BTN_OUTLINE_FG).is_some() {
+                "outline-fg"
+            } else {
+                "outline"
+            };
+            check_declared_pair(owner, outline_fg, (bg, "outline"), 4.5, side, out);
+        } else if let Some(text) = part(BTN_OUTLINE_FG) {
+            check_declared_pair("outline-fg", (text, "outline-fg"), page, 4.5, side, out);
+            check_declared_pair("outline-fg", (text, "outline-fg"), card, 4.5, side, out);
+        }
+        if part(BTN_OUTLINE_FG).is_some() || part(BTN_OUTLINE_HOVER).is_some() {
+            let bg = match part(BTN_OUTLINE_HOVER) {
+                Some(c) => (c, "outline-hover"),
+                None => ink2,
+            };
+            let owner = if part(BTN_OUTLINE_FG).is_some() {
+                "outline-fg"
+            } else {
+                "outline-hover"
+            };
+            check_declared_pair(owner, outline_fg, bg, 4.5, side, out);
+        }
+
+        // Buttons: destructive rest & hover.
+        let destructive_fg = match part(BTN_DESTRUCTIVE_FG) {
+            Some(c) => (c, "destructive-fg"),
+            None => danger,
+        };
+        if let Some(bg) = part(BTN_DESTRUCTIVE_FILL) {
+            let owner = if part(BTN_DESTRUCTIVE_FG).is_some() {
+                "destructive-fg"
+            } else {
+                "destructive"
+            };
+            check_declared_pair(owner, destructive_fg, (bg, "destructive"), 4.5, side, out);
+        } else if let Some(text) = part(BTN_DESTRUCTIVE_FG) {
+            let over_page = danger.0.over(page.0, 0.10);
+            let over_card = danger.0.over(card.0, 0.10);
+            let card_tint = format!("danger 10% over {}", card.1);
+            check_declared_pair(
+                "destructive-fg",
+                (text, "destructive-fg"),
+                (over_page, "danger 10% over ink-0"),
+                4.5,
+                side,
+                out,
+            );
+            check_declared_pair(
+                "destructive-fg",
+                (text, "destructive-fg"),
+                (over_card, &card_tint),
+                4.5,
+                side,
+                out,
+            );
+        }
+        if let Some(bg) = part(BTN_DESTRUCTIVE_HOVER) {
+            let owner = if part(BTN_DESTRUCTIVE_FG).is_some() {
+                "destructive-fg"
+            } else {
+                "destructive-hover"
+            };
+            check_declared_pair(
+                owner,
+                destructive_fg,
+                (bg, "destructive-hover"),
+                4.5,
+                side,
+                out,
+            );
+        } else if let Some(text) = part(BTN_DESTRUCTIVE_FG) {
+            let over_page = danger.0.over(page.0, 0.18);
+            let over_card = danger.0.over(card.0, 0.18);
+            let card_tint = format!("danger 18% over {}", card.1);
+            check_declared_pair(
+                "destructive-fg",
+                (text, "destructive-fg"),
+                (over_page, "danger 18% over ink-0"),
+                4.5,
+                side,
+                out,
+            );
+            check_declared_pair(
+                "destructive-fg",
+                (text, "destructive-fg"),
+                (over_card, &card_tint),
+                4.5,
+                side,
+                out,
+            );
+        }
+
+        // Fields: placeholder, required, invalid-line (3:1), readonly, disabled (3:1).
+        if let Some(c) = part(FIELD_PLACEHOLDER) {
+            check_declared_pair("placeholder", (c, "placeholder"), field, 4.5, side, out);
+        }
+        if let Some(c) = part(FIELD_REQUIRED) {
+            check_declared_pair(
+                "field-required",
+                (c, "field-required"),
+                page,
+                4.5,
+                side,
+                out,
+            );
+            check_declared_pair(
+                "field-required",
+                (c, "field-required"),
+                card,
+                4.5,
+                side,
+                out,
+            );
+        }
+        if let Some(c) = part(FIELD_INVALID_LINE) {
+            check_declared_pair("invalid-line", (c, "invalid-line"), field, 3.0, side, out);
+        }
+        if let Some(bg) = part(FIELD_READONLY) {
+            check_declared_pair("field-readonly", fg, (bg, "field-readonly"), 4.5, side, out);
+        }
+        if part(FIELD_DISABLED).is_some() || part(FIELD_DISABLED_FG).is_some() {
+            let text = match part(FIELD_DISABLED_FG) {
+                Some(c) => (c, "field-disabled-fg"),
+                None => fg,
+            };
+            let bg = match part(FIELD_DISABLED) {
+                Some(c) => (c, "field-disabled"),
+                None => field,
+            };
+            let owner = if part(FIELD_DISABLED_FG).is_some() {
+                "field-disabled-fg"
+            } else {
+                "field-disabled"
+            };
+            check_declared_pair(owner, text, bg, 3.0, side, out);
+        }
+
+        // Tables: head-fill, head-text.
+        match (part(TABLE_HEAD), part(TABLE_HEAD_FG)) {
+            (Some(bg), Some(text)) => {
+                check_declared_pair(
+                    "table-head-fg",
+                    (text, "table-head-fg"),
+                    (bg, "table-head"),
+                    4.5,
+                    side,
+                    out,
+                );
+            }
+            (Some(bg), None) => {
+                check_declared_pair("table-head", fg2, (bg, "table-head"), 4.5, side, out);
+                check_declared_pair("table-head", fg, (bg, "table-head"), 4.5, side, out);
+            }
+            (None, Some(text)) => {
+                check_declared_pair(
+                    "table-head-fg",
+                    (text, "table-head-fg"),
+                    sidebar,
+                    4.5,
+                    side,
+                    out,
+                );
+                check_declared_pair(
+                    "table-head-fg",
+                    (text, "table-head-fg"),
+                    card,
+                    4.5,
+                    side,
+                    out,
+                );
+            }
+            (None, None) => {}
+        }
+
+        // Shell: group-label, count-fill, count-text.
+        if let Some(c) = part(NAV_LABEL) {
+            check_declared_pair("nav-label", (c, "nav-label"), sidebar, 4.5, side, out);
+        }
+        if part(NAV_COUNT).is_some() || part(NAV_COUNT_FG).is_some() {
+            let text = match part(NAV_COUNT_FG) {
+                Some(c) => (c, "nav-count-fg"),
+                None => shell_muted,
+            };
+            let bg = match part(NAV_COUNT) {
+                Some(c) => (c, "nav-count"),
+                None => sidebar,
+            };
+            let owner = if part(NAV_COUNT_FG).is_some() {
+                "nav-count-fg"
+            } else {
+                "nav-count"
+            };
+            check_declared_pair(owner, text, bg, 4.5, side, out);
+        }
+
+        // Feedback: toast, empty-media (3:1).
+        if let Some(bg) = part(TOAST) {
+            check_declared_pair("toast", fg, (bg, "toast"), 4.5, side, out);
+            check_declared_pair("toast", fg2, (bg, "toast"), 4.5, side, out);
+            if plain(LINK).is_some() {
+                check_declared_pair("toast", link, (bg, "toast"), 4.5, side, out);
+            }
+        }
+        if part(EMPTY_MEDIA).is_some() || part(EMPTY_MEDIA_FG).is_some() {
+            let text = match part(EMPTY_MEDIA_FG) {
+                Some(c) => (c, "empty-media-fg"),
+                None => fg,
+            };
+            let bg = match part(EMPTY_MEDIA) {
+                Some(c) => (c, "empty-media"),
+                None => ink2,
+            };
+            let owner = if part(EMPTY_MEDIA_FG).is_some() {
+                "empty-media-fg"
+            } else {
+                "empty-media"
+            };
+            check_declared_pair(owner, text, bg, 3.0, side, out);
+        }
+
+        // Chips: fill, text, count, current-fill, current-count.
+        let chip_bg = match part(CHIP_FILL) {
+            Some(c) => (c, "chip"),
+            None => card,
+        };
+        let chip_fg = match part(CHIP_FG) {
+            Some(c) => (c, "chip-fg"),
+            None => fg,
+        };
+        let chip_current_bg = match part(CHIP_CURRENT) {
+            Some(c) => (c, "chip-current"),
+            None => ink3,
+        };
+        if part(CHIP_FILL).is_some() || part(CHIP_FG).is_some() {
+            let owner = if part(CHIP_FG).is_some() {
+                "chip-fg"
+            } else {
+                "chip"
+            };
+            check_declared_pair(owner, chip_fg, chip_bg, 4.5, side, out);
+        }
+        if part(CHIP_FILL).is_some() || part(CHIP_COUNT).is_some() {
+            let count = match part(CHIP_COUNT) {
+                Some(c) => (c, "chip-count"),
+                None => fg2,
+            };
+            let owner = if part(CHIP_COUNT).is_some() {
+                "chip-count"
+            } else {
+                "chip"
+            };
+            check_declared_pair(owner, count, chip_bg, 4.5, side, out);
+        }
+        if part(CHIP_CURRENT).is_some() || part(CHIP_FG).is_some() {
+            let owner = if part(CHIP_FG).is_some() {
+                "chip-fg"
+            } else {
+                "chip-current"
+            };
+            check_declared_pair(owner, chip_fg, chip_current_bg, 4.5, side, out);
+        }
+        if part(CHIP_CURRENT).is_some() || part(CHIP_CURRENT_COUNT).is_some() {
+            let count = match part(CHIP_CURRENT_COUNT) {
+                Some(c) => (c, "chip-current-count"),
+                None => link,
+            };
+            let owner = if part(CHIP_CURRENT_COUNT).is_some() {
+                "chip-current-count"
+            } else {
+                "chip-current"
+            };
+            check_declared_pair(owner, count, chip_current_bg, 4.5, side, out);
+        }
+    }
+
+    /// `;--name:colour` for each plain role, part role and tone set, `light-dark()` when the
+    /// palettes differ.
     pub(crate) fn css(&self, out: &mut String) {
         for (_, role, pair) in self.values().filter(|(at, _, _)| *at < INVERSE) {
             let _ = write!(out, ";--{}:", role.name);
-            colour(out, pair);
+            write_colour(out, pair);
         }
+        for (_, role, pair) in self.part_values() {
+            let _ = write!(out, ";--{}:", role.name);
+            write_colour(out, pair);
+        }
+        if self.parts[3].is_some() && self.parts[5].is_none() {
+            out.push_str(";--button-active:var(--button-hover)");
+        }
+        if self.parts[2].is_some() && self.parts[7].is_none() {
+            out.push_str(";--button-active-fg:var(--button-fg)");
+        }
+        if self.parts[8].is_some() && self.parts[9].is_none() {
+            out.push_str(";--primary-active:var(--primary-hover)");
+        }
+        if self.has_disabled_field() {
+            out.push_str(";--field-disabled-opacity:1");
+        }
+        self.tones.css(out);
     }
 
     /// The custom properties it sets on the theme's block, which a part of the page drawn
     /// in another theme must not inherit.
-    pub(crate) fn names(&self) -> impl Iterator<Item = &'static str> + '_ {
-        self.values()
+    pub(crate) fn names(&self) -> impl Iterator<Item = String> + '_ {
+        let plain = self
+            .values()
             .filter(|(at, _, _)| *at < INVERSE)
-            .map(|(_, role, _)| role.name)
+            .map(|(_, role, _)| role.name.to_owned());
+        let parts = self.part_values().map(|(_, role, _)| role.name.to_owned());
+        let button_active = (self.parts[3].is_some() && self.parts[5].is_none())
+            .then(|| "button-active".to_owned());
+        let button_active_fg = (self.parts[2].is_some() && self.parts[7].is_none())
+            .then(|| "button-active-fg".to_owned());
+        let primary_active = (self.parts[8].is_some() && self.parts[9].is_none())
+            .then(|| "primary-active".to_owned());
+        let opacity = self
+            .has_disabled_field()
+            .then(|| "field-disabled-opacity".to_owned());
+        plain
+            .chain(parts)
+            .chain(button_active)
+            .chain(button_active_fg)
+            .chain(primary_active)
+            .chain(opacity)
+            .chain(self.tones.names())
     }
 
     /// The inverse surface's block for the theme `key`, or nothing when it sets no part.
@@ -383,10 +1544,10 @@ impl Roles {
         let mut put = |out: &mut String, name: &str, pair: Pair| {
             let _ = write!(out, "{}--{name}:", if first { "" } else { ";" });
             first = false;
-            colour(out, (pair.1, pair.0));
+            write_colour(out, (pair.1, pair.0));
         };
         for at in INVERSE..ROLES {
-            let Some(pair) = self.0[at] else { continue };
+            let Some(pair) = self.plain[at] else { continue };
             let (tokens, roles) = inverse_tokens(at);
             for token in tokens {
                 put(out, token.name(), pair);
@@ -396,7 +1557,7 @@ impl Roles {
             }
         }
         // What the accent moves toward on hover follows the text on it.
-        if self.0[INVERSE].is_some() || self.0[INVERSE + 3].is_some() {
+        if self.plain[INVERSE].is_some() || self.plain[INVERSE + 3].is_some() {
             let light = self.inside(spec, Side::Light).0.hover_mix();
             let dark = self.inside(spec, Side::Dark).0.hover_mix();
             put(out, "hover-mix", (light, dark));
@@ -404,31 +1565,49 @@ impl Roles {
         out.push_str("}\n");
     }
 
-    /// Its part of the short form: `-r`, then each role set as its letter and its two
-    /// colours' digits, light first. Nothing when no role is set.
+    /// Its part of the short form: `-r` for plain and inverse roles, `-p` for grouped part roles,
+    /// and `-o` for tones. Each segment is omitted when empty.
     pub(crate) fn form(&self, out: &mut String) {
-        if self.is_default() {
-            return;
+        if self.plain.iter().any(Option::is_some) {
+            out.push_str("-r");
+            let mut set: Vec<_> = self.values().collect();
+            set.sort_by_key(|(_, role, _)| role.key);
+            for (_, role, (light, dark)) in set {
+                out.push(role.key);
+                light.write_digits(out);
+                dark.write_digits(out);
+            }
         }
-        out.push_str("-r");
-        let mut set: Vec<_> = self.values().collect();
-        set.sort_by_key(|(_, role, _)| role.key);
-        for (_, role, (light, dark)) in set {
-            out.push(role.key);
-            light.write_digits(out);
-            dark.write_digits(out);
+        if self.parts.iter().any(Option::is_some) {
+            out.push_str("-p");
+            let mut set: Vec<_> = self.part_values().collect();
+            set.sort_by_key(|(_, role, _)| (role.group, role.key));
+            for (_, role, (light, dark)) in set {
+                out.push(role.group);
+                out.push(role.key);
+                light.write_digits(out);
+                dark.write_digits(out);
+            }
         }
+        self.tones.form(out);
     }
 
-    /// Reads the short form's roles (the text after `-r`). `None` for anything but roles in
-    /// order, each with twelve lower-case hex digits.
+    /// Reads the short form's `-r` roles (the text after `-r`) into a fresh [`Roles`].
+    #[cfg(test)]
     pub(crate) fn read_form(text: &str) -> Option<Self> {
         let mut roles = Self::new();
-        let mut rest = text;
-        let mut last = None;
-        if rest.is_empty() {
+        roles.read_plain_form(text)?;
+        Some(roles)
+    }
+
+    /// Reads the short form's `-r` segment (the text after `-r`) into `self`. `None` for
+    /// anything but roles in key order, each with twelve lower-case hex digits.
+    pub(crate) fn read_plain_form(&mut self, text: &str) -> Option<()> {
+        if text.is_empty() || self.plain.iter().any(Option::is_some) {
             return None;
         }
+        let mut rest = text;
+        let mut last = None;
         while let Some(key) = rest.chars().next() {
             if last.is_some_and(|last| key <= last) {
                 return None;
@@ -443,20 +1622,71 @@ impl Roles {
                 return None;
             }
             let read = |from: usize| u32::from_str_radix(&digits[from..from + 6], 16).ok();
-            roles.0[at] = Some((Rgb::hex(read(0)?), Rgb::hex(read(6)?)));
+            self.plain[at] = Some((Rgb::hex(read(0)?), Rgb::hex(read(6)?)));
             rest = &rest[key.len_utf8() + 12..];
         }
-        Some(roles)
+        Some(())
     }
 
-    /// Its stored form: each role by its name, with its light and dark colours.
+    /// Reads the short form's `-p` segment (the text after `-p`) into `self`. `None` for
+    /// anything but two-letter keys in order, each with twelve lower-case hex digits.
+    pub(crate) fn read_parts_form(&mut self, text: &str) -> Option<()> {
+        if text.is_empty() || self.parts.iter().any(Option::is_some) {
+            return None;
+        }
+        let mut rest = text;
+        let mut last: Option<(char, char)> = None;
+        while let Some(group) = rest.chars().next() {
+            let key = rest.get(1..)?.chars().next()?;
+            let pair_key = (group, key);
+            if last.is_some_and(|last| pair_key <= last) {
+                return None;
+            }
+            last = Some(pair_key);
+            let at = PART_TABLE
+                .iter()
+                .position(|role| role.group == group && role.key == key)?;
+            let digits = rest.get(2..14)?;
+            if !digits
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return None;
+            }
+            let read = |from: usize| u32::from_str_radix(&digits[from..from + 6], 16).ok();
+            self.parts[at] = Some((Rgb::hex(read(0)?), Rgb::hex(read(6)?)));
+            rest = &rest[14..];
+        }
+        Some(())
+    }
+
+    /// Reads the short form's `-o` segment (the text after `-o`) into `self`.
+    pub(crate) fn read_tones_form(&mut self, text: &str) -> Option<()> {
+        if !self.tones.is_empty() {
+            return None;
+        }
+        self.tones = Tones::read_form(text)?;
+        Some(())
+    }
+
+    /// Its stored form: each role by its property name, with its light and dark colours, and
+    /// `tones` when set.
     pub(crate) fn json(&self) -> Value {
         let mut map = Map::new();
-        for (_, role, (light, dark)) in self.values() {
+        let mut insert_pair = |name: &str, (light, dark): Pair| {
             let mut pair = Map::new();
             pair.insert("light".to_owned(), Value::String(light.to_hex()));
             pair.insert("dark".to_owned(), Value::String(dark.to_hex()));
-            map.insert(role.name.to_owned(), Value::Object(pair));
+            map.insert(name.to_owned(), Value::Object(pair));
+        };
+        for (_, role, pair) in self.values() {
+            insert_pair(role.name, pair);
+        }
+        for (_, role, pair) in self.part_values() {
+            insert_pair(role.name, pair);
+        }
+        if !self.tones.is_empty() {
+            map.insert("tones".to_owned(), self.tones.json());
         }
         Value::Object(map)
     }
@@ -472,45 +1702,27 @@ impl Roles {
             return roles;
         };
         for (name, value) in map {
-            let at = format!("roles.{}", super::codec::clip(name));
-            let Some(index) = TABLE.iter().position(|role| role.name == name) else {
-                errors.push((at, "This is not a colour role.".to_owned()));
-                continue;
-            };
-            let Value::Object(pair) = value else {
-                errors.push((at, "Give a light and a dark colour.".to_owned()));
-                continue;
-            };
-            if let Some(key) = pair
-                .keys()
-                .find(|key| !matches!(key.as_str(), "light" | "dark"))
-            {
-                errors.push((
-                    format!("{at}.{}", super::codec::clip(key)),
-                    "This field is not part of a role.".to_owned(),
-                ));
+            if name == "tones" {
+                roles.tones = Tones::from_json(value, errors);
                 continue;
             }
-            let read = |side: &str| match pair.get(side).and_then(Value::as_str) {
-                Some(text) => Rgb::parse(text).map_err(|why| why.to_string()),
-                None => Err("Missing.".to_owned()),
-            };
-            match (read("light"), read("dark")) {
-                (Ok(light), Ok(dark)) => roles.0[index] = Some((light, dark)),
-                (light, dark) => {
-                    if let Err(why) = light {
-                        errors.push((format!("{at}.light"), why));
-                    }
-                    if let Err(why) = dark {
-                        errors.push((format!("{at}.dark"), why));
-                    }
+            let at = format!("roles.{}", super::codec::clip(name));
+            if let Some(index) = TABLE.iter().position(|role| role.name == name) {
+                if let Some(pair) = read_json_pair(value, &at, errors) {
+                    roles.plain[index] = Some(pair);
                 }
+            } else if let Some(index) = PART_TABLE.iter().position(|role| role.name == name) {
+                if let Some(pair) = read_json_pair(value, &at, errors) {
+                    roles.parts[index] = Some(pair);
+                }
+            } else {
+                errors.push((at, "This is not a colour role.".to_owned()));
             }
         }
         roles
     }
 
-    /// The roles as Rust: `Roles::new()` and a call for each role set.
+    /// The roles as Rust: `Roles::new()` and a call for each role, part group and tone set.
     pub(crate) fn rust(&self) -> String {
         let mut out = String::from("Roles::new()");
         let call = |out: &mut String, method: &str, (light, dark): Pair| {
@@ -533,6 +1745,22 @@ impl Roles {
             }
             out.push(')');
         }
+        for (start, len, builder, setter) in PART_GROUPS {
+            let end = start + len;
+            if self.parts[start..end].iter().all(Option::is_none) {
+                continue;
+            }
+            let _ = write!(out, "\n        .{setter}({builder}::new()");
+            for (role, part) in PART_TABLE[start..end].iter().zip(&self.parts[start..end]) {
+                let Some(pair) = *part else { continue };
+                out.push_str("\n            ");
+                call(&mut out, role.method, pair);
+            }
+            out.push(')');
+        }
+        if !self.tones.is_empty() {
+            let _ = write!(out, "\n        .tones({})", self.tones.rust());
+        }
         out
     }
 
@@ -542,6 +1770,12 @@ impl Roles {
         if self.has_inverse() {
             names.push("Inverse");
         }
+        for (start, len, builder, _) in PART_GROUPS {
+            if self.parts[start..start + len].iter().any(Option::is_some) {
+                names.push(builder);
+            }
+        }
+        names.extend(self.tones.rust_names());
         if !self.is_default() {
             names.push("Roles");
         }
@@ -566,7 +1800,7 @@ const fn other(side: Side) -> Side {
 }
 
 /// `light-dark(light,dark)`, or the one colour when both agree.
-fn colour(out: &mut String, (light, dark): Pair) {
+pub(crate) fn write_colour(out: &mut String, (light, dark): Pair) {
     if light == dark {
         dark.write_hex(out);
     } else {
@@ -578,7 +1812,34 @@ fn colour(out: &mut String, (light, dark): Pair) {
     }
 }
 
-/// The tokens a plain role stands in for, each once.
+/// Checks one declared pair, recording an error under `owner` when its contrast falls short.
+fn check_declared_pair(
+    owner: &str,
+    (text, text_name): (Rgb, &str),
+    (on, on_name): (Rgb, &str),
+    min: f64,
+    side: Side,
+    out: &mut Vec<(String, String)>,
+) {
+    let ratio = text.contrast(on);
+    if ratio >= min {
+        return;
+    }
+    let kind = if min >= 4.5 {
+        "text needs 4.5:1."
+    } else {
+        "needs 3:1."
+    };
+    let what = format!(
+        "{text_name} on {on_name} is {ratio:.2}:1 in {}; {kind}",
+        side.as_str()
+    );
+    if !out.iter().any(|(a, w)| a == owner && *w == what) {
+        out.push((owner.to_owned(), what));
+    }
+}
+
+/// The tokens a legacy plain role stands in for, each once.
 const STANDS_FOR: [Token; 6] = [
     Token::Ink1,
     Token::Ink2,
@@ -588,8 +1849,8 @@ const STANDS_FOR: [Token; 6] = [
     Token::Fg3,
 ];
 
-/// Measures every text pair that draws a token a role stands in for, with each choice of the
-/// roles that could be in its place (the token itself among them), and records each that
+/// Measures every text pair that draws a token a legacy role stands in for, with each choice of
+/// the roles that could be in its place (the token itself among them), and records each that
 /// falls short. Inside the inverse surface (`inverse` is the roles it comes from), every
 /// text pair is measured, since its palette is new.
 fn check(
@@ -607,7 +1868,7 @@ fn check(
             .into_iter()
             .filter(|token| pairs::draws(pair.text, *token) || pairs::draws(pair.on, *token))
             .collect();
-        // For each token drawn, what may stand in its place: the token, then each role set.
+        // For each token drawn, what may stand in its place: the token, then each legacy role set.
         let options: Vec<Vec<Option<usize>>> = drawn
             .iter()
             .map(|token| {
@@ -617,6 +1878,7 @@ fn check(
                             .filter(|at| {
                                 TABLE[*at].stands_for == *token
                                     && !TABLE[*at].decorative
+                                    && !TABLE[*at].declared
                                     && plain[*at].is_some()
                             })
                             .map(Some),
@@ -704,9 +1966,9 @@ fn named(paint: pairs::Paint, names: &[(&str, &str)], inverse: Option<&Roles>) -
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
-    use crate::theme::Theme;
+    use crate::theme::{Hue, Theme, ToneColours};
 
     fn design() -> Roles {
         Roles::new()
@@ -727,6 +1989,106 @@ mod tests {
             )
     }
 
+    /// Every plain role, inverse part, grouped part role and tone colour set to readable values.
+    pub(crate) fn every_role_and_tone() -> Roles {
+        let light_surface = Rgb::hex(0xf7f8f7);
+        let dark_surface = Rgb::hex(0x0f1411);
+        let light_fg = Rgb::hex(0x0a0e0c);
+        let dark_fg = Rgb::hex(0xe9efeb);
+        let light_accent = Rgb::hex(0x0b5cad);
+        let dark_accent = Rgb::hex(0x93c5fd);
+        let light_line = Rgb::hex(0xc8cecb);
+        let dark_line = Rgb::hex(0x2a3530);
+
+        let mut tones = Tones::new();
+        let tone_colours = ToneColours::new()
+            .fill(Rgb::hex(0xeff6ff), Rgb::hex(0x172554))
+            .ink(Rgb::hex(0x1d4ed8), Rgb::hex(0x93c5fd))
+            .dot(Rgb::hex(0x2563eb), Rgb::hex(0x60a5fa))
+            .text(Rgb::hex(0x1d4ed8), Rgb::hex(0x93c5fd));
+        for hue in Hue::ALL {
+            tones = tones.hue(hue, tone_colours);
+        }
+        tones = tones
+            .info(Hue::Cyan)
+            .success(Hue::Blue)
+            .warning(Hue::Orange)
+            .danger(Hue::Pink)
+            .neutral(Hue::Gray);
+
+        design()
+            .nav_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+            .nav_text_current(Rgb::hex(0x0b4ea2), Rgb::hex(0x93c5fd))
+            .breadcrumb_separator(light_line, dark_line)
+            .link(light_accent, dark_accent)
+            .buttons(
+                ButtonRoles::new()
+                    .fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
+                    .line(light_line, dark_line)
+                    .text(light_fg, dark_fg)
+                    .hover_fill(Rgb::hex(0xdbe0dd), Rgb::hex(0x1f2d26))
+                    .hover_line(Rgb::hex(0xaeb6b2), Rgb::hex(0x3a4741))
+                    .active_fill(Rgb::hex(0xd0d6d2), Rgb::hex(0x283a31))
+                    .active_line(Rgb::hex(0x8a968f), Rgb::hex(0x4a5b53))
+                    .active_text(light_fg, dark_fg)
+                    .primary_hover(Rgb::hex(0x096835), Rgb::hex(0x5ee08f))
+                    .primary_active(Rgb::hex(0x07552b), Rgb::hex(0x7be8a5))
+                    .outline_line(light_line, dark_line)
+                    .outline_fill(Rgb::hex(0xffffff), Rgb::hex(0x0a0e0c))
+                    .outline_text(light_fg, dark_fg)
+                    .outline_hover_fill(Rgb::hex(0xeff1f0), Rgb::hex(0x111714))
+                    .destructive_fill(Rgb::hex(0xfee2e2), Rgb::hex(0x450a0a))
+                    .destructive_text(Rgb::hex(0x991b1b), Rgb::hex(0xfca5a5))
+                    .destructive_hover_fill(Rgb::hex(0xfecaca), Rgb::hex(0x7f1d1d)),
+            )
+            .fields(
+                FieldRoles::new()
+                    .placeholder(Rgb::hex(0x55615b), Rgb::hex(0x8a968f))
+                    .required(Rgb::hex(0x9e2119), Rgb::hex(0xff6b6b))
+                    .focus_line(light_accent, dark_accent)
+                    .focus_halo(Rgb::hex(0xbfdbfe), Rgb::hex(0x1e3a8a))
+                    .invalid_line(Rgb::hex(0xb91c1c), Rgb::hex(0xf87171))
+                    .invalid_ring(Rgb::hex(0xfecaca), Rgb::hex(0x7f1d1d))
+                    .readonly_fill(Rgb::hex(0xeff1f0), Rgb::hex(0x111714))
+                    .disabled_fill(Rgb::hex(0xf3f4f6), Rgb::hex(0x18201c))
+                    .disabled_line(light_line, dark_line)
+                    .disabled_text(Rgb::hex(0x6b7280), Rgb::hex(0x8a968f)),
+            )
+            .tables(
+                TableRoles::new()
+                    .head_fill(light_surface, dark_surface)
+                    .head_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae)),
+            )
+            .shell(
+                ShellRoles::new()
+                    .sidebar_line(light_line, dark_line)
+                    .group_label(Rgb::hex(0x55615b), Rgb::hex(0x8a968f))
+                    .group_rule(light_line, dark_line)
+                    .current_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
+                    .count_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
+                    .count_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+                    .record_line(light_line, dark_line),
+            )
+            .feedback(
+                FeedbackRoles::new()
+                    .toast_fill(Rgb::hex(0xf7f8f7), Rgb::hex(0x111714))
+                    .empty_media_fill(Rgb::hex(0xeff1f0), Rgb::hex(0x16201b))
+                    .empty_media_text(light_fg, dark_fg)
+                    .empty_media_line(light_line, dark_line),
+            )
+            .chips(
+                ChipRoles::new()
+                    .fill(Rgb::hex(0xffffff), Rgb::hex(0x0f1411))
+                    .line(light_line, dark_line)
+                    .text(light_fg, dark_fg)
+                    .count(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+                    .current_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
+                    .current_line(Rgb::hex(0xaeb6b2), Rgb::hex(0x3a4741))
+                    .current_count(light_accent, dark_accent),
+            )
+            .tones(tones)
+    }
+
     #[test]
     fn every_role_has_a_unique_name_and_key() {
         for (at, role) in TABLE.iter().enumerate() {
@@ -737,12 +2099,190 @@ mod tests {
             );
         }
         assert_eq!(TABLE[INVERSE].name, "inverse");
+        for (at, role) in PART_TABLE.iter().enumerate() {
+            assert!(
+                !PART_TABLE[..at].iter().any(|other| other.name == role.name
+                    || (other.group == role.group && other.key == role.key)),
+                "{}",
+                role.name
+            );
+            assert!(
+                !TABLE.iter().any(|other| other.name == role.name),
+                "{}",
+                role.name
+            );
+        }
     }
 
     #[test]
     fn the_roles_of_a_light_design_read_in_both_palettes() {
         let errors = design().errors(Theme::NAVREE.spec());
         assert!(errors.is_empty(), "{errors:?}");
+    }
+
+    #[test]
+    fn every_new_role_reaches_the_sheet_and_round_trips() {
+        let roles = every_role_and_tone();
+        let errors = roles.errors(Theme::NAVREE.spec());
+        assert!(errors.is_empty(), "{errors:?}");
+
+        let mut css = String::new();
+        roles.css(&mut css);
+        for role in &TABLE[..INVERSE] {
+            assert!(
+                css.contains(&format!(";--{}:", role.name)),
+                "{} missing from {css}",
+                role.name
+            );
+        }
+        for role in &PART_TABLE {
+            assert!(
+                css.contains(&format!(";--{}:", role.name)),
+                "{} missing from {css}",
+                role.name
+            );
+        }
+        assert!(css.contains(";--field-disabled-opacity:1"), "{css}");
+        assert!(css.contains(";--tone-blue-fill:"), "{css}");
+
+        let mut form = String::new();
+        roles.form(&mut form);
+        let expected_len = Roles::PLAIN_FORM_MOST + Roles::PARTS_FORM_MOST + Tones::FORM_MOST;
+        assert_eq!(form.len(), expected_len, "{form}");
+
+        let mut parts = form[1..].split('-');
+        let mut back = Roles::new();
+        for segment in parts.by_ref() {
+            match segment.chars().next().unwrap() {
+                'r' => back.read_plain_form(&segment[1..]).unwrap(),
+                'p' => back.read_parts_form(&segment[1..]).unwrap(),
+                'o' => back.read_tones_form(&segment[1..]).unwrap(),
+                other => panic!("unexpected segment {other}"),
+            }
+        }
+        assert_eq!(back, roles);
+
+        let mut json_errors = Vec::new();
+        assert_eq!(Roles::from_json(&roles.json(), &mut json_errors), roles);
+        assert!(json_errors.is_empty(), "{json_errors:?}");
+    }
+
+    #[test]
+    fn nav_text_current_in_dark_blue_with_inverse_surface_passes() {
+        // Dark blue current nav item in light mode (fails against 30% accent tint of date ranges
+        // and used to fail inside a dark inverse surface when inverse didn't reset nav-fg-current).
+        let roles = Roles::new()
+            .nav_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
+            .nav_text_current(Rgb::hex(0x1d4ed8), Rgb::hex(0x93c5fd))
+            .inverse(
+                Inverse::new()
+                    .surface(Rgb::hex(0x0a0a0a), Rgb::hex(0xffffff))
+                    .raised(Rgb::hex(0x161615), Rgb::hex(0xf2f2f0))
+                    .line(Rgb::hex(0x2a2a28), Rgb::hex(0xc4c4bf))
+                    .text(Rgb::hex(0xffffff), Rgb::hex(0x0a0a0a))
+                    .muted(Rgb::hex(0xb5b5b0), Rgb::hex(0x3d3d3a)),
+            );
+        let errors = roles.errors(Theme::NAVREE.spec());
+        assert!(errors.is_empty(), "{errors:?}");
+        // Inverse CSS explicitly resets nav-fg and nav-fg-current inside [data-inverse].
+        let mut scope = String::new();
+        roles.inverse_css("cabc", Theme::NAVREE.spec(), &mut scope);
+        assert!(
+            scope.contains(";--nav-fg-current:light-dark(#0a0a0a,#ffffff)"),
+            "{scope}"
+        );
+        assert!(
+            scope.contains(";--nav-fg:light-dark(#3d3d3a,#b5b5b0)"),
+            "{scope}"
+        );
+    }
+
+    #[test]
+    fn part_roles_that_fail_contrast_are_refused_by_name() {
+        let spec = Theme::NAVREE.spec();
+        // Button text too pale on default button fill.
+        let errs = Roles::new()
+            .buttons(ButtonRoles::new().text(Rgb::hex(0xcccccc), Rgb::hex(0xe9efeb)))
+            .errors(spec);
+        assert!(errs.iter().any(|(at, _)| at == "button-fg"), "{errs:?}");
+
+        // Invalid border too faint on field (< 3:1).
+        let errs = Roles::new()
+            .fields(FieldRoles::new().invalid_line(Rgb::hex(0xeeeeee), Rgb::hex(0xf87171)))
+            .errors(spec);
+        assert!(
+            errs.iter()
+                .any(|(at, what)| at == "invalid-line" && what.contains("3:1")),
+            "{errs:?}"
+        );
+
+        // Disabled text below 3:1 is refused, while 3.2:1 passes (exempt from 4.5:1).
+        let fail_disabled = Roles::new()
+            .fields(
+                FieldRoles::new()
+                    .disabled_fill(Rgb::hex(0xf5f5f5), Rgb::hex(0x18201c))
+                    .disabled_text(Rgb::hex(0xd0d0d0), Rgb::hex(0x8a968f)),
+            )
+            .errors(spec);
+        assert!(
+            fail_disabled
+                .iter()
+                .any(|(at, what)| at == "field-disabled-fg" && what.contains("3:1")),
+            "{fail_disabled:?}"
+        );
+        let pass_disabled = Roles::new()
+            .fields(
+                FieldRoles::new()
+                    .disabled_fill(Rgb::hex(0xffffff), Rgb::hex(0x101412))
+                    .disabled_text(Rgb::hex(0x8a8a8a), Rgb::hex(0x707874)),
+            )
+            .errors(spec);
+        assert!(pass_disabled.is_empty(), "{pass_disabled:?}");
+
+        // Decorative roles (e.g. button line, sidebar line) are never refused.
+        let decorative = Roles::new()
+            .buttons(ButtonRoles::new().line(Rgb::WHITE, Rgb::BLACK))
+            .shell(
+                ShellRoles::new()
+                    .sidebar_line(Rgb::WHITE, Rgb::BLACK)
+                    .group_rule(Rgb::WHITE, Rgb::BLACK)
+                    .record_line(Rgb::WHITE, Rgb::BLACK),
+            )
+            .errors(spec);
+        assert!(decorative.is_empty(), "{decorative:?}");
+
+        // Failing link, table head, toast, empty-media, chip roles are named.
+        let errs = Roles::new()
+            .link(Rgb::hex(0xdddddd), Rgb::hex(0x93c5fd))
+            .errors(spec);
+        assert!(errs.iter().any(|(at, _)| at == "link"), "{errs:?}");
+
+        let errs = Roles::new()
+            .tables(TableRoles::new().head_text(Rgb::hex(0xdddddd), Rgb::hex(0xe9efeb)))
+            .errors(spec);
+        assert!(errs.iter().any(|(at, _)| at == "table-head-fg"), "{errs:?}");
+
+        let errs = Roles::new()
+            .feedback(FeedbackRoles::new().toast_fill(Rgb::hex(0x808080), Rgb::hex(0x111714)))
+            .errors(spec);
+        assert!(errs.iter().any(|(at, _)| at == "toast"), "{errs:?}");
+
+        let errs = Roles::new()
+            .feedback(FeedbackRoles::new().empty_media_text(Rgb::hex(0xe5e5e5), Rgb::hex(0xe9efeb)))
+            .errors(spec);
+        assert!(
+            errs.iter()
+                .any(|(at, what)| at == "empty-media-fg" && what.contains("3:1")),
+            "{errs:?}"
+        );
+
+        let errs = Roles::new()
+            .chips(ChipRoles::new().current_count(Rgb::hex(0xdddddd), Rgb::hex(0x93c5fd)))
+            .errors(spec);
+        assert!(
+            errs.iter().any(|(at, _)| at == "chip-current-count"),
+            "{errs:?}"
+        );
     }
 
     #[test]
@@ -800,6 +2340,21 @@ mod tests {
             "affffff0f141g",
         ] {
             assert_eq!(Roles::read_form(bad), None, "{bad:?}");
+        }
+        for bad in [
+            "",
+            "b",
+            "ba",
+            "baffffff0f141",
+            "baffffff0f1411x",
+            "baFFFFFF0f1411",
+            "bbffffff0f1411baffffff0f1411",
+            "baffffff0f1411baffffff0f1411",
+            "bzffffff0f1411",
+            "zzffffff0f1411",
+        ] {
+            let mut roles = Roles::new();
+            assert_eq!(roles.read_parts_form(bad), None, "{bad:?}");
         }
     }
 
