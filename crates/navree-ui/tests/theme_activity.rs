@@ -98,6 +98,12 @@ fn roles() -> Roles {
         )
 }
 
+/// The groups a short form writes after the theme's own six parts (version, corners,
+/// density, font, dark and light colours), each starting with its tag.
+fn extra_groups(form: &str) -> Vec<&str> {
+    form.split('-').skip(6).collect()
+}
+
 fn theme() -> Theme {
     agra()
         .with_shape(shape())
@@ -168,8 +174,9 @@ fn a_theme_writes_every_activity_value_as_a_custom_property() {
 fn the_short_form_the_stored_theme_and_the_rust_export_carry_them() {
     let theme = theme();
     let form = theme.short_form();
-    assert!(form.contains("-x"), "{form}");
-    assert!(form.contains("-g"), "{form}");
+    let groups = extra_groups(form);
+    assert!(groups.iter().any(|group| group.starts_with('x')), "{form}");
+    assert!(groups.iter().any(|group| group.starts_with('g')), "{form}");
     let back = Theme::from_short_form(form).unwrap();
     assert_eq!(back.shape(), theme.shape());
     assert_eq!(back.roles(), theme.roles());
@@ -208,8 +215,11 @@ fn a_theme_that_sets_none_writes_what_it_wrote_before() {
     ] {
         assert!(!css.contains(stem), "{stem}: {css}");
     }
-    assert!(!agra().short_form().contains("-g"));
-    assert!(!agra().short_form().contains("-x"));
+    let groups = extra_groups(agra().short_form());
+    assert!(
+        groups.iter().all(|group| !group.starts_with(['g', 'x'])),
+        "{groups:?}"
+    );
 }
 
 #[test]

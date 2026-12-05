@@ -9,7 +9,7 @@ use crate::node::{Element, Node, Uses, el, into_node};
 
 /// A recording to play in place: a play button, a track and "0:00 / 6:12". The `<audio>` is
 /// in the page with `preload="none"`, so nothing is fetched until it is played. The runtime's
-/// recording module plays and pauses it from the button, fills the track and counts the time;
+/// activity module plays and pauses it from the button, fills the track and counts the time;
 /// with no script the native `<audio controls>` shows in the row's place.
 ///
 /// ```
