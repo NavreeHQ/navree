@@ -64,7 +64,7 @@
 [data-slot=date-picker] [data-slot=input-group-addon]{padding-inline:.125rem}
 [data-slot=date-picker] [data-slot=input-group-addon] [data-slot=button]{--b:1.5rem;width:var(--b);height:var(--b)}
 [data-ui-dates]:not([data-ui-dates=datetime]):not([data-has-value]) [data-ui-act=clear]{display:none}
-[data-slot=date-picker][data-invalid] [data-slot=button][data-variant=outline],[data-slot=date-range-picker][data-invalid] [data-slot=button][data-variant=outline]{border-color:var(--danger)}
+[data-slot=date-picker][data-invalid] [data-slot=button][data-variant=outline],[data-slot=date-range-picker][data-invalid] [data-slot=button][data-variant=outline]{border-color:var(--invalid-line,var(--danger))}
 [data-slot=date-picker] [data-slot=field-error]{margin:.375rem 0 0}
 [data-slot=range-label]{display:inline-flex;align-items:baseline;gap:.375rem;min-width:0}
 [data-slot=range-title]{font-weight:500;&::after{content:"·";margin-inline-start:.375rem;color:var(--fg-3);font-weight:400}}
