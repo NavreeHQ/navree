@@ -19,7 +19,11 @@
 //!   `Origin`, bearer tokens and the SPA CSRF handshake
 //!   ([`TestClient::csrf_cookie`], [`TestRequest::xsrf`]).
 //! - [`TestResponse`] holds the collected response; its assertions show the
-//!   status and body when they fail.
+//!   status and body when they fail, and [`TestResponse::links`] and
+//!   [`TestResponse::forms`] read links and forms from HTML responses.
+//! - [`Crawl`] walks every same-origin link an app serves with `GET` requests
+//!   (keeping the client's cookies, never submitting forms) and returns a
+//!   [`CrawlReport`].
 //! - [`TestAuthenticator`] and [`TestApp::acting_as`] authenticate requests
 //!   as any `Principal` ([`principal`] builds a plain test user).
 //! - [`temp_sqlite_url`], [`TempDirGuard`] and [`FixedClock`] provide
@@ -98,6 +102,8 @@ mod app;
 mod auth;
 mod client;
 mod cookies;
+mod crawl;
+mod html;
 mod isolation;
 mod response;
 mod temp;
@@ -107,6 +113,8 @@ mod temp_tests;
 pub use app::{TestApp, TestAppBuilder};
 pub use auth::{ActingAs, TestAuthenticator, principal};
 pub use client::{TestClient, TestRequest};
+pub use crawl::{Crawl, CrawlReport, CrawledPage};
+pub use html::{Form, Link};
 pub use isolation::{
     IsolationOutcome, IsolationReport, IsolationSuite, RecordContext, RouteResult, Tenancy, Tenant,
 };

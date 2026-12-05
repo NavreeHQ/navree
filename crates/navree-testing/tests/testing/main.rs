@@ -7,5 +7,6 @@ mod support;
 mod app;
 mod auth;
 mod client;
+mod crawl;
 mod isolation;
 mod response;
