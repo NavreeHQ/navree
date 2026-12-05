@@ -1,0 +1,69 @@
+---
+title: "Pips"
+description: "A small count drawn as marks lit out of a few, then the count in words, with a link to where it comes from and a button that adds one."
+---
+
+`Pips` draws a small count as marks lit out of a few, then the count in words: three flames of five lit, then "3 walk-ins". The marks are a link when given one (to the log the count comes from), and a node can follow the words, such as a button that adds one.
+
+```rust
+use navree::ui::*;
+
+Pips::new(3, 5, "3 walk-ins")
+    .href("/leads/241/walk-ins")
+    .end(
+        Button::new("Record walk-in")
+            .variant(ButtonVariant::Link)
+            .post("/leads/241/walk-ins"),
+    )
+```
+
+The marks are flames unless `.icon(glyph)` names another. At most twelve are drawn; a count over what is drawn lights them all, and the words say the count.
+
+## When to use it
+
+Use it for a count that matters while it is small, where a glance at how many are lit says enough: walk-ins, follow-ups, warnings. For a share of a whole, use a [Radial](/docs/components/radial/) or a [Progress](/docs/components/progress/) bar; for a figure with its trend, a [Stat](/docs/components/stat/).
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--pip-lit` | the orange tone's dot | A lit mark (`RecordRoles::pip_lit`) |
+| `--pip-empty` | `fg-3` | A mark not lit (`RecordRoles::pip_empty`) |
+| `--pip` | 14 px | A mark's side (`RecordSizes::pip`, 8 to 32 px) |
+| `--text-caption-*` | 12 px / 600 / 1.33 | The words |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to the marks when they are a link, then to the node at the end. |
+| `Enter` | Follows the marks' link. |
+
+- The words are what a screen reader hears: the marks are a picture of them and are hidden.
+- When the marks are a link the link is named by the words, and the words beside it are hidden so they are not read twice.
+
+</UiA11y>
+
+## API
+
+### Pips
+
+| Method | Does |
+|---|---|
+| `Pips::new(lit, of, label)` | `lit` marks lit out of `of`, then `label`, the count in words (`<span data-slot="pips">`). |
+| `.icon(Icon)` | Draws each mark as this icon in place of a flame. |
+| `.href(href)` | Makes the marks a link to `href`, named by the words. |
+| `.end(node)` | Puts a node after the words: the button that adds one. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/button/" title="Button">
+    A button that posts, for the one that adds to the count.
+  </LinkCard>
+  <LinkCard href="/docs/components/radial/" title="Radial">
+    A share of a whole as a ring.
+  </LinkCard>
+</LinkCards>

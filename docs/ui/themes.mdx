@@ -140,6 +140,8 @@ The spec's `Radius` sets two corners: one for controls, one for surfaces. `Corne
 | `chip` | Filter chips | `--radius-chip` | pill (`999px`) |
 | `count` | A sidebar link's count when drawn as a chip | `--radius-count` | `--radius` |
 | `empty_media` | The icon box of an empty or state block | `--radius-empty-media` | `--radius` |
+| `tab_count` | The count on a tab | `--radius-tab-count` | `--radius-badge`, then `--radius` |
+| `tag` | A record's [tag chips](/docs/components/tag-chips/) | `--radius-tag` | `--radius-badge`, then `--radius` |
 
 A checkbox keeps `--radius`: a round box reads as a radio.
 
@@ -215,6 +217,14 @@ pub fn agra_theme() -> Theme {
 | `detail_key` | A stacked key-value list's key | the `caption` step's |
 | `detail_value` | A stacked key-value list's value | 14 px, line 20 px, weight 500 |
 | `touch_input` | Input text on phones (`max-width: 767px`) | 16 px |
+| `tab` | A tab's label | 14 px, 500, line 1 |
+| `tab_current` | The open tab's label (weight is read) | the `tab` step's weight |
+| `tab_count` | The count on a tab | 12 px, 500 |
+| `record_meta` | A record header's facts | 12 px |
+| `step` | A stage's name and the number in its mark in a [Steps](/docs/components/steps/) track | 12 px, 600, line 1.33 |
+| `step_caption` | The caption under a stage's name | 11 px, line 1.27 |
+| `callout_title` | A [callout](/docs/components/callout/)'s title | 14 px, 700, line 1.43 |
+| `radial` | The figure in a [radial](/docs/components/radial/) | 12 px, 700, line 1.33 |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
 
@@ -300,6 +310,8 @@ pub fn agra_theme() -> Theme {
 | `EmptySizes` | An empty or state block's vertical and horizontal padding (`padding_y`, `padding_x`, 0 to 128 px) and icon-box side (`media`, 16 to 96 px) | `--empty-py`, `--empty-px`, `--empty-media-size` | 32 px; 24 px; 32 px (`state`: 40 px) |
 | `ChipSizes` | A filter chip's height (`height`, 16 to 64 px), start and end padding (`padding_start`, `padding_end`, 0 to 32 px) and internal gap (`gap`, 0 to 32 px) | `--chip-h`, `--chip-ps`, `--chip-pe`, `--chip-gap` | `--control-xs`; 8 px; 10 px; 6 px |
 | `stack_gap`, `stack_inner_gap` | A stacked key-value list's gap between pairs (0 to 64 px) and between key and value (0 to 32 px) | `--kv-stack-gap`, `--kv-stack-inner` | 12 px; 2 px |
+| `RecordSizes` (`Sizes::record`) | A record header's gap under its title (`gap`, 0 to 32 px), its facts' gaps across and down (`fact_gap_x`, 0 to 48 px; `fact_gap_y`, 0 to 32 px) and least height (`fact_height`, 12 to 48 px); a [Steps](/docs/components/steps/) mark (`step_mark`, 12 to 48 px); a [SelectMenu](/docs/components/select-menu/)'s box width (`select_menu_width`, 64 to 480 px); a [pip](/docs/components/pips/) (`pip`, 8 to 32 px); a [callout](/docs/components/callout/)'s icon circle (`callout_icon`, 16 to 64 px); an [ItemList](/docs/components/item-list/) row's and a [Checks](/docs/components/checks/) row's least height (`item_min_height`, 16 to 96 px; `check_height`, 16 to 64 px); a [tag chip](/docs/components/tag-chips/)'s height (`tag_height`, 14 to 48 px) | `--record-gap`, `--record-meta-gap-x`, `--record-meta-gap-y`, `--record-fact-h`, `--step-mark`, `--select-menu-w`, `--pip`, `--callout-icon`, `--item-min-h`, `--check-h`, `--tag-h` | 6 px; 14 px; 4 px; none; 24 px; 144 px; 14 px; 32 px; 36 px; 30 px; 20 px |
+| `TabSizes` (`Sizes::tabs`) | A tab's height (`height`, 20 to 64 px), padding at its sides (`padding_x`, 0 to 32 px) and gap between its icon, label and count (`gap`, 0 to 24 px); the gap between tabs (`list_gap`, 0 to 32 px); how far the underline stops short of a tab's sides (`line_inset`, 0 to 32 px); a count's height and padding at its sides (`count_height`, 12 to 32 px; `count_padding_x`, 0 to 16 px) | `--tab-h`, `--tab-px`, `--tab-gap`, `--tab-list-gap`, `--tab-line-inset`, `--tab-count-h`, `--tab-count-px` | 36 px; 12 px; 8 px; 2 px; 12 px; 18 px; 5 px |
 | `TableSizes` | A table's row height (at the default density in a data table; compact and spacious keep theirs), its heading row, and the padding of a cell at its sides and of a body cell above and below | `--table-row-h`, `--table-head-h`, `--table-pad-x`, `--table-pad-y` | 2.5 rem in `Table` (3 rem and 2.75 rem in `DataTable`); 0.75 rem; none |
 
 A field takes a step with `Input::size`, so one page can draw 44 px fields and the others 36 px, each as the theme says. Each size has bounds (controls 16 to 64 px, the sidebar 160 to 400 px wide, insets 0 to 64 px, a page at most 480 to 2400 px wide), and `with_shape` names one outside them.
@@ -452,7 +464,7 @@ The surface is checked as a palette of its own: the other palette with these col
 
 ### Colour roles for parts
 
-When a design gives a specific part or interaction state its own colour, six grouped builders hang off `Roles`: `buttons` (`ButtonRoles`), `fields` (`FieldRoles`), `tables` (`TableRoles`), `shell` (`ShellRoles`), `feedback` (`FeedbackRoles`) and `chips` (`ChipRoles`). Each role takes `(light, dark)`, writes its custom property only when set, and is measured only where it is drawn (4.5:1 for text, 3:1 for icons, error borders and disabled text, and none for decorative lines). Setting any disabled field role also writes `--field-disabled-opacity: 1` so the disabled colours are shown at full opacity instead of fading the field to 50%.
+When a design gives a specific part or interaction state its own colour, eight grouped builders hang off `Roles`: `buttons` (`ButtonRoles`), `fields` (`FieldRoles`), `tables` (`TableRoles`), `shell` (`ShellRoles`), `feedback` (`FeedbackRoles`), `chips` (`ChipRoles`), `record` (`RecordRoles`) and `tabs` (`TabRoles`). Each role takes `(light, dark)`, writes its custom property only when set, and is measured only where it is drawn (4.5:1 for text, 3:1 for icons, error borders and disabled text, and none for decorative lines). Setting any disabled field role also writes `--field-disabled-opacity: 1` so the disabled colours are shown at full opacity instead of fading the field to 50%.
 
 ```rust title="src/theme.rs"
 use navree::ui::theme::{
@@ -565,6 +577,48 @@ pub fn agra_part_roles() -> Theme {
 | `current_fill` | Selected filter chip background | `--chip-current` | `ink-3` |
 | `current_line` | Selected filter chip border | `--chip-current-line` | `line-3` |
 | `current_count` | Selected filter chip count text | `--chip-current-count` | `--link`, then `fg` |
+
+#### `RecordRoles` (`Roles::record`)
+
+The parts of a record page. The facts' text is measured at 4.5:1 on the card; the marks, the ring and the pips stand beside words that say what they show, and are not measured.
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `avatar_ring` | The ring around a record's photo and its badge | `--avatar-ring` | `accent` |
+| `success_mark` | A done step's mark and the line after it, the current step's ring, the online dot, a fact's copy button once it has copied, a success radial | `--success-mark` | `success` |
+| `steps_fill` | The ground of the strip of steps at the foot of a record header | `--record-steps` | `ink-2` |
+| `fact_text` | A record header's facts | `--record-meta` | `fg-2` |
+| `fact_icon` | The icons of the facts, of a copy button and of a hidden value | `--record-meta-icon` | the facts' text |
+| `pip_lit` | A lit pip | `--pip-lit` | the orange tone's dot |
+| `pip_empty` | A pip that is not lit | `--pip-empty` | `fg-3` |
+
+#### `TabRoles` (`Roles::tabs`)
+
+Tabs and their counts. The tabs' text is measured at 4.5:1 on the page and the card. A count is measured at 3:1, as a figure in bold beside the tab's name, so a design's white count on its brand color passes.
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `text` | A tab's text at rest | `--tab-fg` | `fg-2` |
+| `hover_text` | A hovered tab's text | `--tab-hover-fg` | `fg` |
+| `current_text` | The open tab's text | `--tab-current-fg` | `fg` |
+| `current_line` | The line under the open tab of underlined tabs | `--tab-line` | `fg` |
+| `hover_line` | The line under a hovered tab of underlined tabs | `--tab-hover-line` | `line-3` |
+| `count_fill` | A tab's count | `--tab-count` | `ink-3` |
+| `count_text` | The text of a tab's count | `--tab-count-fg` | `fg-2` |
+| `current_count_fill` | The open tab's count | `--tab-current-count` | the other counts' fill |
+| `current_count_text` | The text of the open tab's count | `--tab-current-count-fg` | the other counts' text |
+
+```rust
+use navree::ui::theme::{Rgb, Roles, TabRoles};
+
+let roles = Roles::new().tabs(
+    TabRoles::new()
+        .current_line(Rgb::hex(0xe66301), Rgb::hex(0xff8a3d))
+        .count_fill(Rgb::hex(0xfdf0e6), Rgb::hex(0x3a2414))
+        .current_count_fill(Rgb::hex(0xe66301), Rgb::hex(0xff8a3d))
+        .current_count_text(Rgb::hex(0xffffff), Rgb::hex(0x1f1d24)),
+);
+```
 
 ### Tones
 

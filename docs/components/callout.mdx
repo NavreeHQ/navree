@@ -1,0 +1,74 @@
+---
+title: "Callout"
+description: "A band that puts one thing forward: an icon in a circle of its tone, a kicker, a bold title, a line of why and its buttons."
+---
+
+`Callout` draws a band that puts one thing forward on a page: an icon in a filled circle of its tone, a small kicker over a bold title and a line of why, and its buttons at the end. It is tinted in its tone (orange by default) with a line of it around, and on a narrow screen the buttons move under the words. It needs no script.
+
+```rust
+use navree::ui::*;
+
+Callout::new("Collect the Conestoga deposit of CAD 2,000 by 28 Nov 2026")
+    .kicker("Next best action")
+    .body("Offer received 21 Nov · the seat is held for 5 more days")
+    .icon(icons::ZAP)
+    .actions((
+        Button::primary("Send payment link").post("/leads/241/payment-link"),
+        Button::outline("Record payment").href("/leads/241/payments/new"),
+    ))
+```
+
+The icon is sparkles unless `.icon(glyph)` names another, and `.tone(tone)` tints it in any [tone](/docs/ui/themes/#tones): `Tone::Neutral` draws it in gray.
+
+## When to use it
+
+Use a callout for the one thing a person should do next on a page, with the buttons that do it. For a message about what happened or what is wrong, use an [Alert](/docs/components/alert/); for a short-lived confirmation, a [Toast](/docs/components/toast/).
+
+## Theme tokens
+
+The tint, the line and the circle come from the tone's colors, so a theme's [tones](/docs/ui/themes/#tones) restyle every callout.
+
+| Property | Default | Controls |
+|---|---|---|
+| `--tone-fill`, `--tone-dot`, `--tone-fg` | the tone's | The band's line and its tint (half the fill on the card), the circle and the kicker |
+| `--callout-icon` | 2 rem | The circle's side (`RecordSizes::callout_icon`, 16 to 64 px) |
+| `--radius-card` | the card corner | The band's corner |
+| `--text-callout-title-*` | 14 px / 700 / 1.43 | The title (`TypeScale::callout_title`) |
+| `--text-caption-*`, `--text-small-*` | 12 px; 13 px / 500 | The kicker and the line of why |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to the buttons. |
+
+- The band is a `<section>` named by its title, so it is a region a screen reader can find.
+- The icon is hidden from assistive technology: the kicker says what kind of thing it is.
+
+</UiA11y>
+
+## API
+
+### Callout
+
+| Method | Does |
+|---|---|
+| `Callout::new(title)` | A callout whose title is `title` (`<section data-slot="callout">`). |
+| `.kicker(text)` | The small words over the title, in the tone. |
+| `.body(text)` | The quieter line under the title: why. |
+| `.icon(Icon)` | Draws this icon in the circle in place of sparkles. |
+| `.tone(Tone)` | Tints it in this tone in place of orange. |
+| `.actions(nodes)` | Adds buttons at its end. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/alert/" title="Alert">
+    A message about what happened or what is wrong.
+  </LinkCard>
+  <LinkCard href="/docs/components/button/" title="Button">
+    A button that posts, for the action a callout puts forward.
+  </LinkCard>
+</LinkCards>

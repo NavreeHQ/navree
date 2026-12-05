@@ -46,7 +46,7 @@ Each state other than upcoming writes a short phrase after the step's name that 
 
 ## Steps that are links
 
-A step is plain text unless it is given somewhere to go. `.link(href)` makes it a link; `.submit(name, value)` makes it a submit button of the form it stands in, which is how a wizard moves between steps while saving what was typed. The current step and a disabled step are never links.
+A step is plain text unless it is given somewhere to go. `.link(href)` (or `.href(href)`) makes it a link; `.submit(name, value)` makes it a submit button of the form it stands in, which is how a wizard moves between steps while saving what was typed. The current step and a disabled step are never links.
 
 <UiPreview example="stepper/links" />
 

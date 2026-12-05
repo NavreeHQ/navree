@@ -1,0 +1,66 @@
+---
+title: "ItemList"
+description: "A short list of rows in a side card, such as the people on a record, split by hairlines, with names cut by an ellipsis."
+---
+
+`ItemList` draws a short list of [Item](/docs/components/item/) rows in a side card: the people on a record, its applications. Each row has its media (an avatar or a logo), its title over a quieter line, and its aside at the end, centered on both lines, such as a badge. Rows are split by hairlines and are at least 36 px high, and a title or a line too long for its place is cut with an ellipsis, the whole of it still in the page. It needs no script.
+
+```rust
+use navree::ui::*;
+
+ItemList::new()
+    .item(
+        Item::new("Imran Qureshi")
+            .media(Avatar::initials("Imran Qureshi").size(Size::Md))
+            .description("Lead manager")
+            .aside(Badge::new("Owner")),
+    )
+    .item(
+        Item::new("Tanvi Arora")
+            .media(Avatar::initials("Tanvi Arora").size(Size::Md))
+            .description("Counsellor"),
+    )
+```
+
+## When to use it
+
+Use it for a few rows in a narrow column, where each row is one thing with a name. For rows that stand alone in the main column, use [Items](/docs/components/item/) with their own borders; for many rows, a [Table](/docs/components/table/).
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--item-min-h` | 36 px | A row's least height (`RecordSizes::item_min_height`, 16 to 96 px) |
+| `--line` | the theme's line | The hairlines between rows |
+
+The rows' words read the item's own type steps and colors.
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+- It is a `<ul>`, so a screen reader counts its rows.
+- A title cut by an ellipsis is cut only on screen: a screen reader reads the whole of it.
+
+</UiA11y>
+
+## API
+
+### ItemList
+
+| Method | Does |
+|---|---|
+| `ItemList::new()` | An empty list (`<ul data-slot="item-list">`). |
+| `.item(Item)` | Adds a row. |
+| `.items(iter)` | Adds rows from an iterator. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/item/" title="Item">
+    The row: its media, title, line and aside.
+  </LinkCard>
+  <LinkCard href="/docs/components/avatar/" title="Avatar">
+    The face at the start of a row.
+  </LinkCard>
+</LinkCards>

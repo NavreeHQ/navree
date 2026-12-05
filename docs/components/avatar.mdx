@@ -71,10 +71,29 @@ Avatars take the controls' sizes. The initials are 12 px at the default size, 9 
 Avatar::image("/avatars/gurpreet.webp", "Gurpreet Singh").fallback()
 ```
 
+## A record's photo
+
+At the head of a record's page the avatar is the record's own: `.ring()` draws a ring of the brand's colour around it, the face inside the ring; `.badge(glyph)` puts a small round badge at its bottom end (a camera on a photo that can be changed); and `.href(href, label)` makes it a link, named by `label` in place of the person's name. `.online()` draws the green presence dot at its bottom end, said as "Online": a colleague who has the record open now. The record photo, a colleague in the top bar (`Size::Xs`) and a person in a side list (`Size::Md`, 32 px) are all the avatar's own sizes.
+
+```rust
+use navree::ui::*;
+
+Avatar::initials("Navdeep Gill")
+    .size(Size::Lg)
+    .shape(AvatarShape::Circle)
+    .tone(Tone::named("blue"))
+    .ring()
+    .badge(icons::CAMERA)
+    .href("/leads/241/photo", "Change the photo of Navdeep Gill")
+```
+
+The ring and the badge's line are the theme's `avatar-ring` colour (`RecordRoles::avatar_ring`, the accent without it), and the dot its `success-mark` (`RecordRoles::success_mark`, the success colour without it). Their styles are in the record parts stylesheet, which a page links only when it draws one; an avatar with none of them is drawn as before.
+
 ## Keyboard and accessibility
 
 <UiA11y>
 
+- An avatar that is a link is named by the label given to `.href`: say what it does ("Change the photo of Navdeep Gill"). Its badge is hidden from assistive technology.
 - An image avatar's `alt` is required. Next to the person's name, pass the name anyway: it's what a screen reader says if the picture is the only thing in a link.
 - A placeholder and an avatar of initials have `role="img"`, and a screen reader says the label or the whole name, never the letters.
 - Images load lazily and carry their width and height, so the page doesn't shift.

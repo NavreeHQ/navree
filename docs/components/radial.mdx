@@ -1,0 +1,62 @@
+---
+title: "Radial"
+description: "A percentage drawn as a ring that fills clockwise from the top, with the figure in its middle, at four sizes and in any tone."
+---
+
+`Radial` draws a percentage as a ring that fills clockwise from the top, with the figure in its middle: how complete a profile is. It is an inline SVG and a few rules of CSS, with no script and no chart module.
+
+```rust
+use navree::ui::*;
+
+Row::gap(3).children((
+    Radial::new(86, "Profile complete").tone(Tone::Success),
+    Radial::new(40, "Documents uploaded").size(Size::Sm),
+    Radial::new(100, "Fees paid").tone(Tone::Success).size(Size::Xs),
+))
+```
+
+The ring is drawn in its tone (the accent without one) on a track of the theme's line color, at one of four sizes: `Size::Xs` 24 px, `Size::Sm` 36 px, `Size::Md` 48 px (the default) and `Size::Lg` 96 px. The three larger sizes follow the theme's large control, and the smallest draws no figure: put the words beside it. More than 100 draws a full ring.
+
+## When to use it
+
+Use it beside a list of what is missing, as a record's side column does over its [Checks](/docs/components/checks/). For several scores together use [Rings](/docs/components/rings/) or a [Ring](/docs/components/ring/) chart, and for a share along a line a [Progress](/docs/components/progress/) bar or a [Meter](/docs/components/meter/).
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--tone-dot`, `--tone` | the tone's, or `--accent` | The ring |
+| `--success-mark` | `--success` | The ring of a success radial (`RecordRoles::success_mark`) |
+| `--line` | the theme's line | The track |
+| `--control-lg` | 2.25 rem | The sizes it follows: `Sm` is the large control, `Md` 12 px more, `Lg` twice `Md` |
+| `--text-radial-*` | 12 px / 700 / 1.33 | The figure (`TypeScale::radial`) |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+- It is a `progressbar` named by its label, with `aria-valuenow` between `aria-valuemin="0"` and `aria-valuemax="100"`.
+- The drawing is hidden from assistive technology: the value is read from the role.
+
+</UiA11y>
+
+## API
+
+### Radial
+
+| Method | Does |
+|---|---|
+| `Radial::new(percent, label)` | A ring `percent` full, named `label` (`<div data-slot="radial">`). |
+| `.tone(Tone)` | Draws the ring in this tone. |
+| `.size(Size)` | `Xs` 24 px, `Sm` 36 px, `Md` 48 px (the default) or `Lg` 96 px. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/checks/" title="Checks">
+    What is missing, under the ring.
+  </LinkCard>
+  <LinkCard href="/docs/components/ring/" title="Ring">
+    A score drawn as a chart, with a label and paint.
+  </LinkCard>
+</LinkCards>

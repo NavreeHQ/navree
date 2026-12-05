@@ -149,6 +149,44 @@ struct Pricing {
 }
 ```
 
+## A currency inside a money field
+
+`FormView::prefix_select(field, select_field)` draws a select field inside another field's box, before what is typed, as its picker: the currency of an amount, split from it by a hairline as a phone field's country is. The select has no field of its own and posts under its own name as any field does; its label names it for assistive technology. Draw it as the browser's select (`#[form(widget = select)]`), which needs no script.
+
+```rust,ignore
+#[derive(Deserialize, Validate, Form)]
+struct Preferences {
+    /// Estimated budget
+    #[validate(skip)]
+    budget: Money,
+    /// Currency
+    #[validate(skip)]
+    #[form(widget = select)]
+    currency: Currency,
+}
+
+FormView::<Preferences>::new().post("/leads/241").prefix_select("budget", "currency")
+```
+
+## Flags beside choices
+
+`FormView::option_flags(field, flag)` draws a flag, or any node, before each choice of a field: in its list, and in its control once chosen, as `Choice::lead` does. `flag` is asked with each choice's value; a choice it answers `None` for, or that has a node of its own before it, is drawn as it was. The flag is hidden from assistive technology, so the choice's label says what it shows.
+
+```rust,ignore
+fn flag(code: &str) -> Option<Node> {
+    let code = match code {
+        "CA" => flags::CA,
+        "AU" => flags::AU,
+        _ => return None,
+    };
+    Some(Flag::new(code).decorative().into())
+}
+
+FormView::<Preferences>::new()
+    .options("country", countries)
+    .option_flags("country", flag)
+```
+
 ## A form on one line
 
 `FormView::inline()` draws the form as one line: its fields and its buttons in a row, as a search bar or a subscribe form is, wrapping onto more lines on a screen too narrow for them. Each field keeps its label, the buttons stand at the end, and a form that does not ask for it is the markup it was. It links the looks stylesheet.

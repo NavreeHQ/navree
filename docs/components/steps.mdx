@@ -1,0 +1,108 @@
+---
+title: "Steps"
+description: "The journey a record has made through its stages: marks joined by lines, each stage's name and caption, and its status at the end."
+---
+
+`Steps` draws the stages a record moves through, in a track under its header: each stage a mark (a tick when done, a ring with a dot at the current one, its number ahead) and its name over a short caption, the marks joined by lines that turn the success color once done, and a node at the end, most often the record's status in a [SelectMenu](/docs/components/select-menu/). It needs no script, and a track longer than its place scrolls sideways.
+
+```rust
+use navree::ui::*;
+
+Steps::new("Journey")
+    .step(Step::new("Lead").caption("Assigned 21 Nov").done().href("/leads/241/stages/lead"))
+    .step(Step::new("Application").caption("Submitted 24 Nov").done())
+    .step(Step::new("Admission").caption("Offer received").current())
+    .step(Step::new("Visa").caption("Not started"))
+    .step(Step::new("Enrolment").caption("Not started"))
+    .end(
+        SelectMenu::new("Lead status", "Assigned")
+            .item(MenuItem::post("Contacted", "/leads/241/status/contacted")),
+    )
+```
+
+Each stage is the [Stepper](/docs/components/stepper/)'s `Step`, with the words a track needs: `.caption(text)` the line under its name, `.done()` and `.current()` its state, `.number(n)` the number its mark shows while it is ahead (its place in the track without it) and `.href(href)` a link to what was recorded for it.
+
+## When to use it
+
+Use `Steps` to show where a record stands in a process that runs over days: a lead's journey, an order's delivery, an application's review. For the steps of one form, which the person moves through now, use a [Stepper](/docs/components/stepper/) or a [Wizard](/docs/components/wizard/).
+
+## In a record header
+
+`AppPage::steps(steps)` draws the track inside a [record header](/docs/ui/app-shell/#record-headers), as a strip across its foot under a hairline, on a quieter ground:
+
+```rust
+use navree::ui::*;
+
+async fn lead(shell: AppShell) -> AppPage {
+    shell
+        .page("Navdeep Gill")
+        .record()
+        .steps(
+            Steps::new("Journey")
+                .step(Step::new("Lead").caption("Assigned 21 Nov").done())
+                .step(Step::new("Admission").caption("Offer received").current())
+                .step(Step::new("Visa").caption("Not started")),
+        )
+        .body(Card::titled("Personal details"))
+}
+```
+
+## Theme tokens
+
+Every color, size and type step falls back to the toolkit's own, so a theme that sets none draws the track as above.
+
+| Property | Default | Controls |
+|---|---|---|
+| `--success-mark` | `--success` | A done mark's fill, the line after it and the current mark's ring and dot (`RecordRoles::success_mark`) |
+| `--record-steps` | `--ink-2` | The strip's ground inside a record header (`RecordRoles::steps_fill`) |
+| `--step-mark` | 1.5 rem | A mark's side (`RecordSizes::step_mark`, 12 to 48 px) |
+| `--text-step-*`, `--text-step-caption-*` | 12 px / 600 / 1.33; 11 px / 1.27 | A stage's name and its caption (`TypeScale::step`, `step_caption`) |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to the next stage that is a link, then to the node at the end. |
+| `Enter` | Follows the focused stage's link. |
+
+- The track is an `<ol>` named by the label given to `Steps::new`, so a screen reader counts its stages.
+- A done stage says "completed" and the current one "current step" after its name, in words only a screen reader hears; the current stage is `aria-current="step"`. `.labels(StepperLabels)` sets those words in the page's language.
+- The marks are hidden from assistive technology: the words say the state.
+
+</UiA11y>
+
+## API
+
+### Steps
+
+| Method | Does |
+|---|---|
+| `Steps::new(label)` | An empty track (`<div data-slot="steps">` holding `<ol data-slot="steps-track">`) named `label`. |
+| `.step(step)` | Adds one `Step`. |
+| `.steps(iter)` | Adds `Step`s from an iterator. |
+| `.end(node)` | Puts a node after the track, after a gap: the record's status. |
+| `.labels(StepperLabels)` | The words a screen reader hears for a done and for the current stage. |
+
+### Step
+
+| Method | Does |
+|---|---|
+| `Step::new(label)` | A stage named `label`, ahead of the record. |
+| `.caption(text)` | The short line under its name ("Assigned 21 Nov"). |
+| `.done()` | Marks it done: a tick in a filled mark, and the line after it in the success color. |
+| `.current()` | Marks it the stage the record stands at: a ring with a dot, its name stronger. |
+| `.number(n)` | The number its mark shows while it is ahead. |
+| `.href(href)` | Makes the stage a link. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/stepper/" title="Stepper">
+    The steps of a form the person moves through now.
+  </LinkCard>
+  <LinkCard href="/docs/components/select-menu/" title="SelectMenu">
+    The status at the end of the track.
+  </LinkCard>
+</LinkCards>

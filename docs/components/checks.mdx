@@ -1,0 +1,74 @@
+---
+title: "Checks"
+description: "What is missing from a record, a row each, with the way to add it or a lock and who may."
+---
+
+`Checks` lists what is missing from a record, one row each: an icon, what is missing, and at the end either the way to add it (a bold link) or, for a reader who may not, a lock and who may. Rows are split by hairlines. It needs no script.
+
+```rust
+use navree::ui::*;
+
+Checks::new("Missing")
+    .row(CheckRow::new("Passport expiry date").action("Add", "/leads/241/edit#passport"))
+    .row(CheckRow::new("IELTS score").action("Add", "/leads/241/edit#ielts"))
+    .row(CheckRow::new("Statement of purpose").locked("Lead manager"))
+```
+
+Each row's icon is a plus in a circle unless `.icon(glyph)` names another. A row with neither an action nor a lock is just what is missing.
+
+## When to use it
+
+Use it under a [Radial](/docs/components/radial/) of how complete a record is, so the reader sees what to add and where. For a list a person ticks off, use a [Checklist](/docs/components/checklist/).
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--check-h` | 30 px | A row's least height (`RecordSizes::check_height`, 16 to 64 px) |
+| `--link` | `fg` | The action |
+| `--line` | the theme's line | The hairlines between rows |
+| `--text-small-*`, `--text-caption-*` | 13 px / 500; 12 px | The rows' words, and a lock's |
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to the next row's action. |
+| `Enter` | Follows the focused action. |
+
+- The rows are a list named by the label given to `Checks::new`.
+- The icons and the lock are hidden from assistive technology: a locked row's words say who may add it.
+
+</UiA11y>
+
+## API
+
+### Checks
+
+| Method | Does |
+|---|---|
+| `Checks::new(label)` | An empty list named `label` (`<ul data-slot="checks">`). |
+| `.row(CheckRow)` | Adds a row. |
+| `.rows(iter)` | Adds rows from an iterator. |
+
+### CheckRow
+
+| Method | Does |
+|---|---|
+| `CheckRow::new(label)` | A row saying what is missing. |
+| `.icon(Icon)` | Draws this icon before the words in place of a plus in a circle. |
+| `.action(label, href)` | Ends the row with a bold link to `href`: the way to add it. |
+| `.locked(text)` | Ends the row with a lock and `text`, quieter: who may add it. |
+
+## Related
+
+<LinkCards>
+  <LinkCard href="/docs/components/radial/" title="Radial">
+    How complete the record is, over the rows.
+  </LinkCard>
+  <LinkCard href="/docs/components/checklist/" title="Checklist">
+    A list a person ticks off.
+  </LinkCard>
+</LinkCards>

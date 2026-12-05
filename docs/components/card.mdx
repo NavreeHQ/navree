@@ -74,6 +74,18 @@ With no colours of its own, the inverse surface is the theme's other palette, wh
 
 The title is an `<h2>`, which suits a card under a page's `<h1>`. Under a section's heading, `.heading(3)` makes it an `<h3>`, and so on, so the outline of the page stays in order.
 
+## A count in the header
+
+`.count(text)` puts a small count at the header's end, before its action and in a row with it: how much of the card is filled in ("9 of 10"), or what it is doing ("Editing"). It is drawn bold at the caption's size, its figures one width, in the muted colour.
+
+```rust
+Card::titled("Personal details").count("9 of 10").action(
+    Button::icon_only(icons::PENCIL, "Edit personal details")
+        .variant(ButtonVariant::Ghost)
+        .size(Size::Xs),
+)
+```
+
 ## Keyboard and accessibility
 
 <UiA11y>
