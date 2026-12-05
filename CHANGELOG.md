@@ -7,6 +7,41 @@ every `@navree/*` package carries the same version.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-05
+
+### Added
+
+- `RequestId::as_arc_str` (`navree-contracts`) borrows the shared `Arc<str>` inside a request
+  identifier so middleware and telemetry layers can hold it across tasks without copying its
+  string.
+- `AppContext::try_get_ready` (`navree-kernel`) returns an already-built singleton synchronously
+  when its `OnceCell` is initialized, and `None` when the provider is absent, ambiguous or not
+  yet built, so extractors on hot paths skip the async resolution path once a service is warm.
+
+### Changed
+
+- The HTTP pipeline, rate limiter, database pool, unit of work, ORM row decoder and `CurrentUser`
+  lookup allocate less and take fewer locks per request:
+  - `Pool` parks clean connections in an eight-shard queue before falling back to the underlying
+    SQLx pool, runs pool and transaction operations without boxing each query closure, and returns
+    clean top-level transaction connections to the pool on commit or rollback;
+  - `UnitOfWork` tracks idle and query-observation state with atomics so requests that run no
+    query or need no rollback skip mutex work at the end of a request, and shares the request's
+    `Arc<str>` identifier without allocating a `String`;
+  - `DriverRow` resolves column names and indices directly from the backend row without allocating
+    a `Vec<&str>` per column read or a `Vec<String>` per decoded `Record`, and `navree-orm` hands
+    owned SQL statements and parameter vectors to `navree-db` without cloning them;
+  - `KeyedRateLimiter` and `MemoryRateLimitStore` update per-key GCRA arrival times with
+    compare-and-exchange atomics under shared shard read locks, `Pipeline` consolidates
+    per-request frame state into one `Arc` and allocates `RequestScope` lazily on `Scoped<T>`
+    extraction, `AppContext::try_get` precomputes ambiguous keys at boot so absent optional
+    providers return in one map lookup without formatting an error, and `AuthService::find_user`
+    reuses a pre-rendered primary-key query when no `ModelHook<User>` or scoped connection is
+    active.
+- Lockfiles: `pin-project-lite` `0.2.19` in the workspace and fuzzing lockfiles (replacing yanked
+  `0.2.18`), and updated overrides in the `packages/js` development lockfile for `node-forge`
+  `1.4.4`, `minimatch` `11.0.8`, `tar` `8.0.2`, `terser` `5.51.3` and `ws` `8.23.0`.
+
 ## [1.8.0] - 2026-12-01
 
 ### Added
@@ -2049,7 +2084,8 @@ Most apps upgrade with no change. These are the changes that can ask something o
 
 First release. Read what it includes in the [release notes](https://navree.com/docs/prologue/release-notes/).
 
-[Unreleased]: https://github.com/NavreeHQ/navree/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/NavreeHQ/navree/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/NavreeHQ/navree/releases/tag/v1.8.1
 [1.8.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.8.0
 [1.7.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.7.0
 [1.6.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.6.0
