@@ -1,0 +1,159 @@
+---
+title: "ActivityStream"
+description: "A record's history as an ordered list: labelled lines between the days, a card per entry with a round kind mark, quiet rows for what the system did and a button for older entries."
+---
+
+`ActivityStream` draws an `<ol data-slot="activity-stream">` of a record's history, newest first. Each entry is an `ActivityCard`: a round mark in the entry kind's tone, a head saying who did what with a pin, the time and a menu, and the entry's own parts under it. `SystemRow` is a quieter row for what the system did, `Separator::labelled` puts a line with a label between the days, and `.more(button)` ends the stream with a full-width button for older entries.
+
+```rust
+use navree::ui::*;
+
+ActivityStream::new("Activity")
+    .divider(Separator::labelled("Pinned").meta("1"))
+    .card(
+        ActivityCard::new("Imran Qureshi", "scheduled a follow-up")
+            .icon(icons::CALENDAR_PLUS)
+            .tone(Tone::named("orange"))
+            .pinned("Pinned")
+            .time("10:20 AM")
+            .menu(
+                DropdownMenu::icon("follow-up-7", icons::ELLIPSIS_VERTICAL, "Follow-up actions")
+                    .item(MenuItem::link("Edit", "/follow-ups/7/edit")),
+            )
+            .title("Call Navdeep and his father to confirm the deposit")
+            .meta(vec![Meta::icon(
+                icons::USER,
+                el("span").children(("Assigned to ", el("b").child("Imran Qureshi"))),
+            )])
+            .foot(
+                Some(Badge::new("Due tomorrow, 11:00 AM").tone(Tone::named("orange")).into()),
+                vec![Button::new("Mark done").size(Size::Xs).icon(icons::CHECK).into()],
+            ),
+    )
+    .divider(Separator::labelled("Today").meta("23 Nov 2026"))
+    .card(
+        ActivityCard::new("Rohan Mehta", "logged a call")
+            .icon(icons::PHONE)
+            .tone(Tone::Success)
+            .time("10:05 AM")
+            .call("Accepted", "Outgoing · 6 min 12 s")
+            .body("Spoke to Navdeep about the January intake. He will send his IELTS result.")
+            .recording(Recording::new("/calls/41/recording.mp3", "6:12", "Play recording")),
+    )
+    .card(
+        ActivityCard::new("Harleen Virk", "moved the stage")
+            .icon(icons::ARROW_RIGHT_LEFT)
+            .time("9:40 AM")
+            .change(Badge::new("Counselling"), Badge::new("Admission").tone(Tone::Info))
+            .compact(),
+    )
+    .system(SystemRow::new(
+        icons::USER_PLUS,
+        el("span").children((el("b").child("Harleen Virk"), " created the lead from a walk-in")),
+        "14 Nov 2026, 10:02 AM",
+    ))
+    .more(Button::ghost("Show 14 older").size(Size::Sm).icon_end(icons::CHEVRON_DOWN));
+```
+
+The stream, its cards, the system rows, the labelled lines and [file rows](/docs/components/file-rows/) share a stylesheet of their own (`activity-cards`), linked only by a page that draws one of them. It ships no script. A card with a [recording](/docs/components/recording/) also links the small `activity` module and its sheet.
+
+## When to use it
+
+Use `ActivityStream` for the full history of one record (a lead, a deal, a ticket) where each entry has its own shape: a note's text, a call's outcome and recording, a message's quote, a stage change, files, a follow-up with buttons. For a short feed of recent events across many records, with one line per event, use [ActivityFeed](/docs/components/activity-feed/). For steps in time with no actions, use [Timeline](/docs/components/timeline/).
+
+## The parts of a card
+
+A card draws only the parts it is given, always in this order under its head:
+
+| Part | Method | Draws |
+|---|---|---|
+| Title | `.title(text)` | A bold line: a follow-up's or a payment's title. |
+| Facts | `.meta(Vec<Meta>)` | A row of facts with icons. A `<b>` element in a fact's text, `el("b")`, is its strong part. |
+| Call | `.call(outcome, extra)` | A phone icon, the outcome, then `extra` after a dot in a quieter colour. |
+| Text | `.body(text)` | The note or the summary. |
+| Quote | `.quote(text, meta)` | A message in a tinted block with `meta` ("Received 10:05 AM") at its end. |
+| Recording | `.recording(Recording)` | A player for a call's recording. |
+| Change | `.change(from, to)` | Two badges with an arrow between them. |
+| Files | `.files(FileRows)` | The entry's files as rows. |
+| Foot | `.foot(start, actions)` | `start` on the left (a due date's badge), extra small buttons on the right. |
+
+`.compact()` draws a card with less padding above and below, for an entry of one line such as a stage change.
+
+## Theme tokens
+
+Every colour, size, corner and kind of text is a value of the theme, read with the toolkit's token as the fallback, so a theme that sets none draws the stream as shown:
+
+| Property | Default | Controls |
+|---|---|---|
+| `--activity-card`, `--activity-card-line` | `--card` / `--ink-1`, `--line` | A card's surface and border |
+| `--activity-actor`, `--activity-text`, `--activity-meta`, `--activity-time` | `--fg`, `--fg-1`, `--fg-2`, `--fg-3` | The actor and title, the text, the facts, the time |
+| `--activity-inset` | `--ink-2` | A quote's and a recording's tinted block |
+| `--divider-line`, `--divider-fg` | `--line`, `--fg-2` | A labelled line's rule and label |
+| `--activity-pad`, `--activity-pad-compact` | 12 px, 8 px | A card's padding, and its padding above and below when compact |
+| `--activity-gap`, `--activity-kind`, `--activity-row-gap` | 10 px, 28 px, 6 px | The gap after the mark, the mark's size, the gap between parts |
+| `--activity-stream-gap`, `--divider-gap` | 8 px, 8 px | The gap between entries, between a label and its rule |
+| `--activity-inset-y`, `--activity-inset-x` | 8 px, 10 px | A quote's padding |
+| `--radius-activity`, `--radius-activity-inset` | `--radius-card` / `--radius-lg`, `--radius` | A card's corner, a quote's corner |
+| `--text-activity-*`, `--text-activity-title-*` | 14 px / 400 / 20 px, 14 px / 600 / 20 px | A card's text, its title |
+| `--text-activity-meta-*`, `--text-activity-time-*` | 13 px / 400 / 18 px, 12 px / 400 / 16 px | The facts and system rows, the time |
+| `--text-divider-*` | 12 px / 700 / 16 px | A labelled line's label |
+
+A theme sets them with `Roles::activity(ActivityRoles::new()...)`, `Sizes::activity(ActivitySizes::new()...)`, `Corners::activity` and `activity_inset`, and the `TypeScale` steps `activity`, `activity_title`, `activity_meta`, `activity_time` and `divider`. The text colours are checked against the card (4.5:1), and the label of a labelled line against the page.
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to the next link or button in an entry: its menu, its buttons, its files. |
+| `Enter` / `Space` | Opens an entry's menu or presses a button. |
+
+- The stream is an ordered list named by the label given to `ActivityStream::new`, so a screen reader says how many entries it holds.
+- Each card is an `<article>`. `.label(text)` names it ("Follow-up, due tomorrow") when its head alone does not.
+- A labelled line has `role="separator"` and is named by its label and meta ("Today, 23 Nov 2026").
+- The kind's round mark and the arrow of a change are `aria-hidden`: the words say what happened.
+- `.datetime(value)` draws the time as a `<time datetime>` that machines read; without it the time is plain text.
+
+</UiA11y>
+
+## API
+
+### ActivityStream
+
+| Method | Does |
+|---|---|
+| `ActivityStream::new(label)` | Creates an `<ol data-slot="activity-stream" aria-label="...">`. |
+| `.divider(Separator)` | Adds a line between entries, such as `Separator::labelled("Today")`. |
+| `.card(ActivityCard)` | Adds an entry. |
+| `.system(SystemRow)` | Adds a row for something the system did. |
+| `.more(Button)` | Ends the stream with `button`, drawn full width. |
+
+### ActivityCard
+
+| Method | Does |
+|---|---|
+| `ActivityCard::new(actor, verb)` | Creates an `<article data-slot="activity-card">` reading "actor verb". |
+| `.icon(Icon)`, `.tone(Tone)` | The kind's glyph and the tone of its round mark (`Tone::Neutral` leaves it grey). |
+| `.tag(node)` | Something after the summary, such as a badge naming a channel. |
+| `.time(text)`, `.datetime(value)` | When it happened, as people read it and as machines read it. |
+| `.pinned(label)` | A pin and `label` before the time. |
+| `.menu(DropdownMenu)` | The entry's menu at the end of its head, its button extra small. |
+| `.title`, `.body`, `.meta`, `.call`, `.quote`, `.recording`, `.change`, `.files`, `.foot` | The entry's parts, in the table above. |
+| `.compact()` | Less padding above and below. |
+| `.label(text)` | Names the card for assistive technology. |
+| `.id(id)` | Sets the card's `id`, so a link can point at the entry. |
+
+### SystemRow
+
+| Method | Does |
+|---|---|
+| `SystemRow::new(icon, text, time)` | Creates a `<p data-slot="system-row">`: the icon, the text (a `<b>` in it drawn strong) and the time at the end. |
+| `.datetime(value)` | Draws the time as a `<time datetime>`. |
+
+### Separator
+
+| Method | Does |
+|---|---|
+| `Separator::labelled(label)` | A line with a label first and the rule running on after it. |
+| `.meta(text)` | Quieter words after the label: "Today · 23 Nov 2026". |

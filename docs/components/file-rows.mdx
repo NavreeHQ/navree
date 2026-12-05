@@ -1,0 +1,58 @@
+---
+title: "FileRows"
+description: "Files as rows in one box: an icon for the type, the name and size as a link, and a download button."
+---
+
+`FileRows::new(label)` draws a `<ul data-slot="file-rows">` with one row per file. Each row is a link to the file, with an icon for its type (a document, a picture, a spreadsheet, an archive, audio or video, worked out from the name's extension), its name and its size, and an icon-only download button at the end.
+
+```rust
+use navree::ui::*;
+
+FileRows::new("Uploaded documents")
+    .file("IELTS TRF.pdf", "840 KB", "/files/31", "Download IELTS TRF.pdf")
+    .file("Passport.jpg", "2.1 MB", "/files/32", "Download Passport.jpg")
+```
+
+Its styles are in the `activity-cards` sheet, shared with the [activity stream](/docs/components/activity-stream/), which a page links only when it draws one of them. It ships no script.
+
+## When to use it
+
+Use `FileRows` for the few files that belong to an entry or a record, in an [activity card](/docs/components/activity-stream/) with `.files(...)` or on their own. For a file a person is about to send, use [Attachment](/docs/components/attachment/); for choosing files to upload, use [Upload](/docs/components/upload/).
+
+## Theme tokens
+
+| Property | Default | Controls |
+|---|---|---|
+| `--activity-files-line`, `--activity-card-line` | `--line-2`, `--line` | The box's border, the line between rows |
+| `--activity-file-hover` | `--ink-2` | A row's surface on hover |
+| `--activity-text`, `--activity-meta`, `--activity-time` | `--fg-1`, `--fg-2`, `--fg-3` | The name, the size, the icon |
+| `--activity-file-h`, `--activity-inset-x` | 32 px, 10 px | A row's height, its start padding |
+| `--radius-activity-inset` | `--radius` | The box's corner |
+| `--text-activity-meta-*` | 13 px / 400 / 18 px | The name's text |
+
+A theme sets them with `ActivityRoles` (`files_line`, `card_line`, `file_hover`, `text`, `meta`, `time`), `ActivitySizes` (`file_height`, `inset_x`) and `Corners::activity_inset`.
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to a file's link, then to its download button. |
+| `Enter` | Opens the file, or downloads it from the button. |
+
+- The list is named by the label given to `FileRows::new`.
+- The type icon is `aria-hidden`; the name says what the file is.
+- The download button is named by its `download_label`, so each says which file it downloads.
+
+</UiA11y>
+
+## API
+
+### FileRows
+
+| Method | Does |
+|---|---|
+| `FileRows::new(label)` | Creates a `<ul data-slot="file-rows" aria-label="...">`. |
+| `.file(name, size, href, download_label)` | Adds a row: a link to `href` with the type's icon, `name` and `size`, and a download button named `download_label`. A `href` that is not a safe URL is written as `#`. |
+| `.id(id)` | Sets the list's `id`. |

@@ -124,6 +124,44 @@ every `@navree/*` package carries the same version.
 - `Button::inline` (`navree-ui`) draws a `ButtonVariant::Link` link without a control box
   (`height: auto; padding: 0; border: 0`), start-aligned, reading `--text-inline-link-*` with
   button values behind.
+- A record's activity stream (`navree-ui`):
+  - `ActivityStream::new(label)` draws an `<ol data-slot="activity-stream">` with `.divider`,
+    `.card`, `.system` and `.more(button)` (a full-width button for older entries).
+  - `ActivityCard::new(actor, verb)` is an `<article>` with a round kind mark (`.icon`, `.tone`),
+    a head (`.tag`, `.time`, `.datetime`, `.pinned`, `.menu`) and, each only when given and in
+    this order, `.title`, `.meta`, `.call(outcome, extra)`, `.body`, `.quote(text, meta)`,
+    `.recording`, `.change(from, to)`, `.files` and `.foot(start, actions)`, with `.compact()`,
+    `.label` and `.id`.
+  - `SystemRow::new(icon, text, time)` is a quiet row for what the system did.
+  - `Separator::labelled(label)` with `.meta(text)` is a line with a label first, named by both
+    (`role="separator"`); plain separators are unchanged.
+  - `FileRows::new(label)` with `.file(name, size, href, download_label)` lists files as rows,
+    each a link with an icon for its type and an icon-only download button.
+  - These share the `activity-cards` sheet and ship no script.
+- `Recording::new(src, duration, play_label)` (`navree-ui`) plays a recording in place: a
+  `<audio preload="none">` with a play button, a track and the time, driven by the new
+  `activity` module, one recording at a time. With no script the browser's `<audio controls>`
+  shows instead.
+- `Composer` and `ComposerKind` (`navree-ui`): a framed card with a row of kinds to add (links,
+  the current one with `aria-current`, a locked one with a lock and `aria-disabled`) and `.end`,
+  over the open kind's form. `FormView::composer(ComposerFoot)` draws a form in its look: text
+  boxes first and borderless, the other fields in a row, then a foot with `.attach`, `.mention`
+  (puts an `@` at the caret), `.pin(field, label)` (the form's switch as a pin toggle button that
+  posts as the switch does), `.hint(keys, text)` and a small submit button. The `activity` module
+  sends the form on Ctrl+Enter or Cmd+Enter. A form without `.composer` is unchanged.
+- `FilterChip::check` (`navree-ui`) draws a check before the label of the active chip
+  (`--chip-check`).
+- Theme parameters for these parts (`navree-ui`), each written only when set, carried by the
+  short form, stored JSON and Rust export, bounded, and measured where drawn:
+  - `ActivityRoles` (`Roles::activity`: card, line, actor, text, meta, time, inset, track, track
+    fill, files line, file hover, play fill and icon, divider line and text) and
+    `ComposerRoles` (`Roles::composer`: fill, line, kind text and icon, current mark and text,
+    locked text), and `ChipRoles::check`.
+  - `ActivitySizes` (`Sizes::activity`) and `ComposerSizes` (`Sizes::composer`).
+  - Corners `activity`, `activity_inset` and `composer`.
+  - Type steps `activity`, `activity_title`, `activity_meta`, `activity_time`, `divider` and
+    `composer_kind`.
+  - A theme that sets none writes what it wrote before.
 
 ### Changed
 

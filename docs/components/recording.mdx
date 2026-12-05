@@ -1,0 +1,62 @@
+---
+title: "Recording"
+description: "A call's recording played in place: a tonal play button, a track that fills as it plays and the time, over an audio that loads nothing until it is played."
+---
+
+`Recording::new(src, duration, play_label)` draws a `<div data-slot="recording">`: a play button, a track and "0:00 / 6:12" on a tinted row. The `<audio>` is in the page with `preload="none"`, so nothing is fetched until someone presses play. The small `activity` module plays and pauses it from the button, keeps one recording playing at a time, fills the track and counts the time. With no script, the browser's own `<audio controls>` player shows in the row's place.
+
+```rust
+use navree::ui::*;
+
+Recording::new("/calls/41/recording.mp3", "6:12", "Play recording")
+```
+
+Put it in an [activity card](/docs/components/activity-stream/) with `.recording(...)`, or anywhere on its own. A page that draws one links the `activity` module and its `activity-styles` sheet, and no others.
+
+## When to use it
+
+Use `Recording` for a short recording that belongs to an entry: a call, a voice note. It is not a media player: it has no seeking, speed or volume of its own. For a long recording that people seek through, link to the file or use the browser's `<audio controls>`.
+
+## The duration
+
+`duration` is what people read before the recording has loaded: "6:12" or "1:02:45". When it is written as minutes and seconds, or hours, minutes and seconds, the track also knows the length in seconds, so it fills correctly before the audio has told the page how long it is. Any other text ("about 6 min") is shown as written.
+
+## Theme tokens
+
+Every colour, size and corner falls back to the toolkit's tokens:
+
+| Property | Default | Controls |
+|---|---|---|
+| `--activity-inset` | `--ink-2` | The row's tint |
+| `--activity-play`, `--activity-play-fg` | the accent at 14%, `--accent-text` | The play button's fill and icon |
+| `--activity-track`, `--activity-track-fill` | `--line-2`, `--accent` | The track and its fill |
+| `--activity-time` | `--fg-3` | The time |
+| `--activity-track-h`, `--activity-inset-x` | 4 px, 10 px | The track's height, the row's end padding |
+| `--radius-activity-inset` | `--radius` | The row's corner |
+| `--text-activity-time-*` | 12 px / 400 / 16 px | The time's text |
+
+A theme sets them with `ActivityRoles` (`inset_fill`, `play_fill`, `play_text`, `track`, `track_fill`, `time`), `ActivitySizes` (`track_height`, `inset_x`), `Corners::activity_inset` and `TypeScale::activity_time`. The play icon is checked against the play button's fill and the fill against the track (3:1).
+
+## Keyboard and accessibility
+
+<UiA11y>
+
+| Key | Does |
+|---|---|
+| `Tab` | Moves to the play button. |
+| `Enter` / `Space` | Plays the recording, or pauses it while it plays. |
+
+- The play button is named by `play_label` and says whether it is playing with `aria-pressed`.
+- The track is `aria-hidden`: the time beside it says how far it has played.
+- With no script, the browser's player is used, with its own keyboard and names.
+
+</UiA11y>
+
+## API
+
+### Recording
+
+| Method | Does |
+|---|---|
+| `Recording::new(src, duration, play_label)` | Creates the player for the audio at `src`. A `src` that is not a safe URL is written as `#`. |
+| `.id(id)` | Sets the row's `id`. |
