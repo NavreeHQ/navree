@@ -19,9 +19,9 @@
   background-repeat:no-repeat;
   &:hover{border-color:var(--line-3)}
   &:has(:focus-visible){outline:2px solid var(--ring);outline-offset:-1px;border-color:transparent}
-  &:has([aria-invalid=true]){border-color:var(--danger)}
-  &:has(:disabled){opacity:.5;cursor:not-allowed}
-  &:has([readonly]){background-color:var(--ink-2)}
+  &:has([aria-invalid=true]){border-color:var(--invalid-line,var(--danger))}
+  &:has(:disabled){opacity:var(--field-disabled-opacity,.5);background-color:var(--field-disabled,var(--ink-1));border-color:var(--field-disabled-line,var(--line-2));color:var(--field-disabled-fg,var(--fg));cursor:not-allowed}
+  &:has([readonly]){background-color:var(--field-readonly,var(--ink-2))}
   & > [data-slot=input-otp-field]{display:block;box-sizing:content-box;width:calc(var(--otp-n) * var(--otp-w) + 2px);height:100%;margin:0;padding:0 0 0 calc(var(--otp-gap) / 2);border:0;border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:var(--otp-gap);text-align:left;caret-color:var(--fg);outline:0;
     &:focus{outline:0}
     &:disabled{cursor:not-allowed}

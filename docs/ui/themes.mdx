@@ -246,7 +246,7 @@ pub fn agra_theme() -> Theme {
 | `TopbarSizes` | The top bar's height and side padding | `--topbar-h`, `--topbar-px` | 48 px; 12 px |
 | `PageSizes` | The page's padding above, at the sides and below, the space between its parts, and the most it is wide, its padding included, centred on a wider window | `--page-pad-top`, `--page-pad-x`, `--page-pad-bottom`, `--page-gap`, `--page-max` | 24 px; 16 px; the whole width |
 | `CardSizes` | A card's padding, and a stat's above and below and at its sides | `--card-pad`, `--stat-pad-y`, `--stat-pad-x` | 16 px |
-| `TableSizes` | A data table's row at the default density (the compact and spacious ones keep theirs), its heading row, and the padding of a cell at its sides and of a body cell above and below | `--table-row-h`, `--table-head-h`, `--table-pad-x`, `--table-pad-y` | 3 rem; 2.75 rem; 0.75 rem; none |
+| `TableSizes` | A table's row height (at the default density in a data table; compact and spacious keep theirs), its heading row, and the padding of a cell at its sides and of a body cell above and below | `--table-row-h`, `--table-head-h`, `--table-pad-x`, `--table-pad-y` | 2.5 rem in `Table` (3 rem and 2.75 rem in `DataTable`); 0.75 rem; none |
 
 A field takes a step with `Input::size`, so one page can draw 44 px fields and the others 36 px, each as the theme says. Each size has bounds (controls 16 to 64 px, the sidebar 160 to 400 px wide, insets 0 to 64 px, a page at most 480 to 2400 px wide), and `with_shape` names one outside them.
 
@@ -303,9 +303,10 @@ pub fn agra_theme() -> Theme {
 | `nav_text_current` | The text of the sidebar's current link | `--nav-fg-current` | `fg` |
 | `breadcrumb_separator` | The `/` between the crumbs of a breadcrumb. A mark with no meaning of its own, so it may be as faint as a rule and the theme builder measures no contrast for it | `--crumb-sep` | `fg-3` |
 | `selected_row` | A selected row of a table, and the row a data table's page shows (`.current_row`) | `--row-selected` | `ink-3` |
+| `link` | The link button's text, a table link on hover, a toast action drawn as a link, a selected filter chip's count | `--link` | `fg` |
 | `inverse` | The inverse surface, below | | the other palette |
 
-`with_roles` checks each role as the token it stands in for: every text pair the components draw with that token is measured again with the role in its place, beside each other role that can sit with it (a ghost button on a card), in light and in dark. A role whose text falls short of WCAG AA is refused, named with its pair and ratio, such as `fg-3 on card is 3.21:1 in light`, as `ImportError::Fields`. (A role can't be named by a `Shortfall`, whose pair is made of tokens.) The short form, the stored theme (a `roles` object) and the Rust export carry the roles, and a part of the page drawn in another theme is drawn without them.
+`with_roles` checks each role in light and in dark, and refuses one whose contrast falls short, named with its pair and ratio as `ImportError::Fields`. The older roles (`card`, `field`, `ghost_text`, `shell_muted`, `segment_track`, `segment_on`, `selected_row`) are measured in every text pair their token takes part in; `nav_text`, `nav_text_current`, `link`, the [grouped part roles](#colour-roles-for-parts) and [tones](#tones) are measured only in the pairs where they are drawn. The short form, the stored theme (a `roles` object) and the Rust export carry every role, and a part of the page drawn in another theme is drawn without them.
 
 ### The inverse surface
 
@@ -318,10 +319,167 @@ The inverse surface is a part of a page drawn on the theme's other palette: a da
 | `surface` | `ink-0`, `ink-1`, `card`, `field`, and `accent-ink` |
 | `raised` | `ink-2`, `ink-3`, `segment-track`, `segment-on`, `row-selected` |
 | `line` | `line`, `line-2` |
-| `text` | `fg`, `fg-1`, `ghost-fg`, and the accent: `accent`, `accent-text`, `ring`, so a primary button there is the text's colour with the surface's text on it |
-| `muted` | `fg-2`, `fg-3`, `shell-muted` |
+| `text` | `fg`, `fg-1`, `ghost-fg`, `nav-fg-current`, and the accent: `accent`, `accent-text`, `ring`, so a primary button there is the text's colour with the surface's text on it |
+| `muted` | `fg-2`, `fg-3`, `shell-muted`, `nav-fg` |
 
 The surface is checked as a palette of its own: the other palette with these colours in place, every text pair, in both modes. A colour that doesn't read on it is refused under the part that sets it, such as `inverse-fg on inverse is 1.36:1 in dark, on the inverse surface`.
+
+### Colour roles for parts
+
+When a design gives a specific part or interaction state its own colour, six grouped builders hang off `Roles`: `buttons` (`ButtonRoles`), `fields` (`FieldRoles`), `tables` (`TableRoles`), `shell` (`ShellRoles`), `feedback` (`FeedbackRoles`) and `chips` (`ChipRoles`). Each role takes `(light, dark)`, writes its custom property only when set, and is measured only where it is drawn (4.5:1 for text, 3:1 for icons, error borders and disabled text, and none for decorative lines). Setting any disabled field role also writes `--field-disabled-opacity: 1` so the disabled colours are shown at full opacity instead of fading the field to 50%.
+
+```rust title="src/theme.rs"
+use navree::ui::theme::{
+    ButtonRoles, ChipRoles, FeedbackRoles, FieldRoles, Rgb, Roles, ShellRoles, TableRoles, Theme,
+    ThemeId,
+};
+
+pub fn agra_part_roles() -> Theme {
+    let rgb = Rgb::hex;
+    let roles = Roles::new()
+        .link(rgb(0x0b5cad), rgb(0x93c5fd))
+        .buttons(
+            ButtonRoles::new()
+                .fill(rgb(0xe5e8e6), rgb(0x16201b))
+                .line(rgb(0xc8cecb), rgb(0x2a3530))
+                .text(rgb(0x0a0e0c), rgb(0xe9efeb))
+                .outline_line(rgb(0xc8cecb), rgb(0x2a3530)),
+        )
+        .fields(
+            FieldRoles::new()
+                .placeholder(rgb(0x55615b), rgb(0x8a968f))
+                .invalid_line(rgb(0xb91c1c), rgb(0xf87171))
+                .disabled_fill(rgb(0xf3f4f6), rgb(0x18201c))
+                .disabled_text(rgb(0x6b7280), rgb(0x8a968f)),
+        )
+        .tables(TableRoles::new().head_fill(rgb(0xf7f8f7), rgb(0x0f1411)))
+        .shell(ShellRoles::new().current_fill(rgb(0xe5e8e6), rgb(0x16201b)))
+        .feedback(FeedbackRoles::new().toast_fill(rgb(0xf7f8f7), rgb(0x111714)))
+        .chips(ChipRoles::new().current_count(rgb(0x0b5cad), rgb(0x93c5fd)));
+    Theme::NAVREE
+        .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
+        .with_roles(roles)
+        .expect("every part role reads")
+}
+```
+
+#### `ButtonRoles` (`Roles::buttons`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `fill` | Default (secondary) button background | `--button` | `ink-3` |
+| `line` | Default button border | `--button-line` | `transparent` |
+| `text` | Default button text | `--button-fg` | `fg` |
+| `hover_fill` | Default button background on hover | `--button-hover` | `button` 85% into `fg` |
+| `hover_line` | Default button border on hover | `--button-hover-line` | `--button-line` |
+| `active_fill` | Default button background while pressed | `--button-active` | hover fill |
+| `active_line` | Default button border while pressed | `--button-active-line` | hover line |
+| `active_text` | Default button text while pressed | `--button-active-fg` | `--button-fg` |
+| `primary_hover` | Primary button background on hover | `--primary-hover` | `accent` 86% toward hover mix |
+| `primary_active` | Primary button background while pressed | `--primary-active` | primary hover |
+| `outline_line` | Outline button border | `--outline-line` | `line-2` |
+| `outline_fill` | Outline button background | `--outline` | `transparent` |
+| `outline_text` | Outline button text | `--outline-fg` | `fg` |
+| `outline_hover_fill` | Outline button background on hover | `--outline-hover` | `ink-2` |
+| `destructive_fill` | Destructive button background | `--destructive` | `danger` at 10% |
+| `destructive_text` | Destructive button text | `--destructive-fg` | `danger` |
+| `destructive_hover_fill` | Destructive button background on hover | `--destructive-hover` | `danger` at 18% |
+
+#### `FieldRoles` (`Roles::fields`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `placeholder` | Field placeholder text | `--placeholder` | `fg-3` |
+| `required` | Required asterisk beside a field label | `--field-required` | `fg-3` |
+| `focus_line` | Field border on focus | `--field-focus-line` | `--focus-border` or `transparent` |
+| `focus_halo` | Field outer focus halo | `--focus-halo` | `ring` at 25% |
+| `invalid_line` | Border of an invalid field | `--invalid-line` | `danger` |
+| `invalid_ring` | Focus ring or halo of an invalid field | `--invalid-ring` | `ring` (or `invalid-line` at 25% in halo look) |
+| `readonly_fill` | Read-only field background | `--field-readonly` | `ink-2` |
+| `disabled_fill` | Disabled field background | `--field-disabled` | field fades to 50% opacity |
+| `disabled_line` | Disabled field border | `--field-disabled-line` | `line-2` |
+| `disabled_text` | Disabled field text | `--field-disabled-fg` | `fg` |
+
+#### `TableRoles` (`Roles::tables`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `head_fill` | Table and data-table header background | `--table-head` | `Table`: none; `DataTable`: `ink-1` |
+| `head_text` | Table and data-table header text | `--table-head-fg` | `Table`: `fg-2`; `DataTable`: `fg` |
+
+#### `ShellRoles` (`Roles::shell`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `sidebar_line` | Sidebar dividing border | `--sidebar-line` | `line` |
+| `group_label` | Sidebar navigation group label | `--nav-label` | `--shell-muted`, then `fg-3` |
+| `group_rule` | Line beside a sidebar group label (ruled look) | `--nav-rule` | `line-2` |
+| `current_fill` | Current sidebar link background | `--nav-current` | `ink-3` |
+| `count_fill` | Sidebar link count chip background (chip look) | `--nav-count` | `ink-3` |
+| `count_text` | Sidebar link count text | `--nav-count-fg` | `--shell-muted`, then `fg-3` |
+| `record_line` | Record page header card border | `--record-line` | `line` |
+
+#### `FeedbackRoles` (`Roles::feedback`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `toast_fill` | Toast background | `--toast` | `ink-2` |
+| `empty_media_fill` | Empty and state icon box background | `--empty-media` | `ink-2` |
+| `empty_media_text` | Empty and state icon colour | `--empty-media-fg` | `fg` |
+| `empty_media_line` | Empty and state icon box border | `--empty-media-line` | none |
+
+#### `ChipRoles` (`Roles::chips`)
+
+| Method | Paints | Token | Without it |
+|---|---|---|---|
+| `fill` | Filter chip background | `--chip` | `--card`, then `ink-1` |
+| `line` | Filter chip border | `--chip-line` | `line-2` |
+| `text` | Filter chip label text | `--chip-fg` | `fg` |
+| `count` | Filter chip count text | `--chip-count` | `fg-2` |
+| `current_fill` | Selected filter chip background | `--chip-current` | `ink-3` |
+| `current_line` | Selected filter chip border | `--chip-current-line` | `line-3` |
+| `current_count` | Selected filter chip count text | `--chip-current-count` | `--link`, then `fg` |
+
+### Tones
+
+`Tones`, carried by `Roles::tones`, sets the colours drawn for status and category tones across badges, badge dots, status dots, toned text and solid avatars. Nine hues exist in `Hue`: `Blue`, `Cyan`, `Green`, `Yellow`, `Orange`, `Red`, `Pink`, `Purple` and `Gray`. Each hue holds up to four `(light, dark)` colours in `ToneColours`, and each status (`info`, `success`, `warning`, `danger`, `neutral`) points at a hue (`Blue`, `Green`, `Yellow`, `Red` and none by default) and can be redirected to another hue.
+
+The stylesheet ships sixteen tone names for `Tone::named` and `data-tone`: `blue`, `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `rose`, `purple`, `violet`, `gray`, `slate`, `info`, `success`, `warning` and `danger`.
+
+```rust title="src/theme.rs"
+use navree::ui::theme::{Hue, Rgb, Roles, Theme, ThemeId, ToneColours, Tones};
+
+pub fn agra_tones() -> Theme {
+    let rgb = Rgb::hex;
+    let tones = Tones::new()
+        .hue(
+            Hue::Blue,
+            ToneColours::new()
+                .fill(rgb(0xeff6ff), rgb(0x172554))
+                .ink(rgb(0x1d4ed8), rgb(0x93c5fd))
+                .dot(rgb(0x2563eb), rgb(0x60a5fa))
+                .text(rgb(0x1d4ed8), rgb(0x93c5fd)),
+        )
+        .warning(Hue::Orange)
+        .neutral(Hue::Gray);
+    Theme::NAVREE
+        .renamed(ThemeId::parse("agra").expect("a theme id"), "Agra")
+        .with_roles(Roles::new().tones(tones))
+        .expect("every tone reads")
+}
+```
+
+| Type and method | Paints | Token | Without it |
+|---|---|---|---|
+| `ToneColours::fill` | Pill and tinted badge background | `--tone-<hue>-fill` | tone at 13% |
+| `ToneColours::ink` | Pill and tinted badge text | `--tone-<hue>-ink` | tone 78% into `fg` |
+| `ToneColours::dot` | Badge dot and status dot | `--tone-<hue>-dot` | the hue's base token |
+| `ToneColours::text` | Toned `Text` on the page and cards | `--tone-<hue>-fg` | the hue's base token |
+| `Tones::hue` | Sets a `Hue`'s four optional colours | `--tone-<hue>-*` | palette status and label tokens |
+| `Tones::info`, `success`, `warning`, `danger` | Redirects a status to a `Hue` | `--tone-<status>`, `--tone-<status>-*` | `Blue`, `Green`, `Yellow`, `Red` |
+| `Tones::neutral` | Points an untoned badge at a `Hue` | `--tone-neutral-fill`, `--tone-neutral-ink` | `ink-3` and `fg-1` |
+
+Every tone colour that is set is measured in both palettes, with unset parts at their defaults: `ink` on `fill` at 4.5:1, `text` on the page and cards at 4.5:1, and `dot` on the page and cards at 3:1.
 
 ## Layouts
 

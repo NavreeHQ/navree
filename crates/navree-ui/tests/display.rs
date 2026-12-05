@@ -356,7 +356,12 @@ fn the_stylesheet_colours_a_toned_text_from_the_tone_token_and_nothing_else() {
         .lines()
         .find(|line| line.starts_with("[data-slot=text]{"))
         .expect("the rule of Text");
-    assert!(text.contains("&[data-tone]{color:var(--tone)}"), "{text}");
+    assert!(
+        text.contains(
+            "&[data-tone]{color:var(--tone-fg,var(--tone));font-weight:var(--text-toned-weight)}"
+        ),
+        "{text}"
+    );
     // It comes after the looks, so a tone wins over the colour of a muted or lead text.
     let tone = text.find("&[data-tone]").unwrap();
     for look in ["&[data-variant=muted]", "&[data-variant=lead]"] {

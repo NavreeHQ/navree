@@ -7,6 +7,48 @@ every `@navree/*` package carries the same version.
 
 ## [Unreleased]
 
+### Added
+
+- `Roles::link` (`--link`) and forty-seven grouped part colour roles (`navree-ui`), built with
+  `ButtonRoles`, `FieldRoles`, `TableRoles`, `ShellRoles`, `FeedbackRoles` and `ChipRoles` and
+  attached via `Roles::buttons`, `fields`, `tables`, `shell`, `feedback` and `chips`. Each role
+  is given in light and dark, written to the theme's stylesheet only when set, carried by the
+  short form (`-p`), stored JSON and Rust export, and measured only in the pairs where it is
+  drawn (4.5:1 for text, 3:1 for icons, error borders and disabled text, none for decorative
+  lines). Setting any disabled field role also writes `--field-disabled-opacity: 1`, and buttons
+  gain `:active` rules falling back to their hover colours so a theme that sets none draws as
+  before.
+- `Tones`, `Hue` (`Blue`, `Cyan`, `Green`, `Yellow`, `Orange`, `Red`, `Pink`, `Purple`, `Gray`)
+  and `ToneColours` (`fill`, `ink`, `dot`, `text`), carried by `Roles::tones` (`navree-ui`). A
+  theme can set any hue's pill, dot and text colours and redirect `info`, `success`, `warning`,
+  `danger` or `neutral` to a hue, measured in both palettes (`ink` on `fill` 4.5:1, `text` on
+  page and card 4.5:1, `dot` on page and card 3:1), and carried by the short form (`-o`), stored
+  JSON, Rust export and stylesheet (`--tone-*`). Seven new colour names (`blue`, `green`,
+  `yellow`, `red`, `pink`, `purple` and `gray`) join the stylesheet for badges, dots, toned text,
+  timelines and solid avatars, bringing the shipped tone names to sixteen.
+
+### Changed
+
+- `Roles::nav_text` and `Roles::nav_text_current` (`navree-ui`) are now measured only in the
+  sidebar pairs where navigation text is drawn (sidebar surface, hover and current item) rather
+  than across every pair their underlying tokens take part in.
+- Theme short-form capacity (`navree-ui`) is now computed from each segment's own maximum rather
+  than a fixed 1,024-byte cap, so every theme that can be built is served by the stylesheet route
+  and fits inside the appearance cookie limit.
+
+### Fixed
+
+- `Roles::inverse` (`Inverse::text` and `Inverse::muted`, `navree-ui`) now resets
+  `--nav-fg-current` and `--nav-fg` inside `[data-inverse]`, so themes with a dark current
+  navigation link in light mode are no longer refused when an inverse surface is set.
+- A plain `Table` (`navree-ui`) now reads `--table-head`, `--table-head-fg`, `--table-head-h`
+  and `--table-row-h` (with `2.5rem` behind the heights and `height: auto` kept on state rows),
+  and a hovered cell link reads `var(--link,var(--fg))`.
+- A sized link button (`ButtonVariant::Link` with a `Size`, `navree-ui`) now keeps
+  `padding-inline: 0`.
+- Valid custom themes whose short form exceeded 1,024 bytes no longer receive a 404 from the
+  theme stylesheet route.
+
 ## [1.8.1] - 2026-12-05
 
 ### Added

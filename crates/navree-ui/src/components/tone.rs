@@ -27,14 +27,20 @@ pub enum Tone {
     Warning,
     /// Bad news.
     Danger,
-    /// A colour the stylesheet names: `violet`, `cyan` and `rose` ship, and an
-    /// app adds its own as `[data-tone=brand]{--tone:#7c5cff}`. A name that is not
-    /// lowercase letters, digits and hyphens, at most 32 long, is neutral.
+    /// A colour the stylesheet names. The sixteen shipped names are the four statuses (`info`,
+    /// `success`, `warning`, `danger`), the nine hues (`blue`, `cyan`, `green`, `yellow`,
+    /// `orange`, `red`, `pink`, `purple`, `gray`) and their three aliases (`rose`, `violet`,
+    /// `slate`), each themed through [`Tones`](crate::theme::Tones); an app can also add its own
+    /// as `[data-tone=brand]{--tone:#7c5cff}`. A name that is not lowercase letters, digits and
+    /// hyphens, at most 32 long, is neutral.
     Named(&'static str),
 }
 
 impl Tone {
     /// The colour called `name` in the stylesheet.
+    ///
+    /// Shipped names: `blue`, `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `rose`,
+    /// `purple`, `violet`, `gray`, `slate`, `info`, `success`, `warning`, `danger`.
     pub const fn named(name: &'static str) -> Self {
         Self::Named(name)
     }

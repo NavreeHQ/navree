@@ -549,8 +549,8 @@ fn a_status_dot_is_a_word_in_a_tone_with_its_dot_drawn_by_the_sheet() {
     );
     keeps_the_contract("status dot", StatusDot::new("Live").into());
     let css = looks_source();
-    assert!(css.contains(":where([data-slot=status-dot]){--tone:var(--fg-3)}"));
-    assert!(css.contains("&::before{content:\"\";flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone)}"));
+    assert!(css.contains(":where([data-slot=status-dot]){--tone:var(--fg-3);--tone-dot:initial}"));
+    assert!(css.contains("&::before{content:\"\";flex:none;width:6px;height:6px;border-radius:50%;background:var(--tone-dot,var(--tone))}"));
 }
 
 #[test]

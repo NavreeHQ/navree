@@ -47,7 +47,7 @@ Badge::new("Internal").variant(BadgeVariant::Solid).compact()
 
 ## Tones
 
-A tone colours a badge by what it means. `Tone` has five built-in values (`Neutral`, `Info`, `Success`, `Warning`, `Danger`), and `Tone::named("violet")` picks one of the extra colours the stylesheet ships (`violet`, `cyan`, `rose`) or one your own stylesheet defines with `[data-tone=brand] { --tone: #7c5cff; }`. The five variants above stay as they are; a tone is the way to reach the other colours.
+A tone colours a badge by what it means. `Tone` has five built-in values (`Neutral`, `Info`, `Success`, `Warning`, `Danger`), and `Tone::named(...)` picks one of the sixteen names the stylesheet ships (`blue`, `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `rose`, `purple`, `violet`, `gray`, `slate`, `info`, `success`, `warning`, `danger`) or one your own stylesheet defines with `[data-tone=brand] { --tone: #7c5cff; }`. A theme can tune every hue's pill, dot and text colours, and redirect statuses or untoned badges, with [tones](/docs/ui/themes/#tones). The five variants above stay as they are; a tone is the way to reach the other colours.
 
 <UiPreview example="badge/tones" />
 
