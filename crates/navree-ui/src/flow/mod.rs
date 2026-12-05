@@ -31,6 +31,7 @@ pub use draft::{
 };
 pub use number::{Decimal, DecimalError};
 pub use slider::{Slider, SliderError, SliderLabels, SliderSpec};
+pub(crate) use stepper::TrackStep;
 pub use stepper::{Step, StepState, Stepper, StepperLabels, StepperVariant};
 pub use toolbar::{Toolbar, ToolbarGroup, ToolbarItem, ToolbarLabels};
 pub use tree::{

@@ -104,7 +104,7 @@ enum Nav {
     Submit { name: &'static str, value: String },
 }
 
-/// One step of a [`Stepper`].
+/// One step of a [`Stepper`], or of the journey a [`Steps`](crate::Steps) track draws.
 #[derive(Clone, Debug)]
 #[must_use]
 pub struct Step {
@@ -114,6 +114,17 @@ pub struct Step {
     glyph: Option<icons::Icon>,
     state: Option<StepState>,
     nav: Nav,
+    number: Option<u32>,
+}
+
+/// What a [`Steps`](crate::Steps) track draws of a step: its name, its caption, its state, the
+/// link it has and the number its mark shows.
+pub(crate) struct TrackStep {
+    pub(crate) title: Node,
+    pub(crate) caption: Option<Node>,
+    pub(crate) state: Option<StepState>,
+    pub(crate) href: Option<Href>,
+    pub(crate) number: Option<u32>,
 }
 
 impl Step {
@@ -126,6 +137,7 @@ impl Step {
             glyph: None,
             state: None,
             nav: Nav::None,
+            number: None,
         }
     }
 
@@ -158,6 +170,51 @@ impl Step {
     pub fn link(mut self, href: impl Into<Href>) -> Self {
         self.nav = Nav::Link(href.into());
         self
+    }
+
+    /// The short line under the step's name in a [`Steps`](crate::Steps) track: when it was
+    /// done or where it stands ("Assigned 21 Nov", "Offer received"). The same line as
+    /// [`description`](Self::description).
+    pub fn caption(self, text: impl Into<Node>) -> Self {
+        self.description(text)
+    }
+
+    /// Marks the step done: a tick in a filled mark, and the line after it in the success
+    /// colour. The same as [`state`](Self::state) with [`StepState::Done`].
+    pub fn done(self) -> Self {
+        self.state(StepState::Done)
+    }
+
+    /// Marks the step the one the record stands at: a ring with a dot in it, and its name
+    /// stronger. The same as [`state`](Self::state) with [`StepState::Current`].
+    pub fn current(self) -> Self {
+        self.state(StepState::Current)
+    }
+
+    /// The number its mark shows while it is ahead, in place of its place in the track.
+    pub fn number(mut self, number: u32) -> Self {
+        self.number = Some(number);
+        self
+    }
+
+    /// Makes the step a link to `href`: a done step that opens what was recorded for it.
+    /// The same as [`link`](Self::link).
+    pub fn href(self, href: impl Into<Href>) -> Self {
+        self.link(href)
+    }
+
+    /// The step as a [`Steps`](crate::Steps) track draws it: a submit button is no link there.
+    pub(crate) fn into_track(self) -> TrackStep {
+        TrackStep {
+            title: self.title,
+            caption: self.description,
+            state: self.state,
+            href: match self.nav {
+                Nav::Link(href) => Some(href),
+                _ => None,
+            },
+            number: self.number,
+        }
     }
 
     /// Makes the step a submit button of the form it stands in, posting

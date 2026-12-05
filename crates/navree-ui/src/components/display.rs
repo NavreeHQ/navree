@@ -307,6 +307,14 @@ pub struct Avatar {
     /// Filled with a tone ([`Avatar::solid_in`]), not the accent.
     filled: bool,
     shape: AvatarShape,
+    /// A ring around it ([`Avatar::ring`]).
+    ring: bool,
+    /// A small round badge at its bottom end ([`Avatar::badge`]).
+    badge: Option<Icon>,
+    /// A link and its name ([`Avatar::href`]).
+    link: Option<(Href, String)>,
+    /// The presence dot ([`Avatar::online`]).
+    online: bool,
 }
 
 /// Up to two letters for `name`: the first letter or digit of its first word and of its
@@ -336,6 +344,10 @@ impl Avatar {
             solid: false,
             filled: false,
             shape: AvatarShape::Rounded,
+            ring: false,
+            badge: None,
+            link: None,
+            online: false,
         }
     }
 
@@ -439,6 +451,62 @@ impl Avatar {
         self
     }
 
+    /// Draws a ring of the brand's colour around it, the face inside the ring: a record's own
+    /// photo or initials at the head of its page. The ring is the theme's `avatar-ring` colour
+    /// (the accent without it). Its styles come with the record parts' sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Avatar, AvatarShape, Size, Tone, render};
+    ///
+    /// let photo = Avatar::initials("Navdeep Gill")
+    ///     .size(Size::Lg)
+    ///     .shape(AvatarShape::Circle)
+    ///     .tone(Tone::named("blue"))
+    ///     .ring();
+    /// assert!(render(&photo.into()).contains(" data-ring"));
+    /// ```
+    pub fn ring(mut self) -> Self {
+        self.ring = true;
+        self
+    }
+
+    /// Puts a small round badge holding `glyph` at its bottom end: a camera on a photo that can
+    /// be changed. The badge is a picture of what the avatar does, so it is hidden from
+    /// assistive technology: say it in the [link's name](Self::href). Its styles come with the
+    /// record parts' sheet.
+    pub fn badge(mut self, glyph: Icon) -> Self {
+        self.badge = Some(glyph);
+        self
+    }
+
+    /// Makes it a link to `href`, named `label` ("Change the photo of Navdeep Gill"): the name
+    /// is what a screen reader says for the link, in place of the person's name. Its styles
+    /// come with the record parts' sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Avatar, icons, render};
+    ///
+    /// let photo = Avatar::initials("Navdeep Gill")
+    ///     .badge(icons::CAMERA)
+    ///     .href("/leads/241/photo", "Change the photo of Navdeep Gill");
+    /// let html = render(&photo.into());
+    /// assert!(html.starts_with(r#"<a data-slot="avatar" data-initials"#));
+    /// assert!(html.contains(r#"href="/leads/241/photo" aria-label="Change the photo of Navdeep Gill""#));
+    /// assert!(html.contains(r#"<span data-slot="avatar-badge" aria-hidden="true">"#));
+    /// ```
+    pub fn href(mut self, href: impl Into<Href>, label: impl Into<String>) -> Self {
+        self.link = Some((href.into(), label.into()));
+        self
+    }
+
+    /// Draws the green presence dot at its bottom end, said as "Online": a colleague who has
+    /// the record open now. The dot is the theme's `success-mark` colour (the success colour
+    /// without it). Its styles come with the record parts' sheet.
+    pub fn online(mut self) -> Self {
+        self.online = true;
+        self
+    }
+
     /// Shows the person icon when the picture does not load. It needs the parts module,
     /// so a page with one loads a small script; without it a picture that fails shows
     /// the browser's own broken-image mark, as before.
@@ -452,20 +520,48 @@ impl Avatar {
 
     fn into_node(self) -> Node {
         let circle = self.shape == AvatarShape::Circle;
-        let mut el = self
-            .el
+        let mut root = self.el;
+        if let Some((href, label)) = self.link {
+            // A link is named by what it does, not by the person in it.
+            root.tag = "a";
+            root.attrs
+                .retain(|attr| attr.name != "role" && attr.name != "aria-label");
+            root = root.href(href).attr("aria-label", label);
+        }
+        let record = root.tag == "a" || self.ring || self.badge.is_some() || self.online;
+        let mut avatar = root
             .attr_opt("data-size", self.size.as_str())
             .attr_opt(
                 "data-tone",
                 self.tone.filter(|_| !self.solid || self.filled),
             )
             .flag("data-solid", self.solid)
-            .attr_opt("data-shape", circle.then_some("circle"));
+            .attr_opt("data-shape", circle.then_some("circle"))
+            .flag("data-ring", self.ring);
         // Only an option that draws something brings its styles.
         if self.solid || circle || self.tone.is_some() {
-            el = el.uses(Uses::PARTS_STYLES);
+            avatar = avatar.uses(Uses::PARTS_STYLES);
         }
-        el.child(self.inner).into()
+        if record {
+            avatar = avatar.uses(Uses::RECORD_PARTS);
+        }
+        avatar
+            .children((
+                self.inner,
+                self.badge.map(|glyph| {
+                    el("span")
+                        .slot("avatar-badge")
+                        .attr("aria-hidden", "true")
+                        .child(icon(glyph))
+                }),
+                self.online.then(|| {
+                    el("span")
+                        .slot("avatar-status")
+                        .attr("role", "img")
+                        .attr("aria-label", "Online")
+                }),
+            ))
+            .into()
     }
 }
 
@@ -967,6 +1063,7 @@ pub struct Card {
     title: Option<Node>,
     description: Option<Node>,
     action: Option<Node>,
+    count: Option<Node>,
     body: Vec<Node>,
     footer: Vec<Node>,
 }
@@ -980,6 +1077,7 @@ impl Card {
             title: None,
             description: None,
             action: None,
+            count: None,
             body: Vec::new(),
             footer: Vec::new(),
         }
@@ -1058,9 +1156,29 @@ impl Card {
         self
     }
 
-    /// Adds something to the header's end.
+    /// Adds something to the header's end. It holds any node: a button, or a count and an
+    /// icon button side by side when it comes with a [`count`](Self::count).
     pub fn action(mut self, action: impl Into<Node>) -> Self {
         self.action = Some(action.into());
+        self
+    }
+
+    /// Puts a small count at the header's end, before its [`action`](Self::action) and in a row
+    /// with it: how much of the card is filled in ("9 of 10"), or what it is doing ("Editing").
+    ///
+    /// ```
+    /// use navree_ui::{Button, ButtonVariant, Card, Size, icons, render};
+    ///
+    /// let personal = Card::titled("Personal details").count("9 of 10").action(
+    ///     Button::icon_only(icons::PENCIL, "Edit personal details")
+    ///         .variant(ButtonVariant::Ghost)
+    ///         .size(Size::Xs),
+    /// );
+    /// let html = render(&personal.into());
+    /// assert!(html.contains(r#"<div data-slot="card-action"><span data-slot="card-count">9 of 10</span><button"#));
+    /// ```
+    pub fn count(mut self, text: impl Into<Node>) -> Self {
+        self.count = Some(text.into());
         self
     }
 
@@ -1077,17 +1195,25 @@ impl Card {
     }
 
     fn into_node(self) -> Node {
-        let header = (self.title.is_some() || self.description.is_some() || self.action.is_some())
-            .then(|| {
-                el("div").slot("card-header").children((
-                    self.title
-                        .map(|title| el(self.level).slot("card-title").child(title)),
-                    self.description
-                        .map(|text| el("p").slot("card-description").child(text)),
-                    self.action
-                        .map(|action| el("div").slot("card-action").child(action)),
-                ))
-            });
+        let header = (self.title.is_some()
+            || self.description.is_some()
+            || self.action.is_some()
+            || self.count.is_some())
+        .then(|| {
+            el("div").slot("card-header").children((
+                self.title
+                    .map(|title| el(self.level).slot("card-title").child(title)),
+                self.description
+                    .map(|text| el("p").slot("card-description").child(text)),
+                (self.action.is_some() || self.count.is_some()).then(|| {
+                    el("div").slot("card-action").children((
+                        self.count
+                            .map(|count| el("span").slot("card-count").child(count)),
+                        self.action,
+                    ))
+                }),
+            ))
+        });
         self.el
             .children((
                 header,

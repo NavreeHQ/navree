@@ -41,6 +41,16 @@ mod toggle_group;
 mod tone;
 mod trace;
 mod trend;
+// A record page's parts: its header, its top bar and its side column.
+mod callout;
+mod checks;
+mod item_list;
+mod pips;
+mod radial;
+mod record_bar;
+mod select_menu;
+mod steps;
+mod tag_chips;
 
 pub use actions::{Button, ButtonGroup, ButtonKind, ButtonVariant, Toggle, ToggleButton};
 pub use activity::{ActivityFeed, ActivityItem, ActivityRows, FeedHeight};
@@ -97,6 +107,16 @@ pub use toggle_group::{ToggleGroup, ToggleItem, ToggleVariant};
 pub use tone::{DisplayLabels, Meta, Tone};
 pub use trace::{Trace, TraceLabels, TraceState, TraceStep};
 pub use trend::Trend;
+// A record page's parts: its header, its top bar and its side column.
+pub use callout::Callout;
+pub use checks::{CheckRow, Checks};
+pub use item_list::ItemList;
+pub use pips::Pips;
+pub use radial::Radial;
+pub use record_bar::{Presence, RecordPager};
+pub use select_menu::SelectMenu;
+pub use steps::Steps;
+pub use tag_chips::TagChips;
 
 use crate::icons::Icon;
 use crate::node::{Node, el};
