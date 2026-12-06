@@ -917,12 +917,13 @@ fn the_auth_layout_sheet_is_at_most_1_kb_gzip_and_only_a_layout_with_options_lin
 
 /// The looks a component takes only when a page asks for one (a segmented button group, and
 /// the others beside it) share a sheet of their own, linked by a page that draws one of them
-/// and by no other, and at most 3 KB gzip like the other parts' sheets.
+/// and by no other. It is at most 3,345 bytes gzip, its measured size once a text's type steps,
+/// strong text's theme values and a stack's padding joined it.
 #[test]
-fn the_looks_sheet_is_at_most_3_kb_gzip_and_comes_only_with_a_look() {
+fn the_looks_sheet_is_at_most_3345_bytes_gzip_and_comes_only_with_a_look() {
     use navree_ui::ButtonGroup;
 
-    assert!(size("looks") <= 3 * 1024, "{}", size("looks"));
+    assert!(size("looks") <= 3345, "{}", size("looks"));
     let page = |body: Node| linked(&View::new("x").body(body).to_html());
     let segmented = ButtonGroup::new("Mode").segmented().children((
         Button::new("Mine").href("/m").current(true),

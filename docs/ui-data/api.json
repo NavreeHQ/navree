@@ -653,7 +653,7 @@
         "name": "record",
         "generics": "",
         "args": "",
-        "doc": "Marks the page header as a record header (`data-variant=\"record\"`): drawn on the card surface with a border, card corners, record padding and the theme's `record_title` step. From 768 px wide the heading shrinks beside a single row of top-aligned actions."
+        "doc": "Marks the page header as a record header (`data-variant=\"record\"`): drawn on the card surface with a border, card corners, record padding and the theme's `record_title` step. The title and the badges beside it are one row (`data-slot=\"page-title-row\"`). From 768 px wide the actions sit in a single row at the end of that row, the subtitle and meta run the full width under both, and the leading slot stands beside the title and the lines under it."
       },
       {
         "name": "meta",
@@ -738,6 +738,12 @@
         "generics": "",
         "args": "label: impl Into<Cow<'static, str>>, href: impl Into<Href>",
         "doc": "Adds a step to the breadcrumb, before this page."
+      },
+      {
+        "name": "crumbs",
+        "generics": "",
+        "args": "crumbs: impl IntoIterator<Item = Crumb>",
+        "doc": "Adds steps to the breadcrumb, before this page, each with any attributes for its link (`Crumb::attr`): the marks an app measures them by."
       },
       {
         "name": "prefetch_crumbs",
@@ -1701,6 +1707,12 @@
         "generics": "",
         "args": "label: impl Into<Node>, href: impl Into<Href>",
         "doc": "Adds a link."
+      },
+      {
+        "name": "crumb",
+        "generics": "",
+        "args": "crumb: Crumb",
+        "doc": "Adds a link that carries the attributes given its `Crumb`."
       },
       {
         "name": "current",
@@ -5587,6 +5599,12 @@
         "generics": "",
         "args": "corner: Corner",
         "doc": "A `Composer`'s frame (`--radius-composer`). Without it, the card's corner."
+      },
+      {
+        "name": "record",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "A record page's header and the strip of steps at its foot, whose bottom corners follow it (`--radius-record`). Without it, the card's corner."
       },
       {
         "name": "is_empty",
@@ -12321,6 +12339,12 @@
         "generics": "",
         "args": "",
         "doc": "Reads the text left to right whatever the page's direction: an email address, an IP address."
+      },
+      {
+        "name": "attr",
+        "generics": "",
+        "args": "name: &'static str, value: impl Into<AttrValue>",
+        "doc": "Sets an attribute on the item's own element, the list item that holds the fact, and on nothing inside it: a mark an app measures the fact by. A fact drawn without one is drawn as it always was."
       }
     ],
     "variants": [],
@@ -17253,6 +17277,12 @@
         "doc": "A composer's colour roles, in place of any set before."
       },
       {
+        "name": "text",
+        "generics": "",
+        "args": "text: TextRoles",
+        "doc": "Text's own colour roles, in place of any set before."
+      },
+      {
         "name": "tones",
         "generics": "",
         "args": "tones: Tones",
@@ -19431,6 +19461,18 @@
         "doc": "The gap between a key and its value in a stacked key-value list, from 0 to 32 px (`--kv-stack-inner`). Without it: 2 px."
       },
       {
+        "name": "avatar_xs",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The side of an extra small avatar, from 12 to 48 px (`--avatar-xs`). Without it: 20 px."
+      },
+      {
+        "name": "alert_gap",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space between an `Alert`'s icon and its words and between its title and its description, from 0 to 32 px (`--alert-gap`). Without it: 2 px down and 10 px across."
+      },
+      {
         "name": "activity",
         "generics": "",
         "args": "activity: ActivitySizes",
@@ -20735,6 +20777,12 @@
         "doc": "Sets where items sit."
       },
       {
+        "name": "padding",
+        "generics": "",
+        "args": "top: u8, x: u8, bottom: u8",
+        "doc": "Pads it inside, in units of 4px on the steps of its gap (1 to 6, then 8; more is 8): `top` above its first item, `x` at both sides and `bottom` below its last, so a section of a card can sit on the spacing a design's boards give it with no wrapper of its own. A side given 0 is not padded. Without it: no padding. It links the looks sheet."
+      },
+      {
         "name": "children",
         "generics": "",
         "args": "children: impl IntoNodes",
@@ -21650,6 +21698,18 @@
         "generics": "",
         "args": "",
         "doc": "Loads a lazy panel again each time its tab is shown."
+      },
+      {
+        "name": "attr",
+        "generics": "",
+        "args": "name: &'static str, value: impl Into<AttrValue>",
+        "doc": "Sets an attribute on the tab itself, the link in the list of tabs, and on nothing else: a mark an app measures the tab by. `panel_attr` marks its panel. A tab drawn without one is drawn as it always was."
+      },
+      {
+        "name": "panel_attr",
+        "generics": "",
+        "args": "name: &'static str, value: impl Into<AttrValue>",
+        "doc": "Sets an attribute on the tab's panel, and on nothing else: a mark an app measures the panel by."
       }
     ],
     "variants": [],
@@ -22122,7 +22182,13 @@
         "name": "strong",
         "generics": "",
         "args": "",
-        "doc": "Draws it in the medium weight, 500, in the colour it already has: a figure or a name that leads a line, as a table's `strong` column is. It links the looks sheet."
+        "doc": "Draws it in the medium weight, 500, in the colour it already has: a figure or a name that leads a line, as a table's `strong` column is. A theme may give strong text its own weight and the rest of its step (`text-strong`), and its own colour (`TextRoles::strong`); a muted, toned or `step`ped text keeps its own colour, size and line. It links the looks sheet."
+      },
+      {
+        "name": "step",
+        "generics": "",
+        "args": "step: TextStep",
+        "doc": "Sets it in a step of the theme's type scale: the step's size, weight, line height, tracking and face, in place of the look's. A note's caption set in `TextStep::Caption` draws whatever a theme makes its captions, 12px on a line of 16 in one and 13px in another, with no style of its own. It keeps the look's colour, works with `inline`, `mono` and `tone`, and `strong` keeps its weight over the step's. Without it: the look's type. It links the looks sheet."
       },
       {
         "name": "tone",
@@ -25188,6 +25254,60 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "The text of a large badge (`--text-badge-lg-*`). Without it: the badge's own step, but on a 16 px line."
+      },
+      {
+        "name": "avatar",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The initials of an `Avatar` of the default size (`--text-avatar-*`). Without it: 12 px, 600, on the line of the text around it. The other sizes take its weight, line, tracking and face, each keeping its own size, unless given a step of their own."
+      },
+      {
+        "name": "avatar_xs",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The initials of an extra small avatar (`--text-avatar-xs-*`). Without it: 9 px, and the rest the `avatar` step's."
+      },
+      {
+        "name": "avatar_sm",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The initials of a small avatar (`--text-avatar-sm-*`). Without it: 10 px, and the rest the `avatar` step's."
+      },
+      {
+        "name": "avatar_lg",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The initials of a large avatar (`--text-avatar-lg-*`). Without it: 15 px, and the rest the `avatar` step's."
+      },
+      {
+        "name": "alert_title",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "An `Alert`'s title (`--text-alert-title-*`). Without it: weight 500, at the size and on the line of the alert's text."
+      },
+      {
+        "name": "strong",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "Strong text (`--text-strong-*`): its weight, and its size, line, tracking and face where the text has none of its own (a muted text keeps its size). Without it: weight 500, the rest the text's own."
+      },
+      {
+        "name": "button_sm",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A button of the small size (`--text-button-sm-*`). Without it: 13 px, and the rest the `button` step's."
+      },
+      {
+        "name": "callout_body",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The words of a `Callout`, under its title (`--text-callout-body-*`). Without it: the `small` step's size, weight and line (13 px, 500, line 1.38)."
+      },
+      {
+        "name": "tag",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A record's tag chips (`--text-tag-*`). Without it: the `badge` step's."
       },
       {
         "name": "is_empty",
