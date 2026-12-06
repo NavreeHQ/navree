@@ -343,6 +343,22 @@ async fn lead(shell: AppShell) -> AppPage {
 
 A theme sets the header's gap (`RecordSizes::gap`, `--record-gap`), the facts' gaps and height (`fact_gap_x`, `fact_gap_y`, `fact_height`), their text and icon colours (`RecordRoles::fact_text`, `fact_icon`) and type (`TypeScale::record_meta`); with none set the header is drawn as before. What these draw is in the record parts stylesheet, which a page links only when it draws one.
 
+### Marking the parts a page hands over
+
+A part an app draws itself is a node it can give any attribute; the parts it hands to a page as values take one of their own, so an app can mark every part it draws, to find it in a test or to measure it against a design's boards. Each `.attr(name, value)` lands on that part's own element and nowhere else, and a part given none is drawn byte for byte as before:
+
+- **`Meta::attr`** on a fact's list item, whatever its form (`icon`, `person`, `copy`, `add`, `hidden`).
+- **`Crumb::new(label, href).attr(..)`**, given to `AppPage::crumbs`, on the crumb's link; `AppPage::crumb(label, href)` stays the short way to add one with none.
+- **`Tab::attr`** on the tab, and **`Tab::panel_attr`** on its panel.
+- **`RecordPager::position_attr`** on the position text, and **`RecordPager::attr`** on the whole pager.
+
+```rust
+shell
+    .page("Navdeep Gill")
+    .crumbs([Crumb::new("Leads", "/leads").attr("data-test", "crumb-leads")])
+    .meta([Meta::new("Due today").attr("data-test", "fact-due")])
+```
+
 ## The title in the tab
 
 The page's heading is also its title in the browser's tab, unless you say otherwise. `Shell::title_template("{} · Kesar")` writes every title through a template, `{}` standing for the page's own, and `AppPage::document_title("Today")` titles a page whose heading is a greeting ("Good evening, Simran") by what it is. Both keep the heading as it is.

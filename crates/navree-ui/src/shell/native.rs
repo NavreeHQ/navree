@@ -52,7 +52,7 @@ impl PageNote {
         self.page
             .crumbs
             .iter()
-            .map(|(label, href)| (label.as_ref(), href.as_str()))
+            .map(|crumb| (crumb.label.as_ref(), crumb.href.as_str()))
     }
 
     /// The line under the page's title ([`AppPage::subtitle`]), when it has one.

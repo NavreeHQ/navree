@@ -17,8 +17,8 @@ use navree_http::response::{IntoResponse, Response};
 
 use crate::app_files::{AppFont, AppSheet};
 use crate::components::{
-    Avatar, Badge, Breadcrumb, Button, ButtonVariant, Meta, Presence, RecordPager, Separator, Size,
-    Steps, Toast, Toaster, icon,
+    Avatar, Badge, Breadcrumb, Button, ButtonVariant, Crumb, Meta, Presence, RecordPager,
+    Separator, Size, Steps, Toast, Toaster, icon,
 };
 use crate::form::csrf_field;
 use crate::html::Href;
@@ -1291,7 +1291,7 @@ pub struct AppPage {
     collapsed: bool,
     flash: Option<(ToastTone, String)>,
     csrf: Option<String>,
-    crumbs: Vec<(Cow<'static, str>, Href)>,
+    crumbs: Vec<Crumb>,
     prefetch_crumbs: bool,
     actions: Vec<Node>,
     body: Vec<Node>,
@@ -1694,7 +1694,26 @@ impl AppPage {
 
     /// Adds a step to the breadcrumb, before this page.
     pub fn crumb(mut self, label: impl Into<Cow<'static, str>>, href: impl Into<Href>) -> Self {
-        self.crumbs.push((label.into(), href.into()));
+        self.crumbs.push(Crumb::new(label, href));
+        self
+    }
+
+    /// Adds steps to the breadcrumb, before this page, each with any attributes for its link
+    /// ([`Crumb::attr`]): the marks an app measures them by.
+    ///
+    /// ```
+    /// use navree_ui::{Crumb, NavGroup, NavItem, Shell};
+    ///
+    /// let html = Shell::new("Agra")
+    ///     .group(NavGroup::new("Sales").item(NavItem::new("Leads", "/leads")))
+    ///     .page("Asha Verma", "/leads/241")
+    ///     .crumbs([Crumb::new("Leads", "/leads").attr("data-mark", "crumbs.0")])
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<a href="/leads" data-mark="crumbs.0">Leads</a>"#));
+    /// ```
+    pub fn crumbs(mut self, crumbs: impl IntoIterator<Item = Crumb>) -> Self {
+        self.crumbs.extend(crumbs);
         self
     }
 
@@ -1760,8 +1779,8 @@ impl AppPage {
         let shell = self.shell.clone();
         let crumbs_empty = self.crumbs.is_empty();
         let mut crumbs = Breadcrumb::new();
-        for (label, href) in std::mem::take(&mut self.crumbs) {
-            crumbs = crumbs.link(label, href);
+        for crumb in std::mem::take(&mut self.crumbs) {
+            crumbs = crumbs.crumb(crumb);
         }
         let current = self
             .current_crumb

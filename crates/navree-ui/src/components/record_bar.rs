@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use super::{Avatar, Button, ButtonVariant, Kbd, Size, root_methods};
 use crate::html::Href;
 use crate::icons;
-use crate::node::{Element, Node, Uses, el, into_node};
+use crate::node::{AttrValue, Element, Node, Uses, el, into_node};
 
 /// Who else has the record open: their avatar, often with its
 /// [online dot](crate::Avatar::online), and a few words ("Tanvi Arora is viewing"). Give it to
@@ -69,6 +69,8 @@ impl Presence {
 #[must_use]
 pub struct RecordPager {
     el: Element,
+    /// The element that holds the position and the keys.
+    position_el: Element,
     position: Node,
     prev: Option<Way>,
     next: Option<Way>,
@@ -87,6 +89,7 @@ impl RecordPager {
     pub fn new(position: impl Into<Node>) -> Self {
         Self {
             el: el("div").slot("record-pager").uses(Uses::RECORD_PARTS),
+            position_el: el("span").slot("record-pager-position"),
             position: position.into(),
             prev: None,
             next: None,
@@ -125,6 +128,23 @@ impl RecordPager {
         self
     }
 
+    /// Sets an attribute on the element that holds the position and its keys ("5 of 248 in All
+    /// leads"), and on nothing else: a mark an app measures the position by. The pager's own
+    /// [`attr`](Self::attr) marks the whole pager, its buttons with it. A pager drawn without
+    /// one is drawn as it always was.
+    ///
+    /// ```
+    /// use navree_ui::{RecordPager, render};
+    ///
+    /// let pager = RecordPager::new("5 of 248").position_attr("data-mark", "pager.position");
+    /// let html = render(&pager.into());
+    /// assert!(html.contains(r#"<span data-slot="record-pager-position" data-mark="pager.position">"#));
+    /// ```
+    pub fn position_attr(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
+        self.position_el = self.position_el.attr(name, value);
+        self
+    }
+
     fn into_node(self) -> Node {
         let keys: Vec<Node> = [&self.prev, &self.next]
             .into_iter()
@@ -140,7 +160,7 @@ impl RecordPager {
         };
         self.el
             .children((
-                el("span").slot("record-pager-position").children((
+                self.position_el.children((
                     self.position,
                     (!keys.is_empty()).then(|| {
                         el("span")

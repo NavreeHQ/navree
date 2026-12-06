@@ -177,6 +177,10 @@ every `@navree/*` package carries the same version.
 - `theme::fields()` (`navree-ui`) lists every field of a stored theme as a `ThemeField` (its
   group, key, path, kind and the sentence `Theme::from_json` gives when its value is wrong),
   built from the tables the stored theme is written and read by.
+- `Meta::attr`, `Crumb` (given to `AppPage::crumbs` and `Breadcrumb::crumb`), `Tab::attr`,
+  `Tab::panel_attr`, `RecordPager::position_attr` and `RecordPager::attr` (`navree-ui`): an
+  attribute on the part's own element, so an app can mark every part it hands a page as a value.
+  A part given none is drawn byte for byte as before.
 
 ### Changed
 

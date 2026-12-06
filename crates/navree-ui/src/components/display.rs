@@ -1,12 +1,14 @@
 //! The components that show things: no behaviour, no script.
 
+use std::borrow::Cow;
+
 use super::tone::Tone;
 use super::trend::Trend;
 use super::{Size, icon, root_methods};
 use crate::cmd::Cmd;
 use crate::html::Href;
 use crate::icons::{self, Icon};
-use crate::node::{AttrValue, Element, IntoNodes, Node, Uses, el, into_node};
+use crate::node::{Attr, AttrValue, Element, IntoNodes, Node, Uses, el, into_node, kept_attr};
 
 /// What an [`Alert`] means.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -871,7 +873,7 @@ impl Badge {
 pub struct Breadcrumb {
     el: Element,
     label: &'static str,
-    items: Vec<(Node, Option<Href>)>,
+    items: Vec<(Node, Option<Href>, Vec<Attr>)>,
     /// Whether the current page's name is drawn in the mono face.
     mono: bool,
     prefetch: bool,
@@ -916,13 +918,31 @@ impl Breadcrumb {
 
     /// Adds a link.
     pub fn link(mut self, label: impl Into<Node>, href: impl Into<Href>) -> Self {
-        self.items.push((label.into(), Some(href.into())));
+        self.items
+            .push((label.into(), Some(href.into()), Vec::new()));
+        self
+    }
+
+    /// Adds a link that carries the attributes given its [`Crumb`].
+    ///
+    /// ```
+    /// use navree_ui::{Breadcrumb, Crumb, render};
+    ///
+    /// let trail = Breadcrumb::new()
+    ///     .crumb(Crumb::new("Leads", "/leads").attr("data-mark", "crumbs.0"))
+    ///     .current("Asha Verma");
+    /// let html = render(&trail.into());
+    /// assert!(html.contains(r#"<li><a href="/leads" data-mark="crumbs.0">Leads</a></li>"#));
+    /// ```
+    pub fn crumb(mut self, crumb: Crumb) -> Self {
+        self.items
+            .push((Node::from(crumb.label), Some(crumb.href), crumb.attrs));
         self
     }
 
     /// Adds the current page.
     pub fn current(mut self, label: impl Into<Node>) -> Self {
-        self.items.push((label.into(), None));
+        self.items.push((label.into(), None, Vec::new()));
         self
     }
 
@@ -936,7 +956,7 @@ impl Breadcrumb {
     /// assert!(html.contains(r#"<span aria-current="page" data-mono>INV-2041</span>"#));
     /// ```
     pub fn current_mono(mut self, label: impl Into<Node>) -> Self {
-        self.items.push((label.into(), None));
+        self.items.push((label.into(), None, Vec::new()));
         self.mono = true;
         self.el = self.el.uses(Uses::PARTS_STYLES);
         self
@@ -952,11 +972,12 @@ impl Breadcrumb {
     fn into_node(self) -> Node {
         let prefetch = self.prefetch;
         let mono = self.mono;
-        let item = |(label, href): (Node, Option<Href>)| {
+        let item = |(label, href, attrs): (Node, Option<Href>, Vec<Attr>)| {
             el("li").child(match href {
                 Some(href) => el("a")
                     .href(href)
                     .flag("data-ui-prefetch", prefetch)
+                    .kept_attrs(attrs)
                     .child(label),
                 None => el("span")
                     .attr("aria-current", "page")
@@ -998,6 +1019,35 @@ impl Breadcrumb {
 impl Default for Breadcrumb {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// One step of a trail before the current page: its name and where it links, with any
+/// attributes for its link. [`AppPage::crumbs`](crate::AppPage::crumbs) and
+/// [`Breadcrumb::crumb`] take it.
+#[derive(Clone, Debug)]
+#[must_use]
+pub struct Crumb {
+    pub(crate) label: Cow<'static, str>,
+    pub(crate) href: Href,
+    attrs: Vec<Attr>,
+}
+
+impl Crumb {
+    /// A step named `label` that links to `href`.
+    pub fn new(label: impl Into<Cow<'static, str>>, href: impl Into<Href>) -> Self {
+        Self {
+            label: label.into(),
+            href: href.into(),
+            attrs: Vec::new(),
+        }
+    }
+
+    /// Sets an attribute on the step's link, and on nothing else of the trail: a mark an app
+    /// measures the step by. A step drawn without one is drawn as it always was.
+    pub fn attr(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
+        self.attrs.extend(kept_attr(name, value));
+        self
     }
 }
 
