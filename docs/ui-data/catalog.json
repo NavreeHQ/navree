@@ -998,6 +998,7 @@
       "examples": [
         "badge/default",
         "badge/variants",
+        "badge/sizes",
         "badge/icon",
         "badge/dot",
         "badge/status-dot",
@@ -15060,6 +15061,30 @@
         "Warning",
         "Danger",
         "Solid"
+      ],
+      "slots": []
+    },
+    {
+      "id": "badge/sizes",
+      "component": "badge",
+      "slug": "sizes",
+      "title": "Sizes",
+      "kind": "gallery",
+      "code": "let row = |size: Size| {\n    Row::gap(2).children((\n        Badge::new(\"Hot lead\").tone(Tone::Danger).size(size),\n        Badge::new(\"Paid\").tone(Tone::Success).dot().size(size),\n        Badge::new(\"Verified\").icon(icons::BADGE_CHECK).size(size),\n    ))\n};\n[\n    (\"Sm\", row(Size::Sm)),\n    (\"Md\", row(Size::Md)),\n    (\"Lg\", row(Size::Lg)),\n]",
+      "src": "/ui-preview/badge/sizes.html",
+      "height": 120,
+      "layout": "center",
+      "cells": "narrow",
+      "show": false,
+      "open": false,
+      "live": false,
+      "width": null,
+      "fit": true,
+      "scripts": [],
+      "captions": [
+        "Sm",
+        "Md",
+        "Lg"
       ],
       "slots": []
     },

@@ -163,6 +163,12 @@ every `@navree/*` package carries the same version.
   - Type steps `activity`, `activity_title`, `activity_meta`, `activity_time`, `divider` and
     `composer_kind`.
   - A theme that sets none writes what it wrote before.
+- `Badge::size` (`navree-ui`): `Size::Sm` draws the compact badge, `Size::Md` the badge as it is
+  drawn today (it writes nothing), and `Size::Lg` a large pill for a record's title: 24 px high,
+  12 px text on a 16 px line, in the looks sheet. A theme sets the large step with
+  `Sizes::badge_height_lg`, `badge_padding_x_lg`, `badge_padding_start_lg` and `badge_gap_lg`
+  (`--badge-h-lg`, `--badge-px-lg`, `--badge-ps-lg` and `--badge-gap-lg`) and its text with the
+  type step `TypeScale::badge_lg`, all carried by the short form, stored JSON and Rust export.
 
 ### Changed
 

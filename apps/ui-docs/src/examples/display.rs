@@ -22,6 +22,7 @@ pub fn all() -> Vec<Example> {
             .height(200),
         single!("badge", "default", "Badges", badge_default),
         gallery!("badge", "variants", "Variants", badge_variants).narrow(),
+        gallery!("badge", "sizes", "Sizes", badge_sizes).narrow(),
         single!("badge", "icon", "With an icon", badge_icon),
         single!("avatar", "default", "Avatars", avatar_default),
         gallery!("avatar", "sizes", "Sizes", avatar_sizes).narrow(),
@@ -121,6 +122,21 @@ fn badge_variants() -> impl IntoIterator<Item = (&'static str, Badge)> {
         ),
         ("Danger", Badge::new("Lost").variant(BadgeVariant::Danger)),
         ("Solid", Badge::new("Internal").variant(BadgeVariant::Solid)),
+    ]
+}
+
+fn badge_sizes() -> impl IntoIterator<Item = (&'static str, Row)> {
+    let row = |size: Size| {
+        Row::gap(2).children((
+            Badge::new("Hot lead").tone(Tone::Danger).size(size),
+            Badge::new("Paid").tone(Tone::Success).dot().size(size),
+            Badge::new("Verified").icon(icons::BADGE_CHECK).size(size),
+        ))
+    };
+    [
+        ("Sm", row(Size::Sm)),
+        ("Md", row(Size::Md)),
+        ("Lg", row(Size::Lg)),
     ]
 }
 
