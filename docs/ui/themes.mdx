@@ -225,6 +225,7 @@ pub fn agra_theme() -> Theme {
 | `step_caption` | The caption under a stage's name | 11 px, line 1.27 |
 | `callout_title` | A [callout](/docs/components/callout/)'s title | 14 px, 700, line 1.43 |
 | `radial` | The figure in a [radial](/docs/components/radial/) | 12 px, 700, line 1.33 |
+| `badge_lg` | The text of a [large badge](/docs/components/badge/#sizes) | the `badge` step's, on a 16 px line |
 
 Each value is a custom property named for its kind of text and value, `--text-page-title-size`, `-line`, `-weight`, `-tracking` and `-face`, read with the toolkit's value behind it.
 
@@ -297,6 +298,7 @@ pub fn agra_theme() -> Theme {
 | `avatar` | An avatar of the default size (the smaller and larger ones keep theirs) | `--avatar` | 32 px |
 | `badge_padding_x` | A badge's padding at its sides, 0 to 16 px | `--badge-px` | 6 px |
 | `badge_compact_height`, `badge_compact_padding_x` | A [compact badge](/docs/components/badge/)'s height (14 to 40 px) and its padding at the sides (0 to 16 px) | `--badge-compact-h`, `--badge-compact-px` | 18 px; 5 px |
+| `badge_height_lg`, `badge_padding_x_lg`, `badge_padding_start_lg`, `badge_gap_lg` | A [large badge](/docs/components/badge/#sizes)'s height (14 to 40 px), its padding at the sides, its padding at the start when a dot or an icon leads, and the space between that mark and the words (each 0 to 16 px) | `--badge-h-lg`, `--badge-px-lg`, `--badge-ps-lg`, `--badge-gap-lg` | 24 px; 10 px; 8 px; 6 px |
 | `focus_offset` | The gap between a control and its focus ring, 0 to 8 px. A field's ring then sits outside its border, which stays | `--focus-offset`, with `--focus-border` for a field | 2 px; a field's ring is drawn over its border |
 | `focus_ring_gap`, `focus_ring_width`, `focus_halo` | Ring gap (0 to 8 px), ring width (1 to 8 px) and halo spread (1 to 12 px) when a ring or halo focus look is set | `--focus-ring-gap`, `--focus-ring-w`, `--focus-halo-w` | 2 px; 2 px; 3 px |
 | `icon_stroke` | The width of the line an icon is drawn with, 1 to 3 px to two places | `--icon-stroke` | 1.75 px |

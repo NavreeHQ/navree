@@ -1449,7 +1449,13 @@
         "name": "compact",
         "generics": "",
         "args": "",
-        "doc": "Draws it compact: 11 px text in a tighter box, 18 px high with 5 px at each end, for a marker beside a brand or a count in a row. A theme sets the height and the padding with `Sizes::badge_compact_height` and `badge_compact_padding_x`. It links the looks sheet."
+        "doc": "Draws it compact: 11 px text in a tighter box, 18 px high with 5 px at each end, for a marker beside a brand or a count in a row. A theme sets the height and the padding with `Sizes::badge_compact_height` and `badge_compact_padding_x`. It links the looks sheet. `size` with `Size::Sm` draws the same badge."
+      },
+      {
+        "name": "size",
+        "generics": "",
+        "args": "size: Size",
+        "doc": "Sets the step it is drawn in, as a button's size is set: the default one is the badge as it has always been drawn, 20 px high, and sets no attribute."
       },
       {
         "name": "icon",
@@ -19305,6 +19311,30 @@
         "doc": "The padding at the start and end of a compact badge, from 0 to 16 px. Without it: 5 px."
       },
       {
+        "name": "badge_height_lg",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The height of a large badge, from 14 to 40 px (`--badge-h-lg`). Without it: 24 px."
+      },
+      {
+        "name": "badge_padding_x_lg",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding at the start and end of a large badge, from 0 to 16 px (`--badge-px-lg`). Without it: 10 px."
+      },
+      {
+        "name": "badge_gap_lg",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The space between a large badge's dot or icon and its words, from 0 to 16 px (`--badge-gap-lg`). Without it: 6 px."
+      },
+      {
+        "name": "badge_padding_start_lg",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "The padding at the start of a large badge that a dot or an icon leads, from 0 to 16 px (`--badge-ps-lg`). Without it: 8 px."
+      },
+      {
         "name": "focus_offset",
         "generics": "",
         "args": "px: u16",
@@ -25152,6 +25182,12 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "A `Composer`'s kinds (`--text-composer-kind-*`). Without it: 13 px, line 18 px, weight 600."
+      },
+      {
+        "name": "badge_lg",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The text of a large badge (`--text-badge-lg-*`). Without it: the badge's own step, but on a 16 px line."
       },
       {
         "name": "is_empty",

@@ -29,14 +29,21 @@ Use a badge for a status or a category that a reader scans for. Green means good
 
 `BadgeVariant::Solid` fills the badge with the accent and draws its text in the accent's ink, as a primary button is drawn: a marker that stands out, such as "Internal" at the end of the [app shell's](/docs/ui/app-shell/#the-brand-row) brand row. The pair is one every theme is checked for, in light and in dark. Its styles come with the parts stylesheet, which a page links only when it draws one.
 
-## Compact
+## Sizes
 
-`.compact()` draws a smaller badge: 11 px text in a box 18 px high with 5 px at each end, for a marker beside a brand or a count in a row. A theme sets its height and padding with `Sizes::badge_compact_height` and `Sizes::badge_compact_padding_x`, and every badge's side padding with `Sizes::badge_padding_x`. A badge's text is the theme's `caption` step unless it has a `badge` step of its own. The look comes with the looks stylesheet, which only a page that asks for a look loads.
+`.size(Size)` draws a badge in a step, as a button's size does. The default step is the badge as drawn above, 20 px high, and writes nothing. A badge in another step comes with the looks stylesheet, which only a page that asks for a look loads.
+
+<UiPreview example="badge/sizes" />
+
+- `Size::Sm` draws the compact badge: 11 px text in a box 18 px high with 5 px at each end, for a marker beside a brand or a count in a row. A badge has no step smaller than this, so `Size::Xs` draws the same one. `.compact()` is the same step, written the older way.
+- `Size::Lg` draws a large pill: 24 px high with 10 px at each end, 6 px between a dot or an icon and the words, and 12 px text on a 16 px line, for the badges beside a record's title. When a dot or an icon leads the words, the start has 8 px. Its colours, tones, corner, weight and icon size are the badge's own.
+
+A theme sets the compact step with `Sizes::badge_compact_height` and `Sizes::badge_compact_padding_x`, and every badge's side padding with `Sizes::badge_padding_x`. It sets the large step with `Sizes::badge_height_lg`, `Sizes::badge_padding_x_lg`, `Sizes::badge_padding_start_lg` and `Sizes::badge_gap_lg`, and its text with `TypeScale::badge_lg`, which without a style of its own takes the badge's, on a 16 px line. A badge's text is the theme's `caption` step unless it has a `badge` step of its own.
 
 ```rust
 use navree::ui::*;
 
-Badge::new("Internal").variant(BadgeVariant::Solid).compact()
+Badge::new("Hot lead").tone(Tone::Danger).dot().size(Size::Lg)
 ```
 
 ## With an icon
