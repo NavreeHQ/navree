@@ -158,9 +158,13 @@ fn shell_parts_stylesheet_reads_every_record_header_property() {
         "--text-record-title-line",
         "--text-record-title-tracking",
         "--text-record-title-face",
-        "flex-wrap:nowrap;align-items:flex-start",
-        "flex:1 1 0;min-width:0",
-        "flex:none;flex-wrap:nowrap",
+        "[data-slot=page-title-row]",
+        "grid-template-columns:[body] minmax(0,1fr) [actions] auto [end]",
+        "grid-template-columns:[lead] auto [body] minmax(0,1fr) [actions] auto [end]",
+        "gap:var(--record-gap,.375rem) .75rem",
+        "{display:contents}",
+        "{grid-column:body/end}",
+        "grid-area:1/actions;flex-wrap:nowrap",
     ] {
         assert!(
             css.contains(needle),

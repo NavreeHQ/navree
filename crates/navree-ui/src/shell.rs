@@ -1524,7 +1524,10 @@ impl AppPage {
 
     /// Marks the page header as a record header (`data-variant="record"`): drawn on the
     /// card surface with a border, card corners, record padding and the theme's `record_title`
-    /// step. From 768 px wide the heading shrinks beside a single row of top-aligned actions.
+    /// step. The title and the badges beside it are one row (`data-slot="page-title-row"`).
+    /// From 768 px wide the actions sit in a single row at the end of that row, the subtitle
+    /// and [meta](Self::meta) run the full width under both, and the [leading](Self::leading)
+    /// slot stands beside the title and the lines under it.
     ///
     /// ```
     /// use navree_ui::{Button, Shell};
@@ -1536,6 +1539,9 @@ impl AppPage {
     ///     .to_view()
     ///     .to_html();
     /// assert!(html.contains(r#"<div data-slot="page-header" data-variant="record">"#));
+    /// assert!(html.contains(
+    ///     r#"<div data-slot="page-title-row"><h1 data-slot="page-title">Ananya Sharma</h1></div>"#
+    /// ));
     /// ```
     pub fn record(mut self) -> Self {
         self.record = true;
@@ -1892,6 +1898,19 @@ impl AppPage {
                 .take()
                 .map(|content| el("p").slot("page-subtitle").child(content));
             let meta = has_meta.then(|| Meta::list(meta));
+            // In a record header the title and the badges beside it are one row, so on a wide
+            // screen the actions sit at the end of that row and the facts run under both.
+            let (title, aside): (Node, Vec<Node>) = if self.record {
+                (
+                    el("div")
+                        .slot("page-title-row")
+                        .children((title, aside))
+                        .into(),
+                    Vec::new(),
+                )
+            } else {
+                (title.into(), aside)
+            };
             let heading = el("div").slot("page-heading").uses(Uses::SHELL_PARTS);
             match leading {
                 Some(lead) => heading

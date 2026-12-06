@@ -94,11 +94,15 @@ every `@navree/*` package carries the same version.
   - `AppPage::record` frames the page header as a card (`data-variant="record"`) on `--card`
     (with `--ink-1` behind), bordered with `--record-line` (`--line` behind), rounded in the card
     corner, padded by `--record-py` and `--record-px` and drawing its title in
-    `--text-record-title-*` (falling back to the page title step). At the shell's wide breakpoint
-    the header does not wrap, aligns to the top, lets the heading shrink and keeps the actions on
-    one row; pages without `record()` render unchanged.
+    `--text-record-title-*` (falling back to the page title step). The title and the badges
+    beside it are one row (`data-slot="page-title-row"`). At the shell's wide breakpoint the
+    header is a grid: the actions keep one row at the end of the title row, centred on it, and
+    the subtitle, the meta and the steps run the full width under both; pages without
+    `record()` render unchanged.
   - `AppPage::leading` places a node (such as an avatar or mark) before the title inside the
-    heading (`data-slot="page-leading"`), vertically centred on the title's first line.
+    heading (`data-slot="page-leading"`), vertically centred on the title's first line; in a
+    record header at the wide breakpoint it stands at the top of the title row and the lines
+    under it.
   - `AppPage::meta` renders a `<ul data-slot="meta">` row of `Meta` items under the title (after
     any subtitle) as valid HTML rather than nested inside the subtitle's `<p>`.
   - `Shell::groups` adds multiple `NavGroup`s from any iterator.

@@ -75,7 +75,9 @@ a[data-slot=pips-meter]{&:hover{background:var(--ink-2)}&:focus-visible{outline:
 [data-slot=steps-end]{display:flex;flex:none;align-items:center}
 /* In a record header: a strip across its foot, under a hairline, on a quieter ground. */
 [data-slot=page-header][data-variant=record] > [data-slot=steps]{flex:0 0 calc(100% + 2*var(--record-px,1rem));margin:0 calc(-1*var(--record-px,1rem)) calc(-1*var(--record-py,.75rem));padding:.25rem var(--record-px,1rem);border-top:1px solid var(--line);border-radius:0 0 calc(var(--radius-card,var(--radius-lg)) - 1px) calc(var(--radius-card,var(--radius-lg)) - 1px);background:var(--record-steps,var(--ink-2))}
-@media (min-width:768px){[data-slot=page-header][data-variant=record]:has(> [data-slot=steps]){flex-wrap:wrap}}
+/* From 768 px the header is a grid (shell parts): the strip takes a row of its own across it,
+ * as far under the facts as it is under a phone's wrapped heading. */
+@media (min-width:768px){[data-slot=page-header][data-variant=record] > [data-slot=steps]{grid-column:1/-1;margin-top:calc(.75rem - var(--record-gap,.375rem))}}
 
 /* Select menu: a label, then a box drawn as a select's that opens a menu. */
 [data-slot=select-menu]{display:flex;flex:none;align-items:center;gap:.5rem}

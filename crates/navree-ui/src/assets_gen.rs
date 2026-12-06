@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "ee5b2de27b5d";
+pub const BUILD: &str = "b384aa9350f6";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-2af6d348a13a.js";
@@ -170,7 +170,7 @@ pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 pub const FILTER_CHIPS_URL: &str = "/_navree/ui/filter-chips-9f34e8b6280f.css";
 
 /// The URL of `record-parts.css`.
-pub const RECORD_PARTS_URL: &str = "/_navree/ui/record-parts-5e27db3ee86a.css";
+pub const RECORD_PARTS_URL: &str = "/_navree/ui/record-parts-c1a6798ff567.css";
 
 /// The URL of `side-parts.css`.
 pub const SIDE_PARTS_URL: &str = "/_navree/ui/side-parts-c74cf22077d5.css";
@@ -222,7 +222,7 @@ pub const TIME_STYLES_URL: &str = "/_navree/ui/time-styles-f4956f226981.css";
 pub const LOOKS_URL: &str = "/_navree/ui/looks-bb0227d0455e.css";
 
 /// The URL of `shell-parts.css`.
-pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-3836a88cdf2c.css";
+pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-f6b3fb047c49.css";
 
 /// The URL of `geist.woff2`.
 pub const GEIST_URL: &str = "/_navree/ui/geist-685b571ab077.woff2";
@@ -726,7 +726,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "record-parts",
         ext: "css",
-        hash: "5e27db3ee86a",
+        hash: "c1a6798ff567",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/record-parts.css"),
         gzip: Some(include_bytes!("../dist/record-parts.css.gz")),
@@ -880,7 +880,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "shell-parts",
         ext: "css",
-        hash: "3836a88cdf2c",
+        hash: "f6b3fb047c49",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/shell-parts.css"),
         gzip: Some(include_bytes!("../dist/shell-parts.css.gz")),
