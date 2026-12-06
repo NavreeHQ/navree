@@ -613,6 +613,11 @@ pub struct FormField {
     pub section_help: Option<&'static str>,
     /// A number drawn as a [`NumberStepper`](crate::NumberStepper): `#[form(stepper)]`.
     pub stepper: bool,
+    /// The browser lets typing run past the length rule's most (`#[form(type_past_max)]`): the
+    /// field has no `maxlength`, so a person sees all they typed and the field's error says why
+    /// it is too long. The server holds the post to the rule as before. For a most that is a
+    /// warning, such as a sender name that phones cut short.
+    pub type_past_max: bool,
 }
 
 impl FormField {
@@ -645,6 +650,7 @@ impl FormField {
             section: None,
             section_help: None,
             stepper: false,
+            type_past_max: false,
         }
     }
 
@@ -774,6 +780,13 @@ impl FormField {
     /// that is a number writes it. It changes how the field looks and what it posts not at all.
     pub const fn stepper(mut self, stepper: bool) -> Self {
         self.stepper = stepper;
+        self
+    }
+
+    /// Sets whether typing may run past the length rule's most, as the field of the same
+    /// name says.
+    pub const fn type_past_max(mut self, type_past_max: bool) -> Self {
+        self.type_past_max = type_past_max;
         self
     }
 
@@ -1310,7 +1323,9 @@ fn native_in(rules: &[FieldRules], field: &FormField) -> Native {
                 bytes: false,
             } => {
                 out.min_length = *min;
-                out.max_length = *max;
+                // A field that lets typing run past its most has no `maxlength`: the
+                // server still refuses the post, and the field's error says why.
+                out.max_length = max.filter(|_| !field.type_past_max);
                 if min.is_some_and(|min| min > 0) {
                     out.required = true;
                 }

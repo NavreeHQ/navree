@@ -35,6 +35,8 @@ struct FieldHints {
     mono: bool,
     /// A number drawn as a stepper.
     stepper: bool,
+    /// Typing may run past the length rule's most: the field has no `maxlength`.
+    type_past_max: bool,
     size: Option<Ident>,
     skip: bool,
     /// The heading of the section this field starts, and its line of help.
@@ -68,13 +70,14 @@ fn hints(attrs: &[syn::Attribute]) -> syn::Result<FieldHints> {
                 "wide" => out.wide = true,
                 "mono" => out.mono = true,
                 "stepper" => out.stepper = true,
+                "type_past_max" => out.type_past_max = true,
                 "size" => out.size = Some(meta.value()?.parse()?),
                 "skip" => out.skip = true,
                 "section" => out.section = Some(meta.value()?.parse()?),
                 "section_help" => out.section_help = Some(meta.value()?.parse()?),
                 _ => {
                     return Err(meta.error(format!(
-                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, stepper, size, section, section_help or skip"
+                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, stepper, type_past_max, size, section, section_help or skip"
                     )));
                 }
             }
@@ -228,6 +231,18 @@ fn is_number(widget: Option<&Ident>, element: Option<&str>, many: bool) -> bool 
 
 /// Whether a field is typed into, so its text can be drawn in the mono face: the widget it
 /// names, or the one its type implies.
+/// Whether a field is text a person types, with a length a browser can hold it to: a text
+/// field, a textarea, or a `String` left to its default widget.
+fn typed_text(widget: Option<&Ident>, element: Option<&str>, many: bool) -> bool {
+    match widget.map(|widget| widget.unraw().to_string()) {
+        Some(widget) => matches!(
+            widget.as_str(),
+            "text" | "email" | "url" | "tel" | "password" | "search" | "textarea"
+        ),
+        None => !many && matches!(element, Some("String" | "str")),
+    }
+}
+
 fn typed_into(widget: Option<&Ident>, element: Option<&str>, many: bool) -> bool {
     match widget.map(|widget| widget.unraw().to_string()) {
         Some(widget) => matches!(
@@ -464,6 +479,21 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
             ));
         }
         let stepper = hint.stepper.then(|| quote!(.stepper(true)));
+        // Only text a person types has a `maxlength` to leave off.
+        if hint.type_past_max
+            && (hint.control.is_some()
+                || !typed_text(
+                    hint.widget.as_ref(),
+                    element_name.as_deref(),
+                    many.is_some(),
+                ))
+        {
+            return Err(syn::Error::new_spanned(
+                ident,
+                "`type_past_max` is for text typed into: a text field or a textarea",
+            ));
+        }
+        let type_past_max = hint.type_past_max.then(|| quote!(.type_past_max(true)));
         let size = match &hint.size {
             Some(size) => Some(named_size(&ui, size)?),
             None => form_size.clone(),
@@ -508,6 +538,7 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
                 #mono
                 #size
                 #stepper
+                #type_past_max
                 #section,
         });
         values.push(quote! {
