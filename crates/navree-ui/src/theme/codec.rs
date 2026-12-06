@@ -13,6 +13,7 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 
+use super::fields::{Entry, ThemeFieldGroup, ThemeFieldKind};
 use super::{
     Density, Extras, Font, LengthError, Palette, Radius, Rgb, Roles, Shape, Shortfall, Side,
     TOKEN_COUNT, Theme, ThemeSpec, Token,
@@ -39,10 +40,7 @@ impl ThemeId {
             && !text.ends_with('-')
             && !text.contains("--");
         if !shaped {
-            return Err(
-                "Use lower-case letters, digits and single hyphens, starting with a letter, up to 32 characters."
-                    .to_owned(),
-            );
+            return Err(ThemeFieldKind::Id.rule());
         }
         if text == "custom" || Theme::builtin(text).is_some() {
             return Err("That id belongs to a built-in theme.".to_owned());
@@ -105,6 +103,69 @@ pub const SCHEMA: &str = "navree-theme/1";
 
 /// The most text [`Theme::from_json`] reads.
 pub const JSON_MOST: usize = 32 * 1024;
+
+/// What a key at the top of a stored theme holds.
+#[derive(Clone, Copy)]
+enum Holds {
+    /// A value of its own.
+    Value(ThemeFieldKind),
+    /// The two corners of the [`Radius`], by [`CORNERS`].
+    Corners,
+    /// A colour for each [`Token`].
+    Palette,
+    /// The [`Shape`]'s values, shadows and looks.
+    Shape,
+    /// The [`Roles`] and their tones.
+    Roles,
+}
+
+/// Every key at the top of a stored theme, in the order [`Theme::to_json`] writes them, with
+/// what each holds. [`Theme::from_json`] refuses any other, and
+/// [`fields`](super::fields) lists what each holds.
+const TOP: [(&str, Holds); 10] = [
+    ("schema", Holds::Value(ThemeFieldKind::Schema)),
+    ("id", Holds::Value(ThemeFieldKind::Id)),
+    ("name", Holds::Value(ThemeFieldKind::Name)),
+    ("radius", Holds::Corners),
+    ("density", Holds::Value(ThemeFieldKind::Density)),
+    ("font", Holds::Value(ThemeFieldKind::Font)),
+    ("dark", Holds::Palette),
+    ("light", Holds::Palette),
+    ("shape", Holds::Shape),
+    ("roles", Holds::Roles),
+];
+
+/// The keys of the radius: its controls' corner, then its surfaces'.
+const CORNERS: [&str; 2] = ["control", "surface"];
+
+/// Every field of a stored theme, by [`TOP`] and the tables of what its keys hold.
+pub(crate) fn field_entries(out: &mut Vec<Entry>) {
+    for (key, holds) in TOP {
+        match holds {
+            Holds::Value(kind) => out.push((ThemeFieldGroup::Top, key.to_owned(), kind)),
+            Holds::Corners => {
+                for corner in CORNERS {
+                    out.push((
+                        ThemeFieldGroup::Top,
+                        format!("{key}.{corner}"),
+                        ThemeFieldKind::Radius,
+                    ));
+                }
+            }
+            Holds::Palette => {
+                for token in Token::ALL {
+                    out.push((
+                        ThemeFieldGroup::Palette,
+                        format!("{key}.{}", token.name()),
+                        ThemeFieldKind::Colour,
+                    ));
+                }
+            }
+            Holds::Shape => Shape::field_entries(key, out),
+            Holds::Roles => Roles::field_entries(key, out),
+        }
+    }
+}
 
 const PALETTE_DIGITS: usize = TOKEN_COUNT * 6;
 
@@ -268,11 +329,11 @@ impl Theme {
         };
         let mut radius = Map::new();
         radius.insert(
-            "control".to_owned(),
+            CORNERS[0].to_owned(),
             Value::String(format!("{}px", spec.radius.control())),
         );
         radius.insert(
-            "surface".to_owned(),
+            CORNERS[1].to_owned(),
             Value::String(format!("{}px", spec.radius.surface())),
         );
         let mut root = Map::new();
@@ -317,25 +378,13 @@ impl Theme {
         let mut missing: Vec<(String, String)> = Vec::new();
         let mut error = |at: &str, what: &str| errors.push((at.to_owned(), what.to_owned()));
         for key in root.keys() {
-            if !matches!(
-                key.as_str(),
-                "schema"
-                    | "id"
-                    | "name"
-                    | "radius"
-                    | "density"
-                    | "font"
-                    | "dark"
-                    | "light"
-                    | "shape"
-                    | "roles"
-            ) {
+            if !TOP.iter().any(|(top, _)| *top == key.as_str()) {
                 error(&clip(key), "This field is not part of a theme.");
             }
         }
         let text_of = |key: &str| root.get(key).and_then(Value::as_str);
         if text_of("schema") != Some(SCHEMA) {
-            error("schema", "Expected \"navree-theme/1\".");
+            error("schema", &ThemeFieldKind::Schema.rule());
         }
         let id = match text_of("id").map(ThemeId::parse) {
             Some(Ok(id)) => Some(id),
@@ -355,7 +404,7 @@ impl Theme {
             }
             Some((name, _)) if !name.is_empty() && name.chars().count() <= 64 => Some(name),
             Some(_) => {
-                error("name", "Give a name of 1 to 64 characters.");
+                error("name", &ThemeFieldKind::Name.rule());
                 None
             }
             None => {
@@ -372,10 +421,8 @@ impl Theme {
                         .ok_or(LengthError::Format)
                         .and_then(Radius::parse)
                 };
-                let extra = corners
-                    .keys()
-                    .find(|key| !matches!(key.as_str(), "control" | "surface"));
-                match (length("control"), length("surface"), extra) {
+                let extra = corners.keys().find(|key| !CORNERS.contains(&key.as_str()));
+                match (length(CORNERS[0]), length(CORNERS[1]), extra) {
                     (_, _, Some(key)) => {
                         error(
                             &format!("radius.{}", clip(key)),
@@ -391,11 +438,10 @@ impl Theme {
                         }
                     },
                     (control, surface, None) => {
-                        if let Err(why) = control {
-                            error("radius.control", &why.to_string());
-                        }
-                        if let Err(why) = surface {
-                            error("radius.surface", &why.to_string());
+                        for (corner, length) in CORNERS.into_iter().zip([control, surface]) {
+                            if let Err(why) = length {
+                                error(&format!("radius.{corner}"), &why.to_string());
+                            }
                         }
                         None
                     }
@@ -411,11 +457,11 @@ impl Theme {
         };
         let density = text_of("density").and_then(Density::from_id);
         if density.is_none() {
-            error("density", "Use compact, default or comfortable.");
+            error("density", &ThemeFieldKind::Density.rule());
         }
         let font = text_of("font").and_then(Font::from_id);
         if font.is_none() {
-            error("font", "Use geist, system, humanist, geometric or serif.");
+            error("font", &ThemeFieldKind::Font.rule());
         }
         let mut palettes = [Palette::from_array([Rgb::BLACK; TOKEN_COUNT]); 2];
         for (side, palette) in Side::BOTH.into_iter().zip(palettes.iter_mut()) {
@@ -578,7 +624,7 @@ pub(crate) fn clean_text(text: &str, most: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -717,6 +763,22 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn fields_lists_the_tops_values_and_each_palettes_colours() {
+        use crate::theme::{ThemeFieldGroup, fields};
+
+        let count = |group| fields().iter().filter(|field| field.group == group).count();
+        let held = |what: fn(&Holds) -> bool| TOP.iter().filter(|(_, holds)| what(holds)).count();
+        assert_eq!(
+            count(ThemeFieldGroup::Top),
+            held(|holds| matches!(holds, Holds::Value(_))) + CORNERS.len()
+        );
+        assert_eq!(
+            count(ThemeFieldGroup::Palette),
+            held(|holds| matches!(holds, Holds::Palette)) * TOKEN_COUNT
+        );
     }
 
     #[test]

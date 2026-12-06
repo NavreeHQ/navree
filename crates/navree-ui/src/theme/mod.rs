@@ -34,6 +34,7 @@ mod builder;
 mod codec;
 mod colour;
 mod css;
+mod fields;
 mod menu;
 mod pairs;
 mod roles;
@@ -49,6 +50,7 @@ pub use builder::{BuilderDraft, ThemeBuilder};
 pub use codec::{ImportError, ThemeId};
 pub use colour::{ColourError, Rgb};
 pub use css::{builder_layer, token_layer};
+pub use fields::{ThemeField, ThemeFieldGroup, ThemeFieldKind, fields};
 pub use menu::ThemeMenu;
 pub use pairs::{Paint, Pair, PairKind, SURFACES, TONES, pairs};
 pub use roles::{
