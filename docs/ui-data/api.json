@@ -602,6 +602,24 @@
     "constructors": [],
     "methods": [
       {
+        "name": "steps",
+        "generics": "",
+        "args": "steps: Steps",
+        "doc": "Draws `steps` inside the page header, under a hairline across its width: the journey the record has made, at the foot of its record header, on a quieter ground."
+      },
+      {
+        "name": "presence",
+        "generics": "",
+        "args": "presence: Presence",
+        "doc": "Puts `presence` at the end of the top bar, before the pager and the actions, a thin line between each: who else has the record open."
+      },
+      {
+        "name": "pager",
+        "generics": "",
+        "args": "pager: RecordPager",
+        "doc": "Puts `pager` at the end of the top bar, after the presence and before the actions, a thin line between each: where the record stands in the list it was opened from, and its keys to the one before and after."
+      },
+      {
         "name": "topbar",
         "generics": "",
         "args": "node: impl Into<Node>",
@@ -1259,6 +1277,30 @@
         "generics": "",
         "args": "shape: AvatarShape",
         "doc": "Sets its shape: the theme's corner (the default) or a circle."
+      },
+      {
+        "name": "ring",
+        "generics": "",
+        "args": "",
+        "doc": "Draws a ring of the brand's colour around it, the face inside the ring: a record's own photo or initials at the head of its page. The ring is the theme's `avatar-ring` colour (the accent without it). Its styles come with the record parts' sheet."
+      },
+      {
+        "name": "badge",
+        "generics": "",
+        "args": "glyph: Icon",
+        "doc": "Puts a small round badge holding `glyph` at its bottom end: a camera on a photo that can be changed. The badge is a picture of what the avatar does, so it is hidden from assistive technology: say it in the link's name. Its styles come with the record parts' sheet."
+      },
+      {
+        "name": "href",
+        "generics": "",
+        "args": "href: impl Into<Href>, label: impl Into<String>",
+        "doc": "Makes it a link to `href`, named `label` (\"Change the photo of Navdeep Gill\"): the name is what a screen reader says for the link, in place of the person's name. Its styles come with the record parts' sheet."
+      },
+      {
+        "name": "online",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the green presence dot at its bottom end, said as \"Online\": a colleague who has the record open now. The dot is the theme's `success-mark` colour (the success colour without it). Its styles come with the record parts' sheet."
       },
       {
         "name": "fallback",
@@ -2034,6 +2076,12 @@
         "doc": "Makes this a link."
       },
       {
+        "name": "post",
+        "generics": "",
+        "args": "action: impl Into<Href>",
+        "doc": "Makes this post to `action` when pressed, in place of linking: \"Record walk-in\", \"Mark done\" or \"Send receipt\", an action that changes something. It is a submit button tied to the page's one hidden post form (`form=\"ui-post\"`), so it needs no form around it and keeps its look, size and icons. A link it had is dropped. A disabled button names no post form, so it posts nothing."
+      },
+      {
         "name": "current",
         "generics": "",
         "args": "current: bool",
@@ -2768,7 +2816,13 @@
         "name": "action",
         "generics": "",
         "args": "action: impl Into<Node>",
-        "doc": "Adds something to the header's end."
+        "doc": "Adds something to the header's end. It holds any node: a button, or a count and an icon button side by side when it comes with a `count`."
+      },
+      {
+        "name": "count",
+        "generics": "",
+        "args": "text: impl Into<Node>",
+        "doc": "Puts a small count at the header's end, before its `action` and in a row with it: how much of the card is filled in (\"9 of 10\"), or what it is doing (\"Editing\")."
       },
       {
         "name": "body",
@@ -5497,6 +5551,18 @@
         "generics": "",
         "args": "corner: Corner",
         "doc": "The icon box of an empty or state block (`--radius-empty-media`). Without it, `--radius`."
+      },
+      {
+        "name": "tab_count",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "The count on a tab (`--radius-tab-count`). Without it, the badges' corner."
+      },
+      {
+        "name": "tag",
+        "generics": "",
+        "args": "corner: Corner",
+        "doc": "A record's tag chips (`TagChips`, `--radius-tag`). Without it, the badges' corner."
       },
       {
         "name": "activity",
@@ -8921,6 +8987,18 @@
         "doc": "Searches a combobox or multi-select field on the server: the runtime asks `url` with `?q=text` and shows the answer, a `ChoiceList`. Give the field's current choices with `options`, so an edit form can show their labels."
       },
       {
+        "name": "prefix_select",
+        "generics": "",
+        "args": "field: &'static str, select_field: &'static str",
+        "doc": "Draws the select field `select_field` inside the box of the field `field`, before what is typed, as its picker: the currency of an amount, split from the amount by a hairline as a phone field's country is. The select has no box of its own and posts under its own name as any field does; its label names it for assistive technology. Draw it as the browser's select (`#[form(widget = select)]`), which needs no script. It links the record parts stylesheet."
+      },
+      {
+        "name": "option_flags",
+        "generics": "",
+        "args": "field: &'static str, flag: fn(&str) -> Option<Node>",
+        "doc": "Draws a flag before each choice of the field `field` that `flag` gives one for: in its list, and in its control once chosen, as `Choice::lead` does. A country's flag before its name, say. `flag` is asked with each choice's value, and a choice it answers `None` for, or that has a node of its own before it, is drawn as it was. The flag is hidden from assistive technology, so the choice's label should say what it shows."
+      },
+      {
         "name": "upload",
         "generics": "",
         "args": "field: &'static str, upload: crate::Upload",
@@ -12183,6 +12261,18 @@
         "doc": "Some text."
       },
       {
+        "name": "add",
+        "generics": "",
+        "args": "label: impl Into<Node>, href: impl Into<Href>",
+        "doc": "A link that adds the value a record lacks, drawn in the link colour with a plus before it: \"+ Add email\" where an email would stand. Put the icon of what it adds before it with `start`. Its styles come with the record parts' sheet."
+      },
+      {
+        "name": "person",
+        "generics": "",
+        "args": "avatar: Avatar, name: impl Into<Node>",
+        "doc": "A person by name with their avatar before it: \"Lead manager IQ Imran Qureshi\". Put the key before the avatar with `start`, which for a person is read out with the name, not hidden as an icon is. The avatar is hidden from assistive technology: the name says who it is. Its styles come with the record parts' sheet."
+      },
+      {
         "name": "icon",
         "generics": "",
         "args": "glyph: Icon, text: impl Into<Node>",
@@ -12202,6 +12292,18 @@
       }
     ],
     "methods": [
+      {
+        "name": "copy",
+        "generics": "",
+        "args": "value: impl Into<String>, label: impl Into<String>",
+        "doc": "Puts a small copy button after the text that copies `value`, named `label` (\"Copy the phone number\"): the copy the toolkit's `CopyField` does, which marks the button copied for a moment. It needs the core runtime, and shows only where scripts run. Its styles come with the record parts' sheet."
+      },
+      {
+        "name": "hidden",
+        "generics": "",
+        "args": "label: impl Into<String>",
+        "doc": "Puts a lock and `label` after the text, quieter: the value is hidden from this reader (\"Hidden by your role\"), and the text shows what they may see of it (\"+91 ••••• 83059\"). Its styles come with the record parts' sheet."
+      },
       {
         "name": "start",
         "generics": "",
@@ -17121,6 +17223,18 @@
         "doc": "Filter chip colour roles, in place of any set before."
       },
       {
+        "name": "record",
+        "generics": "",
+        "args": "record: RecordRoles",
+        "doc": "A record page's colour roles, in place of any set before."
+      },
+      {
+        "name": "tabs",
+        "generics": "",
+        "args": "tabs: TabRoles",
+        "doc": "Tab colour roles, in place of any set before."
+      },
+      {
         "name": "activity",
         "generics": "",
         "args": "activity: ActivityRoles",
@@ -19137,6 +19251,18 @@
     ],
     "methods": [
       {
+        "name": "record",
+        "generics": "",
+        "args": "record: RecordSizes",
+        "doc": "A record page's sizes, in place of any set before."
+      },
+      {
+        "name": "tabs",
+        "generics": "",
+        "args": "tabs: TabSizes",
+        "doc": "The sizes of tabs and their counts, in place of any set before."
+      },
+      {
         "name": "controls",
         "generics": "",
         "args": "controls: ControlSizes",
@@ -21082,7 +21208,7 @@
     "name": "Step",
     "kind": "struct",
     "file": "crates/navree-ui/src/flow/stepper.rs",
-    "summary": "One step of a `Stepper`.",
+    "summary": "One step of a `Stepper`, or of the journey a `Steps` track draws.",
     "constructors": [
       {
         "name": "new",
@@ -21121,6 +21247,36 @@
         "generics": "",
         "args": "href: impl Into<Href>",
         "doc": "Makes the step a link to `href`."
+      },
+      {
+        "name": "caption",
+        "generics": "",
+        "args": "text: impl Into<Node>",
+        "doc": "The short line under the step's name in a `Steps` track: when it was done or where it stands (\"Assigned 21 Nov\", \"Offer received\"). The same line as `description`."
+      },
+      {
+        "name": "done",
+        "generics": "",
+        "args": "",
+        "doc": "Marks the step done: a tick in a filled mark, and the line after it in the success colour. The same as `state` with `StepState::Done`."
+      },
+      {
+        "name": "current",
+        "generics": "",
+        "args": "",
+        "doc": "Marks the step the one the record stands at: a ring with a dot in it, and its name stronger. The same as `state` with `StepState::Current`."
+      },
+      {
+        "name": "number",
+        "generics": "",
+        "args": "number: u32",
+        "doc": "The number its mark shows while it is ahead, in place of its place in the track."
+      },
+      {
+        "name": "href",
+        "generics": "",
+        "args": "href: impl Into<Href>",
+        "doc": "Makes the step a link to `href`: a done step that opens what was recorded for it. The same as `link`."
       },
       {
         "name": "submit",
@@ -21905,6 +22061,12 @@
         "generics": "",
         "args": "text: impl Into<Node>",
         "doc": "Inline code."
+      },
+      {
+        "name": "masked",
+        "generics": "",
+        "args": "text: impl Into<Node>",
+        "doc": "Inline text that stands for a value the reader may not see, such as `•••••• 41` for a passport number hidden by their role: its characters a little apart and its figures all one width, so the dots and the digits read as one masked value. It links the looks sheet."
       }
     ],
     "methods": [
@@ -24906,6 +25068,54 @@
         "generics": "",
         "args": "style: TextStyle",
         "doc": "Input text on phones (`--text-touch-input-*`). Without it: 16 px."
+      },
+      {
+        "name": "tab",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A tab's label (`--text-tab-*`). Without it: 14 px, line 1, weight 500."
+      },
+      {
+        "name": "tab_current",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The open tab's label (`--text-tab-current-*`): only its weight is read, the rest being a tab's. Without it: a tab's weight."
+      },
+      {
+        "name": "tab_count",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The count on a tab (`--text-tab-count-*`). Without it: 12 px, weight 500."
+      },
+      {
+        "name": "record_meta",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "A record header's facts (`--text-record-meta-*`). Without it: 12 px, and the rest as the header's text."
+      },
+      {
+        "name": "step",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The name of a step of `Steps`, and the number in its mark (`--text-step-*`). Without it: 12 px, line 1.33, weight 600."
+      },
+      {
+        "name": "step_caption",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The caption under a step's name, such as its date (`--text-step-caption-*`). Without it: 11 px, line 1.27."
+      },
+      {
+        "name": "callout_title",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The title of a `Callout` (`--text-callout-title-*`). Without it: 14 px, line 1.43, weight 700."
+      },
+      {
+        "name": "radial",
+        "generics": "",
+        "args": "style: TextStyle",
+        "doc": "The figure inside a `Radial` (`--text-radial-*`). Without it: 12 px, line 1.33, weight 700."
       },
       {
         "name": "activity",

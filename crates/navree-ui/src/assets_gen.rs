@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "53234aac925b";
+pub const BUILD: &str = "0a29f7acb7b9";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-2af6d348a13a.js";
@@ -169,17 +169,17 @@ pub const SEGMENTS_URL: &str = "/_navree/ui/segments-475690ee5dd9.css";
 /// The URL of `filter-chips.css`.
 pub const FILTER_CHIPS_URL: &str = "/_navree/ui/filter-chips-9f34e8b6280f.css";
 
-/// The URL of `activity-cards.css`.
-pub const ACTIVITY_CARDS_URL: &str = "/_navree/ui/activity-cards-c0c83abd31ef.css";
-
-/// The URL of `activity-styles.css`.
-pub const ACTIVITY_STYLES_URL: &str = "/_navree/ui/activity-styles-ffa4b6eed722.css";
-
 /// The URL of `record-parts.css`.
 pub const RECORD_PARTS_URL: &str = "/_navree/ui/record-parts-5e27db3ee86a.css";
 
 /// The URL of `side-parts.css`.
 pub const SIDE_PARTS_URL: &str = "/_navree/ui/side-parts-c74cf22077d5.css";
+
+/// The URL of `activity-cards.css`.
+pub const ACTIVITY_CARDS_URL: &str = "/_navree/ui/activity-cards-c0c83abd31ef.css";
+
+/// The URL of `activity-styles.css`.
+pub const ACTIVITY_STYLES_URL: &str = "/_navree/ui/activity-styles-ffa4b6eed722.css";
 
 /// The URL of `marketing.css`.
 pub const MARKETING_URL: &str = "/_navree/ui/marketing-0aa8f6ab64e9.css";
