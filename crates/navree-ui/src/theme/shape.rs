@@ -60,7 +60,7 @@ impl Corner {
 }
 
 /// How many kinds of part take a corner of their own.
-const PARTS: usize = 19;
+const PARTS: usize = 20;
 
 /// The corners of each kind of part. A part you don't set keeps the theme's
 /// [`Radius`](super::Radius): its control corner for controls and rows, its surface corner
@@ -192,6 +192,12 @@ impl Corners {
     /// corner.
     pub const fn composer(self, corner: Corner) -> Self {
         self.with(18, corner)
+    }
+
+    /// A record page's header and the strip of steps at its foot, whose bottom corners follow
+    /// it (`--radius-record`). Without it, the card's corner.
+    pub const fn record(self, corner: Corner) -> Self {
+        self.with(19, corner)
     }
 
     /// The longest short-form segment this group can write.
@@ -348,7 +354,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 64;
+const STEPS: usize = 73;
 
 /// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
 /// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
@@ -359,7 +365,7 @@ const FIRST_STEPS: usize = 24;
 const SECOND_STEPS: usize = 49;
 
 /// Where the type scale's fourth group of the short form, `x`, starts: the activity stream's
-/// steps, after the third's. Its keys start at `a` again.
+/// steps, after the third's, and the steps added since. Its keys start at `a` again.
 const ACTIVITY_STEPS_AT: usize = 57;
 
 /// How many characters one text step's entry takes in the short form (key + 5 fields).
@@ -759,6 +765,63 @@ impl TypeScale {
         self.with(63, style)
     }
 
+    /// The initials of an [`Avatar`](crate::Avatar) of the default size (`--text-avatar-*`).
+    /// Without it: 12 px, 600, on the line of the text around it. The other sizes take its
+    /// weight, line, tracking and face, each keeping its own size, unless given a step of
+    /// their own.
+    pub const fn avatar(self, style: TextStyle) -> Self {
+        self.with(64, style)
+    }
+
+    /// The initials of an extra small avatar (`--text-avatar-xs-*`). Without it: 9 px, and the
+    /// rest the `avatar` step's.
+    pub const fn avatar_xs(self, style: TextStyle) -> Self {
+        self.with(65, style)
+    }
+
+    /// The initials of a small avatar (`--text-avatar-sm-*`). Without it: 10 px, and the rest
+    /// the `avatar` step's.
+    pub const fn avatar_sm(self, style: TextStyle) -> Self {
+        self.with(66, style)
+    }
+
+    /// The initials of a large avatar (`--text-avatar-lg-*`). Without it: 15 px, and the rest
+    /// the `avatar` step's.
+    pub const fn avatar_lg(self, style: TextStyle) -> Self {
+        self.with(67, style)
+    }
+
+    /// An [`Alert`](crate::Alert)'s title (`--text-alert-title-*`). Without it: weight 500, at
+    /// the size and on the line of the alert's text.
+    pub const fn alert_title(self, style: TextStyle) -> Self {
+        self.with(68, style)
+    }
+
+    /// [Strong](crate::Text::strong) text (`--text-strong-*`): its weight, and its size, line,
+    /// tracking and face where the text has none of its own (a muted text keeps its size).
+    /// Without it: weight 500, the rest the text's own.
+    pub const fn strong(self, style: TextStyle) -> Self {
+        self.with(69, style)
+    }
+
+    /// A button of the small size (`--text-button-sm-*`). Without it: 13 px, and the rest the
+    /// `button` step's.
+    pub const fn button_sm(self, style: TextStyle) -> Self {
+        self.with(70, style)
+    }
+
+    /// The words of a [`Callout`](crate::Callout), under its title (`--text-callout-body-*`).
+    /// Without it: the `small` step's size, weight and line (13 px, 500, line 1.38).
+    pub const fn callout_body(self, style: TextStyle) -> Self {
+        self.with(71, style)
+    }
+
+    /// A record's [tag chips](crate::TagChips) (`--text-tag-*`). Without it: the `badge`
+    /// step's.
+    pub const fn tag(self, style: TextStyle) -> Self {
+        self.with(72, style)
+    }
+
     /// The longest short-form segments the type scale can write (`-t`, `-u`, `-v` and `-x`).
     pub(crate) const FORM_MOST: usize = (2 + FIRST_STEPS * STEP_FORM)
         + (2 + (SECOND_STEPS - FIRST_STEPS) * STEP_FORM)
@@ -842,6 +905,15 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-divider", 'e', "divider"),
     ("text-composer-kind", 'f', "composer_kind"),
     ("text-badge-lg", 'g', "badge_lg"),
+    ("text-avatar", 'h', "avatar"),
+    ("text-avatar-xs", 'i', "avatar_xs"),
+    ("text-avatar-sm", 'j', "avatar_sm"),
+    ("text-avatar-lg", 'k', "avatar_lg"),
+    ("text-alert-title", 'l', "alert_title"),
+    ("text-strong", 'm', "strong"),
+    ("text-button-sm", 'n', "button_sm"),
+    ("text-callout-body", 'o', "callout_body"),
+    ("text-tag", 'p', "tag"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
@@ -1527,7 +1599,7 @@ const SIZES: usize = 25;
 const MORE: usize = 24;
 
 /// How many sizes it can set in the third sizes group (`-b`).
-const EXTRA: usize = 22;
+const EXTRA: usize = 24;
 
 /// How many sizes it can set in the group of a record page's parts and the tabs (`-d`).
 const RECORD: usize = 18;
@@ -1963,6 +2035,20 @@ impl Sizes {
         self
     }
 
+    /// The side of an extra small avatar, from 12 to 48 px (`--avatar-xs`). Without it: 20 px.
+    pub const fn avatar_xs(mut self, px: u16) -> Self {
+        self.2[22] = Some(px as i32);
+        self
+    }
+
+    /// The space between an [`Alert`](crate::Alert)'s icon and its words and between its title
+    /// and its description, from 0 to 32 px (`--alert-gap`). Without it: 2 px down and 10 px
+    /// across.
+    pub const fn alert_gap(mut self, px: u16) -> Self {
+        self.2[23] = Some(px as i32);
+        self
+    }
+
     /// An activity stream's sizes, in place of any set before.
     pub const fn activity(self, activity: ActivitySizes) -> Self {
         self.put_stream(0, activity.0)
@@ -2171,6 +2257,8 @@ const EXTRA_TABLE: [(&str, u16, u16, &str, &str, bool); EXTRA] = [
     ("chip-gap", 0, 32, "ChipSizes", "gap", false),
     ("kv-stack-gap", 0, 64, "", "stack_gap", false),
     ("kv-stack-inner", 0, 32, "", "stack_inner_gap", false),
+    ("avatar-xs", 12, 48, "", "avatar_xs", false),
+    ("alert-gap", 0, 32, "", "alert_gap", false),
 ];
 
 /// The sizes of a record page's parts and the tabs (`-d`), in the same columns as
@@ -4253,6 +4341,8 @@ const CORNER_TABLE: [(&str, char, &str); PARTS] = [
     ("radius-activity", 'u', "activity"),
     ("radius-activity-inset", 'v', "activity_inset"),
     ("radius-composer", 'w', "composer"),
+    // A record page's header.
+    ("radius-record", 'x', "record"),
 ];
 
 /// Where the type scale's slots start.
@@ -5584,7 +5674,8 @@ mod tests {
             ('w', "a320w0w000w0000000000000000zzzzz"),
             ('w', "a320w0w000w00000000000000000000"),
             ('b', ""),
-            ('b', "w010"),
+            // The first key past the group's sizes.
+            ('b', "y010"),
         ] {
             let mut shape = Shape::new();
             assert_eq!(shape.read_group(group, bad), None, "{group}{bad:?}");

@@ -47,7 +47,7 @@ fn the_sheet_tints_each_tag_and_reads_its_height_and_corner_from_the_theme() {
         "var(--tag-h,1.25rem)",
         "var(--radius-tag,var(--radius-badge,var(--radius)))",
         "var(--tone-fg,var(--tone-ink,var(--tone)))",
-        "var(--text-badge-size,12px)",
+        "var(--text-tag-size,var(--text-badge-size,12px))",
     ] {
         assert!(css.contains(read), "{read}");
     }

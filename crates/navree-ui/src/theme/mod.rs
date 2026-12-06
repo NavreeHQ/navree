@@ -69,6 +69,8 @@ pub use shape::{RecordSizes, TabSizes};
 // The activity stream's colours and sizes.
 pub use roles::{ActivityRoles, ComposerRoles};
 pub use shape::{ActivitySizes, ComposerSizes};
+// Text's own colours.
+pub use roles::TextRoles;
 
 pub(crate) use appearance::{read_setting, respond_setting};
 pub(crate) use css::respond as respond_sheet;

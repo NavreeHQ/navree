@@ -1,6 +1,6 @@
 //! Colour roles beyond the 31 tokens: [`Roles`], [`Inverse`], the grouped part-role builders
 //! ([`ButtonRoles`], [`FieldRoles`], [`TableRoles`], [`ShellRoles`], [`FeedbackRoles`],
-//! [`ChipRoles`]) and [`Tones`](super::Tones).
+//! [`ChipRoles`], [`TextRoles`] and the others) and [`Tones`](super::Tones).
 //!
 //! A palette can't gain a token in 1.x: apps build it from an array of 31 colours, and the
 //! Rust export writes it so. One token paints several things (`ink-1` paints cards, inputs,
@@ -143,7 +143,7 @@ fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
 }
 
 /// How many grouped part roles live in the `-p` segment.
-const PART_ROLES: usize = 86;
+const PART_ROLES: usize = 93;
 
 /// Start index and length of each part-role group inside `Roles::parts`.
 const BUTTONS_AT: usize = 0;
@@ -155,12 +155,12 @@ const TABLES_LEN: usize = 2;
 const SHELL_AT: usize = TABLES_AT + TABLES_LEN;
 const SHELL_LEN: usize = 7;
 const FEEDBACK_AT: usize = SHELL_AT + SHELL_LEN;
-const FEEDBACK_LEN: usize = 4;
+const FEEDBACK_LEN: usize = 7;
 const CHIPS_AT: usize = FEEDBACK_AT + FEEDBACK_LEN;
-const CHIPS_LEN: usize = 8;
+const CHIPS_LEN: usize = 9;
 // A record page's parts and the tabs' (groups `h` and `q` of the short form).
 const RECORD_AT: usize = CHIPS_AT + CHIPS_LEN;
-const RECORD_LEN: usize = 7;
+const RECORD_LEN: usize = 9;
 const TABS_AT: usize = RECORD_AT + RECORD_LEN;
 const TABS_LEN: usize = 9;
 const RECORD_STEPS: usize = RECORD_AT + 2;
@@ -177,6 +177,9 @@ const ACTIVITY_AT: usize = TABS_AT + TABS_LEN;
 const ACTIVITY_LEN: usize = 15;
 const COMPOSER_AT: usize = ACTIVITY_AT + ACTIVITY_LEN;
 const COMPOSER_LEN: usize = 7;
+// Text's own parts (group `x` of the short form).
+const TEXT_AT: usize = COMPOSER_AT + COMPOSER_LEN;
+const TEXT_LEN: usize = 1;
 
 /// Indices into [`PART_TABLE`] for declared contrast checks.
 const BTN_FILL: usize = BUTTONS_AT;
@@ -212,6 +215,8 @@ const NAV_COUNT_FG: usize = SHELL_AT + 5;
 const TOAST: usize = FEEDBACK_AT;
 const EMPTY_MEDIA: usize = FEEDBACK_AT + 1;
 const EMPTY_MEDIA_FG: usize = FEEDBACK_AT + 2;
+const ALERT_FILL: usize = FEEDBACK_AT + 4;
+const ALERT_TITLE_FG: usize = FEEDBACK_AT + 6;
 
 const CHIP_FILL: usize = CHIPS_AT;
 const CHIP_FG: usize = CHIPS_AT + 2;
@@ -219,6 +224,10 @@ const CHIP_COUNT: usize = CHIPS_AT + 3;
 const CHIP_CURRENT: usize = CHIPS_AT + 4;
 const CHIP_CURRENT_COUNT: usize = CHIPS_AT + 6;
 const CHIP_CHECK: usize = CHIPS_AT + 7;
+const CHIP_CURRENT_FG: usize = CHIPS_AT + 8;
+
+const RADIAL_FG: usize = RECORD_AT + 8;
+const STRONG_FG: usize = TEXT_AT;
 
 const ACTIVITY_CARD: usize = ACTIVITY_AT;
 const ACTIVITY_ACTOR: usize = ACTIVITY_AT + 2;
@@ -305,6 +314,9 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("empty-media", 'k', 'b', "empty_media_fill"),
     part("empty-media-fg", 'k', 'c', "empty_media_text"),
     part("empty-media-line", 'k', 'd', "empty_media_line"),
+    part("alert", 'k', 'e', "alert_fill"),
+    part("alert-line", 'k', 'f', "alert_line"),
+    part("alert-title-fg", 'k', 'g', "alert_title_text"),
     // Chips (group 'c')
     part("chip", 'c', 'a', "fill"),
     part("chip-line", 'c', 'b', "line"),
@@ -314,6 +326,7 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("chip-current-line", 'c', 'f', "current_line"),
     part("chip-current-count", 'c', 'g', "current_count"),
     part("chip-check", 'c', 'h', "check"),
+    part("chip-current-fg", 'c', 'i', "current_text"),
     // A record page (group 'h')
     part("avatar-ring", 'h', 'a', "avatar_ring"),
     part("success-mark", 'h', 'b', "success_mark"),
@@ -322,6 +335,8 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("record-meta-icon", 'h', 'e', "fact_icon"),
     part("pip-lit", 'h', 'f', "pip_lit"),
     part("pip-empty", 'h', 'g', "pip_empty"),
+    part("callout-line", 'h', 'h', "callout_line"),
+    part("radial-fg", 'h', 'i', "radial_text"),
     // Tabs (group 'q')
     part("tab-fg", 'q', 'a', "text"),
     part("tab-hover-fg", 'q', 'b', "hover_text"),
@@ -356,10 +371,12 @@ const PART_TABLE: [PartRole; PART_ROLES] = [
     part("composer-kind-current", 'm', 'e', "current_mark"),
     part("composer-kind-current-fg", 'm', 'f', "current_text"),
     part("composer-kind-locked-fg", 'm', 'g', "locked_text"),
+    // Text (group 'x')
+    part("strong-fg", 'x', 'a', "strong"),
 ];
 
 /// Each part-role group's slice in [`PART_TABLE`], Rust type name and [`Roles`] method.
-const PART_GROUPS: [(usize, usize, &str, &str); 10] = [
+const PART_GROUPS: [(usize, usize, &str, &str); 11] = [
     (BUTTONS_AT, BUTTONS_LEN, "ButtonRoles", "buttons"),
     (FIELDS_AT, FIELDS_LEN, "FieldRoles", "fields"),
     (TABLES_AT, TABLES_LEN, "TableRoles", "tables"),
@@ -370,6 +387,7 @@ const PART_GROUPS: [(usize, usize, &str, &str); 10] = [
     (TABS_AT, TABS_LEN, "TabRoles", "tabs"),
     (ACTIVITY_AT, ACTIVITY_LEN, "ActivityRoles", "activity"),
     (COMPOSER_AT, COMPOSER_LEN, "ComposerRoles", "composer"),
+    (TEXT_AT, TEXT_LEN, "TextRoles", "text"),
 ];
 
 /// The colours of the inverse surface: a part of a page drawn on the theme's other palette,
@@ -752,8 +770,8 @@ impl ShellRoles {
     }
 }
 
-/// Toast and empty-state colour roles, given to [`Roles::feedback`]. Each colour is given for
-/// light mode, then dark mode.
+/// Toast, empty-state and alert colour roles, given to [`Roles::feedback`]. Each colour is given
+/// for light mode, then dark mode.
 ///
 /// ```
 /// use navree_ui::theme::{FeedbackRoles, Rgb};
@@ -796,6 +814,23 @@ impl FeedbackRoles {
     /// Empty and state media container border (`--empty-media-line`). Without it: none.
     pub const fn empty_media_line(self, light: Rgb, dark: Rgb) -> Self {
         self.with(3, light, dark)
+    }
+
+    /// An alert's background (`--alert`). Without it: `ink-1`.
+    pub const fn alert_fill(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(4, light, dark)
+    }
+
+    /// An alert's border (`--alert-line`); a warning, danger or info alert keeps its tone's.
+    /// Without it: `line-2`.
+    pub const fn alert_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(5, light, dark)
+    }
+
+    /// An alert's title (`--alert-title-fg`), checked at 4.5:1 on the alert's background.
+    /// Without it: `fg`.
+    pub const fn alert_title_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(6, light, dark)
     }
 
     /// Whether no feedback colour is set.
@@ -871,6 +906,12 @@ impl ChipRoles {
         self.with(7, light, dark)
     }
 
+    /// Selected chip label text (`--chip-current-fg`), checked at 4.5:1 on the selected chip's
+    /// background. Without it: the chip label's colour.
+    pub const fn current_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
+    }
+
     /// Whether no chip colour is set.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(Option::is_none)
@@ -878,8 +919,8 @@ impl ChipRoles {
 }
 
 /// A record page's colour roles, given to [`Roles::record`]: the ring of its photo, the mark of
-/// what is done, the strip of its steps, its facts, and its pips. Each colour is given for
-/// light mode, then dark mode.
+/// what is done, the strip of its steps, its facts, its pips, the line around a callout and the
+/// figure inside a radial. Each colour is given for light mode, then dark mode.
 ///
 /// ```
 /// use navree_ui::theme::{RecordRoles, Rgb};
@@ -942,6 +983,17 @@ impl RecordRoles {
     /// A pip that is not lit (`--pip-empty`). Without it: `fg-3`.
     pub const fn pip_empty(self, light: Rgb, dark: Rgb) -> Self {
         self.with(6, light, dark)
+    }
+
+    /// The line around a callout, whatever its tone (`--callout-line`). Without it: the tint of
+    /// the callout's tone that its ground is mixed from.
+    pub const fn callout_line(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(7, light, dark)
+    }
+
+    /// The figure inside a radial (`--radial-fg`), checked at 4.5:1 on a card. Without it: `fg`.
+    pub const fn radial_text(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(8, light, dark)
     }
 
     /// Whether no record page colour is set.
@@ -1215,6 +1267,43 @@ impl ComposerRoles {
     }
 }
 
+/// The colour roles of [`Text`](crate::Text)'s own looks, given to [`Roles::text`]. Each colour
+/// is given for light mode, then dark mode.
+///
+/// ```
+/// use navree_ui::theme::{Rgb, TextRoles};
+///
+/// let text = TextRoles::new().strong(Rgb::hex(0x0f0d15), Rgb::hex(0xf4f4f5));
+/// assert!(!text.is_empty());
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[must_use]
+pub struct TextRoles([Option<Pair>; TEXT_LEN]);
+
+impl TextRoles {
+    /// Every text colour at the toolkit's default.
+    pub const fn new() -> Self {
+        Self([None; TEXT_LEN])
+    }
+
+    const fn with(mut self, at: usize, light: Rgb, dark: Rgb) -> Self {
+        self.0[at] = Some((light, dark));
+        self
+    }
+
+    /// Strong text, from [`Text::strong`](crate::Text::strong) (`--strong-fg`), checked at 4.5:1
+    /// on the page and on a card. A muted or toned text keeps its own colour. Without it: the
+    /// colour of the text around it.
+    pub const fn strong(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(0, light, dark)
+    }
+
+    /// Whether no text colour is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
+
 /// Colours for things one token paints today, each in both palettes and each falling back
 /// to today's value: white cards beside an off-white sidebar, a ghost button in the text's own
 /// colour, grouped part roles, tones and the inverse surface. A theme takes them with
@@ -1402,6 +1491,11 @@ impl Roles {
     /// A composer's colour roles, in place of any set before.
     pub const fn composer(self, composer: ComposerRoles) -> Self {
         self.put_parts(COMPOSER_AT, composer.0)
+    }
+
+    /// Text's own colour roles, in place of any set before.
+    pub const fn text(self, text: TextRoles) -> Self {
+        self.put_parts(TEXT_AT, text.0)
     }
 
     /// Status and category tone colours and mappings, in place of any set before.
@@ -1878,7 +1972,25 @@ impl Roles {
             check_declared_pair(owner, text, bg, 3.0, side, out);
         }
 
-        // Chips: fill, text, count, current-fill, current-count.
+        // Alerts: the title on the alert's ground, and the words beside it once the ground is set.
+        let alert_bg = match part(ALERT_FILL) {
+            Some(c) => (c, "alert"),
+            None => (palette.get(Token::Ink1), "ink-1"),
+        };
+        if part(ALERT_FILL).is_some() || part(ALERT_TITLE_FG).is_some() {
+            let (title, owner) = match part(ALERT_TITLE_FG) {
+                Some(c) => ((c, "alert-title-fg"), "alert-title-fg"),
+                None => (fg, "alert"),
+            };
+            check_declared_pair(owner, title, alert_bg, 4.5, side, out);
+        }
+        if part(ALERT_FILL).is_some() {
+            let fg1 = (palette.get(Token::Fg1), "fg-1");
+            check_declared_pair("alert", fg1, alert_bg, 4.5, side, out);
+            check_declared_pair("alert", fg2, alert_bg, 4.5, side, out);
+        }
+
+        // Chips: fill, text, count, current-fill, current-text, current-count.
         let chip_bg = match part(CHIP_FILL) {
             Some(c) => (c, "chip"),
             None => card,
@@ -1911,13 +2023,16 @@ impl Roles {
             };
             check_declared_pair(owner, count, chip_bg, 4.5, side, out);
         }
-        if part(CHIP_CURRENT).is_some() || part(CHIP_FG).is_some() {
-            let owner = if part(CHIP_FG).is_some() {
-                "chip-fg"
-            } else {
-                "chip-current"
+        if part(CHIP_CURRENT).is_some()
+            || part(CHIP_FG).is_some()
+            || part(CHIP_CURRENT_FG).is_some()
+        {
+            let (text, owner) = match part(CHIP_CURRENT_FG) {
+                Some(c) => ((c, "chip-current-fg"), "chip-current-fg"),
+                None if part(CHIP_FG).is_some() => (chip_fg, "chip-fg"),
+                None => (chip_fg, "chip-current"),
             };
-            check_declared_pair(owner, chip_fg, chip_current_bg, 4.5, side, out);
+            check_declared_pair(owner, text, chip_current_bg, 4.5, side, out);
         }
         if part(CHIP_CURRENT).is_some() || part(CHIP_CURRENT_COUNT).is_some() {
             let count = match part(CHIP_CURRENT_COUNT) {
@@ -2063,6 +2178,11 @@ impl Roles {
         ] {
             pair(text_at, text, Some(COMPOSER_FILL), card, min);
         }
+
+        // A radial's figure on a card, and strong text on the page and on a card.
+        pair(RADIAL_FG, fg, None, card, 4.5);
+        pair(STRONG_FG, fg, None, page, 4.5);
+        pair(STRONG_FG, fg, None, card, 4.5);
     }
 
     /// `;--name:colour` for each plain role, part role and tone set, `light-dark()` when the
@@ -2676,7 +2796,10 @@ pub(crate) mod tests {
                     .toast_fill(Rgb::hex(0xf7f8f7), Rgb::hex(0x111714))
                     .empty_media_fill(Rgb::hex(0xeff1f0), Rgb::hex(0x16201b))
                     .empty_media_text(light_fg, dark_fg)
-                    .empty_media_line(light_line, dark_line),
+                    .empty_media_line(light_line, dark_line)
+                    .alert_fill(Rgb::hex(0xffffff), Rgb::hex(0x0f1411))
+                    .alert_line(light_line, dark_line)
+                    .alert_title_text(light_fg, dark_fg),
             )
             .chips(
                 ChipRoles::new()
@@ -2687,7 +2810,8 @@ pub(crate) mod tests {
                     .current_fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
                     .current_line(Rgb::hex(0xaeb6b2), Rgb::hex(0x3a4741))
                     .current_count(light_accent, dark_accent)
-                    .check(light_accent, dark_accent),
+                    .check(light_accent, dark_accent)
+                    .current_text(light_fg, dark_fg),
             )
             .activity(
                 ActivityRoles::new()
@@ -2725,7 +2849,9 @@ pub(crate) mod tests {
                     .fact_text(Rgb::hex(0x3f4a44), Rgb::hex(0xa9b5ae))
                     .fact_icon(Rgb::hex(0x55615b), Rgb::hex(0x8a968f))
                     .pip_lit(Rgb::hex(0xc2410c), Rgb::hex(0xfb923c))
-                    .pip_empty(Rgb::hex(0x8a968f), Rgb::hex(0x55615b)),
+                    .pip_empty(Rgb::hex(0x8a968f), Rgb::hex(0x55615b))
+                    .callout_line(light_line, dark_line)
+                    .radial_text(light_fg, dark_fg),
             )
             .tabs(
                 TabRoles::new()
@@ -2739,6 +2865,7 @@ pub(crate) mod tests {
                     .current_count_fill(light_fg, dark_fg)
                     .current_count_text(Rgb::hex(0xffffff), Rgb::hex(0x0a0e0c)),
             )
+            .text(TextRoles::new().strong(light_fg, dark_fg))
             .tones(tones)
     }
 

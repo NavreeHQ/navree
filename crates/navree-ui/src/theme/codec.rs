@@ -101,8 +101,9 @@ impl std::error::Error for ImportError {}
 /// The schema a stored theme names.
 pub const SCHEMA: &str = "navree-theme/1";
 
-/// The most text [`Theme::from_json`] reads.
-pub const JSON_MOST: usize = 32 * 1024;
+/// The most text [`Theme::from_json`] reads. A theme that sets every value writes under two thirds
+/// of it, so a stored theme with more space in it still reads.
+pub const JSON_MOST: usize = 64 * 1024;
 
 /// What a key at the top of a stored theme holds.
 #[derive(Clone, Copy)]
@@ -909,7 +910,16 @@ pub(crate) mod tests {
             .activity_time(style)
             .divider(style)
             .composer_kind(style)
-            .badge_lg(style);
+            .badge_lg(style)
+            .avatar(style)
+            .avatar_xs(style)
+            .avatar_sm(style)
+            .avatar_lg(style)
+            .alert_title(style)
+            .strong(style)
+            .button_sm(style)
+            .callout_body(style)
+            .tag(style);
 
         let shape = Shape::new()
             .corners(
@@ -932,7 +942,8 @@ pub(crate) mod tests {
                     .tag(Corner::Px(32))
                     .activity(Corner::Px(32))
                     .activity_inset(Corner::Px(32))
-                    .composer(Corner::Px(32)),
+                    .composer(Corner::Px(32))
+                    .record(Corner::Px(32)),
             )
             .type_scale(type_scale)
             .sizes(
@@ -1019,6 +1030,8 @@ pub(crate) mod tests {
                     )
                     .stack_gap(32)
                     .stack_inner_gap(8)
+                    .avatar_xs(48)
+                    .alert_gap(32)
                     .record(
                         RecordSizes::new()
                             .gap(32)
@@ -1130,6 +1143,12 @@ pub(crate) mod tests {
         assert_eq!(parsed.theme().roles(), theme.roles());
 
         let json = theme.to_json();
+        // A theme that sets every value leaves room under the most a stored theme may hold.
+        assert!(
+            json.len() * 3 <= JSON_MOST * 2,
+            "the every-knob JSON is {} bytes, more than two thirds of JSON_MOST",
+            json.len()
+        );
         let from_json = Theme::from_json(&json).expect("JSON round-trips every-knob");
         assert_eq!(from_json.key(), theme.key());
         assert_eq!(from_json.shape(), theme.shape());
@@ -1144,6 +1163,7 @@ pub(crate) mod tests {
         assert!(rust.contains("ChipRoles::new()"), "{rust}");
         assert!(rust.contains("RecordRoles::new()"), "{rust}");
         assert!(rust.contains("TabRoles::new()"), "{rust}");
+        assert!(rust.contains("TextRoles::new()"), "{rust}");
         assert!(
             rust.contains(".dark_inset_geometry(32, 64, 96, 32)"),
             "{rust}"

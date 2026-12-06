@@ -341,7 +341,7 @@ async fn lead(shell: AppShell) -> AppPage {
 }
 ```
 
-A theme sets the header's gap (`RecordSizes::gap`, `--record-gap`), the facts' gaps and height (`fact_gap_x`, `fact_gap_y`, `fact_height`), their text and icon colours (`RecordRoles::fact_text`, `fact_icon`) and type (`TypeScale::record_meta`); with none set the header is drawn as before. What these draw is in the record parts stylesheet, which a page links only when it draws one.
+A theme sets the header's gap (`RecordSizes::gap`, `--record-gap`), the facts' gaps and height (`fact_gap_x`, `fact_gap_y`, `fact_height`), their text and icon colours (`RecordRoles::fact_text`, `fact_icon`) and type (`TypeScale::record_meta`), and the header's corner, which the strip of steps at its foot follows (`Corners::record`, `--radius-record`); with none set the header is drawn as before. What these draw is in the record parts stylesheet, which a page links only when it draws one.
 
 ### Marking the parts a page hands over
 

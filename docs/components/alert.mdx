@@ -29,6 +29,8 @@ Use an alert for something about the page the reader is on: an archived record, 
 
 <UiPreview example="alert/tones" />
 
+A theme gives an alert its own ground and line (`FeedbackRoles::alert_fill`, `alert_line`: `--alert`, `--alert-line`; a warning, danger or info alert keeps its tone's line), its title a colour (`alert_title_text`, `--alert-title-fg`) and a step (`TypeScale::alert_title`, `--text-alert-title-*`, weight 500), and the space between its icon and words and between its lines (`Sizes::alert_gap`, `--alert-gap`, 2 px down and 10 px across). The title and the words are measured on the ground the theme gives.
+
 ## A title alone
 
 <UiPreview example="alert/title-only" />

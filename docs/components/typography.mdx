@@ -40,7 +40,7 @@ Heading::h5("Billing address")
 
 ## Mono and medium text
 
-`Text::code` is a chip: a ground, a corner and padding, for a command or a name set in prose. An id, a code or an amount inside a sentence, a table cell or a card's line is plain figures, and `.mono()` draws it so: the theme's mono face (`--font-mono`) with nothing behind it, at the size and in the colour of the words around it. It works on a paragraph and on `.inline()` text, on `Text::muted` and with `.tone(..)`. `.strong()` is the medium weight, 500, in the colour the text already has: the figure or the name that leads a line, as a table's `strong` column is. Each links the looks sheet, which only a page that asks for one loads, and a text that asks for neither is drawn exactly as before.
+`Text::code` is a chip: a ground, a corner and padding, for a command or a name set in prose. An id, a code or an amount inside a sentence, a table cell or a card's line is plain figures, and `.mono()` draws it so: the theme's mono face (`--font-mono`) with nothing behind it, at the size and in the colour of the words around it. It works on a paragraph and on `.inline()` text, on `Text::muted` and with `.tone(..)`. `.strong()` is the medium weight, 500, in the colour the text already has: the figure or the name that leads a line, as a table's `strong` column is. A theme can give strong text a weight and the rest of a step of its own (`TypeScale::strong`) and a colour (`TextRoles::strong`); a muted, toned or stepped text keeps its own colour and size. Each links the looks sheet, which only a page that asks for one loads, and a text that asks for neither is drawn exactly as before.
 
 <UiPreview example="typography/mono" />
 

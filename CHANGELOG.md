@@ -188,6 +188,14 @@ every `@navree/*` package carries the same version.
   looks sheet.
 - `ItemList::row_min_height(units)` (`navree-ui`) gives one list's rows their own least height,
   counted without their padding and hairline.
+- Theme fields for looks the toolkit drew one way only (`navree-ui`), each with a default that
+  draws what was drawn before, carried by the short form, stored JSON and Rust export: the type
+  steps `avatar`, `avatar_xs`, `avatar_sm`, `avatar_lg`, `alert_title`, `strong`, `button_sm`,
+  `callout_body` and `tag`; `Corners::record`, the record header's corner, which its strip of
+  steps follows; and `Sizes::avatar_xs` and `Sizes::alert_gap`.
+- Colour roles `FeedbackRoles::alert_fill`, `alert_line` and `alert_title_text`,
+  `ChipRoles::current_text`, `RecordRoles::callout_line` and `radial_text`, and `TextRoles::strong`
+  (`Roles::text`), each measured only where it is drawn.
 - `Shadow::inset_layer`, `Shadow::dark_geometry` and `Shadow::dark_inset_geometry` (`navree-ui`):
   a shadow layer drawn inside the part's edge, and a geometry of its own for dark mode, picked by
   `light-dark()` as a colour is. A shadow with neither writes the short form and the CSS it wrote
@@ -198,6 +206,8 @@ every `@navree/*` package carries the same version.
 - `Roles::nav_text` and `Roles::nav_text_current` (`navree-ui`) are now measured only in the
   sidebar pairs where navigation text is drawn (sidebar surface, hover and current item) rather
   than across every pair their underlying tokens take part in.
+- `Theme::from_json` (`navree-ui`) now reads a stored theme of up to 64 KiB, up from 32 KiB: a
+  theme that sets every value, the new ones included, writes about 33 KiB.
 
 ### Fixed
 

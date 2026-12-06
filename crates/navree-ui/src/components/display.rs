@@ -2639,8 +2639,11 @@ impl Text {
     }
 
     /// Draws it in the medium weight, 500, in the colour it already has: a figure or a name that
-    /// leads a line, as a table's [`strong`](crate::table::Column::strong) column is. It links
-    /// the looks sheet.
+    /// leads a line, as a table's [`strong`](crate::table::Column::strong) column is. A theme
+    /// may give strong text its own weight and the rest of its step (`text-strong`), and its
+    /// own colour ([`TextRoles::strong`](crate::theme::TextRoles::strong)); a muted, toned or
+    /// [`step`](Self::step)ped text keeps its own colour, size and line. It links the looks
+    /// sheet.
     pub fn strong(mut self) -> Self {
         self.el = self.el.flag("data-strong", true).uses(Uses::LOOKS);
         self
