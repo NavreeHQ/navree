@@ -9,7 +9,7 @@ use super::{Size, icon};
 use crate::form::{encode, encode_into};
 use crate::html::Href;
 use crate::icons::Icon;
-use crate::node::{AttrValue, IntoNodes, Node, Uses, el, into_node};
+use crate::node::{Attr, AttrValue, IntoNodes, Node, Uses, el, into_node, kept_attr};
 
 /// The way a list of tabs, or a group of toggles, runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -77,6 +77,9 @@ pub struct Tab {
     panel: Vec<Node>,
     src: Option<Href>,
     fresh: bool,
+    /// The attributes given for the tab's own element and for its panel's.
+    attrs: Vec<Attr>,
+    panel_attrs: Vec<Attr>,
 }
 
 impl Tab {
@@ -94,6 +97,8 @@ impl Tab {
             panel: Vec::new(),
             src: None,
             fresh: false,
+            attrs: Vec::new(),
+            panel_attrs: Vec::new(),
         }
     }
 
@@ -153,6 +158,35 @@ impl Tab {
     /// Loads a [lazy](Self::lazy) panel again each time its tab is shown.
     pub fn fresh(mut self) -> Self {
         self.fresh = true;
+        self
+    }
+
+    /// Sets an attribute on the tab itself, the link in the list of tabs, and on nothing else:
+    /// a mark an app measures the tab by. [`panel_attr`](Self::panel_attr) marks its panel.
+    /// A tab drawn without one is drawn as it always was.
+    ///
+    /// ```
+    /// use navree_ui::{Tab, Tabs, render};
+    ///
+    /// let tabs = Tabs::new("lead", "Lead sections").tab(
+    ///     Tab::new("details", "Details")
+    ///         .attr("data-mark", "tabs.0")
+    ///         .panel_attr("data-mark", "tabs.0.panel")
+    ///         .panel("The details"),
+    /// );
+    /// let html = render(&tabs.into());
+    /// assert!(html.contains(r#"data-ui-noboost href="?tab=details" data-mark="tabs.0">"#));
+    /// assert!(html.contains(r#"tabindex="0" data-active data-mark="tabs.0.panel">"#));
+    /// ```
+    pub fn attr(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
+        self.attrs.extend(kept_attr(name, value));
+        self
+    }
+
+    /// Sets an attribute on the tab's panel, and on nothing else: a mark an app measures the
+    /// panel by.
+    pub fn panel_attr(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
+        self.panel_attrs.extend(kept_attr(name, value));
         self
     }
 }
@@ -351,6 +385,7 @@ impl Tabs {
             }
             button = button
                 .attr_opt("aria-label", tab.aria_label.clone())
+                .kept_attrs(tab.attrs)
                 .children((
                     tab.start.map(icon),
                     tab.label,
@@ -391,6 +426,7 @@ impl Tabs {
                 }
                 panel = panel.uses(Uses::CORE);
             }
+            let panel = panel.kept_attrs(tab.panel_attrs);
             panels.push(if lazy && !has_content {
                 panel.children((
                     crate::components::Skeleton::new(crate::components::SkeletonShape::Line),

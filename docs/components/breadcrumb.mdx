@@ -39,6 +39,16 @@ Breadcrumb::new()
     .current("Sutlej Supply")
 ```
 
+## A crumb with an attribute
+
+`.crumb(Crumb::new(label, href).attr(name, value))` adds a link that carries an attribute of its own, to find it in a test or to measure it against a design. In the [app shell](/docs/ui/app-shell/#marking-the-parts-a-page-hands-over), `AppPage::crumbs` takes the same `Crumb`s.
+
+```rust
+Breadcrumb::new()
+    .crumb(Crumb::new("Leads", "/leads").attr("data-test", "crumb-leads"))
+    .current("Asha Verma")
+```
+
 ## The current page in mono
 
 `.current_mono(label)` adds the current page with its name in the mono face: a name that is a code, such as an invoice's (`INV-2041`). Its style comes with the parts stylesheet. In the [app shell](/docs/ui/app-shell/#the-top-bar-and-the-page-header), `AppPage::current_crumb_mono()` does this for the page's own trail.
@@ -70,3 +80,7 @@ A theme's `breadcrumb` text style ([themes](/docs/ui/themes/#type)) sets the tra
 ### Breadcrumb
 
 <UiProps type="Breadcrumb" />
+
+### Crumb
+
+<UiProps type="Crumb" />

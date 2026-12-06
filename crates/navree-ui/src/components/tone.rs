@@ -7,7 +7,7 @@ use super::{Avatar, icon};
 use crate::cmd::Cmd;
 use crate::html::Href;
 use crate::icons::{self, Icon};
-use crate::node::{Node, Uses, el};
+use crate::node::{Attr, AttrValue, Node, Uses, el, kept_attr};
 
 /// What a dot, an icon or a badge means by its colour.
 ///
@@ -94,6 +94,8 @@ pub struct Meta {
     add: Option<Href>,
     /// The avatar before a person's name.
     person: Option<Node>,
+    /// The attributes given with [`attr`](Self::attr), for the item's element.
+    attrs: Vec<Attr>,
 }
 
 impl Meta {
@@ -107,6 +109,7 @@ impl Meta {
             hidden: None,
             add: None,
             person: None,
+            attrs: Vec::new(),
         }
     }
 
@@ -200,6 +203,21 @@ impl Meta {
         self
     }
 
+    /// Sets an attribute on the item's own element, the list item that holds the fact, and on
+    /// nothing inside it: a mark an app measures the fact by. A fact drawn without one is
+    /// drawn as it always was.
+    ///
+    /// ```
+    /// use navree_ui::{Meta, render};
+    ///
+    /// let html = render(&Meta::list([Meta::new("Due today").attr("data-mark", "due")]));
+    /// assert!(html.contains(r#"<li data-slot="meta-item" data-mark="due">"#));
+    /// ```
+    pub fn attr(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
+        self.attrs.extend(kept_attr(name, value));
+        self
+    }
+
     /// Facts in a row that wraps: under a card's title, beside a record's name.
     /// Nothing at all when there are none.
     ///
@@ -260,6 +278,7 @@ impl Meta {
         let record = person || copy.is_some() || hidden.is_some() || text.tag == "a";
         el("li")
             .slot("meta-item")
+            .kept_attrs(self.attrs)
             .uses(if record {
                 Uses::RECORD_PARTS
             } else {

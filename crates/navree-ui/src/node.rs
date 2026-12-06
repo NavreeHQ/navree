@@ -464,6 +464,13 @@ fn is_refused_tag(tag: &str) -> bool {
     .any(|refused| refused.eq_ignore_ascii_case(tag))
 }
 
+/// What [`Element::attr`] keeps of `name` and `value`: the attribute with a URL checked as an
+/// [`Href`], or nothing for a name the content security policy refuses. A part given an
+/// attribute before it draws the element the attribute belongs on keeps it this way.
+pub(crate) fn kept_attr(name: &'static str, value: impl Into<AttrValue>) -> Option<Attr> {
+    el("span").attr(name, value).attrs.pop()
+}
+
 /// An element named `tag`. A refused one comes out as a `div`.
 #[inline]
 pub fn el(tag: &'static str) -> Element {
@@ -638,6 +645,13 @@ impl Element {
     /// The children, in order.
     pub fn child_nodes(&self) -> &[Node] {
         &self.children
+    }
+
+    /// Adds attributes [`attr`](Self::attr) has already kept, in order: those a part was given
+    /// before it drew the element they belong on.
+    pub(crate) fn kept_attrs(mut self, attrs: Vec<Attr>) -> Self {
+        self.attrs.extend(attrs);
+        self
     }
 
     /// The value of attribute `name`, when set.

@@ -70,7 +70,7 @@ pub use color_picker::ColorPicker;
 pub use context_menu::ContextMenu;
 pub use display::{
     Alert, AlertTone, AspectRatio, Attachment, Avatar, AvatarGroup, AvatarShape, Badge,
-    BadgeVariant, Bars, Breadcrumb, Bubble, BubbleSide, Card, CardVariant, Direction, Empty,
+    BadgeVariant, Bars, Breadcrumb, Bubble, BubbleSide, Card, CardVariant, Crumb, Direction, Empty,
     Heading, Item, ItemVariant, Kbd, Marker, MarkerVariant, Message, Pagination, Progress, Ratio,
     Separator, Skeleton, SkeletonShape, Spinner, Stat, StatVariant, StatusDot, Table, TableCell,
     TableHead, TableRowEl, Text, TextVariant,
