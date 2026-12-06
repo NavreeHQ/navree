@@ -24,7 +24,8 @@ every `@navree/*` package carries the same version.
     `Meta::hidden`; `Card::count`; `Text::masked`; and `Button::post`, which makes any button
     post through the page's one post form (`form="ui-post"`).
   - `FormView::prefix_select(field, select_field)`, a money field's currency picked inside its
-    box, and `FormView::option_flags(field, flag)`, a flag before each choice.
+    box (what is wrong with the currency is shown under the box, and its select names that
+    message), and `FormView::option_flags(field, flag)`, a flag before each choice.
   - The header and top bar parts are in a `record-parts` sheet and the side column's in a
     `side-parts` sheet, each linked only by a page that draws one.
 - Theme parameters for those parts and for tabs, each with a default that draws what was drawn
@@ -191,6 +192,9 @@ every `@navree/*` package carries the same version.
   `padding-inline: 0`.
 - Valid custom themes whose short form exceeded 1,024 bytes no longer receive a 404 from the
   theme stylesheet route.
+- What is wrong with a select drawn inside another field's box (`#[form(addon)]`,
+  `navree-ui`) is now shown under the box, with its own id, and the select is marked
+  `aria-invalid` and names that message with `aria-describedby`. It was dropped before.
 
 ## [1.8.1] - 2026-12-05
 

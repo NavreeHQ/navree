@@ -76,6 +76,97 @@ fn the_currency_is_drawn_inside_the_amounts_box_before_it_and_has_no_field_of_it
 }
 
 #[test]
+fn what_is_wrong_with_the_currency_is_shown_under_the_box_and_named_by_its_select() {
+    let errors = [("currency".to_owned(), vec!["Choose a currency.".to_owned()])]
+        .into_iter()
+        .collect();
+    let html = render(
+        &FormView::<Preferences>::new()
+            .post("/leads/241/preferences")
+            .prefix_select("budget", "currency")
+            .with_errors(errors)
+            .into(),
+    );
+    let id = html
+        .split(r#"id=""#)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .find(|id| id.ends_with("-currency-error"))
+        .unwrap_or_else(|| panic!("the currency's error has its own id: {html}"));
+    assert!(
+        html.contains(&format!(
+            r#"<p data-slot="field-error" id="{id}">Choose a currency.</p>"#
+        )),
+        "{html}"
+    );
+    let select = html.find(r#"name="currency""#).unwrap();
+    let tag_start = html[..select].rfind('<').unwrap();
+    let tag = &html[tag_start..html[tag_start..].find('>').unwrap() + tag_start];
+    assert!(tag.contains(r#"aria-invalid="true""#), "{tag}");
+    assert!(
+        tag.contains(&format!(r#"aria-describedby="{id}""#)),
+        "{tag}"
+    );
+    assert!(html.contains("data-invalid"), "the box is marked: {html}");
+}
+
+#[derive(Debug, Deserialize, Validate, Form)]
+struct Fee {
+    /// Fee
+    #[validate(skip)]
+    #[form(addon = "currency")]
+    fee: navree_ui::Money,
+    /// Currency
+    #[validate(skip)]
+    #[form(widget = select)]
+    currency: Currency,
+}
+
+#[test]
+fn what_is_wrong_with_a_select_after_the_amount_is_shown_under_the_box_too() {
+    let errors = [("currency".to_owned(), vec!["Choose a currency.".to_owned()])]
+        .into_iter()
+        .collect();
+    let html = render(
+        &FormView::<Fee>::new()
+            .post("/fees")
+            .with_errors(errors)
+            .into(),
+    );
+    let id = html
+        .split(r#"id=""#)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .find(|id| id.ends_with("-currency-error"))
+        .unwrap_or_else(|| panic!("the currency's error has its own id: {html}"));
+    assert!(
+        html.contains(&format!(
+            r#"<p data-slot="field-error" id="{id}">Choose a currency.</p>"#
+        )),
+        "{html}"
+    );
+    let select = html.find(r#"name="currency""#).unwrap();
+    let tag_start = html[..select].rfind('<').unwrap();
+    let tag = &html[tag_start..html[tag_start..].find('>').unwrap() + tag_start];
+    assert!(tag.contains(r#"aria-invalid="true""#), "{tag}");
+    assert!(
+        tag.contains(&format!(r#"aria-describedby="{id}""#)),
+        "{tag}"
+    );
+}
+
+#[test]
+fn with_no_error_on_the_currency_nothing_more_is_drawn() {
+    let html = render(
+        &FormView::<Preferences>::new()
+            .prefix_select("budget", "currency")
+            .into(),
+    );
+    assert!(!html.contains("-currency-error"), "{html}");
+    assert!(!html.contains("aria-invalid"), "{html}");
+}
+
+#[test]
 fn without_a_prefix_the_currency_is_a_field_of_its_own() {
     let html = render(&FormView::<Preferences>::new().into());
     assert!(!html.contains("data-prefix-select"), "{html}");
