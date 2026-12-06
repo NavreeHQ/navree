@@ -2564,12 +2564,32 @@ impl<T: Form> FormView<T> {
                 // (`prefix_select`), each named by its own label.
                 let end = field.addon.and_then(other);
                 let start = self.prefixes.get(field.name).and_then(|name| other(name));
+                // What is wrong with a field drawn inside this one's box: shown under the
+                // box by its own id, which its control names.
+                let inner_errors: Vec<(String, String)> = [start, end]
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|inner| {
+                        let messages = self.errors.get(inner.name)?;
+                        Some((
+                            format!("{}-error", self.field_id(inner)),
+                            messages.join(" "),
+                        ))
+                    })
+                    .collect();
                 if end.is_some() || start.is_some() {
                     let labelled = |addon: &FormField| {
                         let mut select = self.control(addon);
                         if let Node::Element(element) = &mut select {
-                            *element =
+                            let mut named =
                                 std::mem::replace(element, el("x")).attr("aria-label", addon.label);
+                            if self.errors.contains_key(addon.name) {
+                                named = named.attr("aria-invalid", "true").attr(
+                                    "aria-describedby",
+                                    format!("{}-error", self.field_id(addon)),
+                                );
+                            }
+                            *element = named;
                         }
                         select
                     };
@@ -2623,7 +2643,19 @@ impl<T: Form> FormView<T> {
                     (None, false) => {}
                 }
                 let box_node: Node = box_field.into();
-                box_node.into_element()?
+                let mut boxed = box_node.into_element()?;
+                for (error_id, message) in inner_errors {
+                    if boxed.get("data-invalid").is_none() {
+                        boxed = boxed.flag("data-invalid", true);
+                    }
+                    boxed = boxed.child(
+                        el("p")
+                            .slot("field-error")
+                            .attr("id", error_id)
+                            .child(message),
+                    );
+                }
+                boxed
             }
         };
         Some(holder.flag("data-wide", field.wide))
