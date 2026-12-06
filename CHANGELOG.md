@@ -181,6 +181,13 @@ every `@navree/*` package carries the same version.
   `Tab::panel_attr`, `RecordPager::position_attr` and `RecordPager::attr` (`navree-ui`): an
   attribute on the part's own element, so an app can mark every part it hands a page as a value.
   A part given none is drawn byte for byte as before.
+- `Text::step(TextStep)` (`navree-ui`) sets a text in a step of the theme's type scale (`Body`,
+  `Label`, `Small`, `Caption`, `CardTitle`, `ItemTitle` or `ItemDescription`), keeping its look's
+  colour; it is in the looks sheet.
+- `Stack::padding(top, x, bottom)` (`navree-ui`) pads a stack on the steps of its gap, in the
+  looks sheet.
+- `ItemList::row_min_height(units)` (`navree-ui`) gives one list's rows their own least height,
+  counted without their padding and hairline.
 
 ### Changed
 

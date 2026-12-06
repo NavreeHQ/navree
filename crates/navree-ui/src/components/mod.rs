@@ -73,7 +73,7 @@ pub use display::{
     BadgeVariant, Bars, Breadcrumb, Bubble, BubbleSide, Card, CardVariant, Crumb, Direction, Empty,
     Heading, Item, ItemVariant, Kbd, Marker, MarkerVariant, Message, Pagination, Progress, Ratio,
     Separator, Skeleton, SkeletonShape, Spinner, Stat, StatVariant, StatusDot, Table, TableCell,
-    TableHead, TableRowEl, Text, TextVariant,
+    TableHead, TableRowEl, Text, TextStep, TextVariant,
 };
 pub(crate) use dropdown::menu_element;
 pub use dropdown::{DropdownMenu, MenuCheckbox, MenuGroup, MenuItem, MenuRadios, MenuSub};

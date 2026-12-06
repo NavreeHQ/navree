@@ -21,6 +21,21 @@ pub(crate) const fn gap_name(gap: u8) -> &'static str {
     }
 }
 
+/// A padding's attribute value: the nearest step of the scale its looks draw (in units of 4px),
+/// or none for no padding.
+const fn padding_name(units: u8) -> Option<&'static str> {
+    match units {
+        0 => None,
+        1 => Some("1"),
+        2 => Some("2"),
+        3 => Some("3"),
+        4 => Some("4"),
+        5 => Some("5"),
+        6 => Some("6"),
+        _ => Some("8"),
+    }
+}
+
 /// The value of the `data-span` attribute for `columns` columns of a grid. Only the toolkit's
 /// exported macros call it, through the hidden `__private` module.
 pub const fn span_name(columns: u8) -> &'static str {
@@ -109,6 +124,31 @@ impl Stack {
     /// Sets where items sit.
     pub fn align(mut self, align: Align) -> Self {
         self.el = self.el.attr("data-align", align.as_str());
+        self
+    }
+
+    /// Pads it inside, in units of 4px on the steps of its gap (1 to 6, then 8; more is 8):
+    /// `top` above its first item, `x` at both sides and `bottom` below its last, so a section
+    /// of a card can sit on the spacing a design's boards give it with no wrapper of its own.
+    /// A side given 0 is not padded. Without it: no padding. It links the looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Stack, render};
+    ///
+    /// let html = render(&Stack::gap(2).padding(3, 4, 0).children("a").into());
+    /// assert_eq!(
+    ///     html,
+    ///     r#"<div data-slot="stack" data-gap="2" data-pt="3" data-px="4">a</div>"#
+    /// );
+    /// ```
+    pub fn padding(mut self, top: u8, x: u8, bottom: u8) -> Self {
+        let sides = [("data-pt", top), ("data-px", x), ("data-pb", bottom)];
+        for (name, units) in sides {
+            self.el = self.el.attr_opt(name, padding_name(units));
+        }
+        if sides.iter().any(|(_, units)| *units > 0) {
+            self.el = self.el.uses(Uses::LOOKS);
+        }
         self
     }
 

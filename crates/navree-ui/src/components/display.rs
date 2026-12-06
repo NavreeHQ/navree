@@ -2514,6 +2514,42 @@ pub enum TextVariant {
     Code,
 }
 
+/// A step of the theme's type scale a run of [`Text`] can be set in, with
+/// [`Text::step`]. Each draws the step's size, weight, line height, tracking and face as the
+/// theme sets them, and the toolkit's own for that step where it sets none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TextStep {
+    /// Body text (`text-body`): 14px, 400, line 1.5.
+    Body,
+    /// A label (`text-label`): 13px, 500, line 1.25.
+    Label,
+    /// Small text (`text-small`): 13px.
+    Small,
+    /// A caption (`text-caption`): 12px, line 1.33.
+    Caption,
+    /// A card's title (`text-card-title`): 14px, 600.
+    CardTitle,
+    /// An item's title (`text-item-title`): 500.
+    ItemTitle,
+    /// An item's description (`text-item-description`): 13px.
+    ItemDescription,
+}
+
+impl TextStep {
+    const fn value(self) -> &'static str {
+        match self {
+            Self::Body => "body",
+            Self::Label => "label",
+            Self::Small => "small",
+            Self::Caption => "caption",
+            Self::CardTitle => "card-title",
+            Self::ItemTitle => "item-title",
+            Self::ItemDescription => "item-description",
+        }
+    }
+}
+
 /// A paragraph, or inline text when [`inline`](Self::inline).
 #[derive(Clone, Debug)]
 #[must_use]
@@ -2607,6 +2643,28 @@ impl Text {
     /// the looks sheet.
     pub fn strong(mut self) -> Self {
         self.el = self.el.flag("data-strong", true).uses(Uses::LOOKS);
+        self
+    }
+
+    /// Sets it in a step of the theme's type scale: the step's size, weight, line height,
+    /// tracking and face, in place of the look's. A note's caption set in
+    /// [`TextStep::Caption`] draws whatever a theme makes its captions, 12px on a line of 16
+    /// in one and 13px in another, with no style of its own. It keeps the look's colour, works
+    /// with [`inline`](Self::inline), [`mono`](Self::mono) and [`tone`](Self::tone), and
+    /// [`strong`](Self::strong) keeps its weight over the step's. Without it: the look's type.
+    /// It links the looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Text, TextStep, render};
+    ///
+    /// let caption = Text::muted("Added by Imran Qureshi").step(TextStep::Caption);
+    /// assert_eq!(
+    ///     render(&caption.into()),
+    ///     r#"<p data-slot="text" data-variant="muted" data-step="caption">Added by Imran Qureshi</p>"#
+    /// );
+    /// ```
+    pub fn step(mut self, step: TextStep) -> Self {
+        self.el = self.el.attr("data-step", step.value()).uses(Uses::LOOKS);
         self
     }
 

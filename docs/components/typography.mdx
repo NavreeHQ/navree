@@ -57,6 +57,15 @@ A table column whose cells are plain mono takes `#[col(cell = path)]` with a fun
 Text::masked("•••••• 41")
 ```
 
+## Type steps
+
+`.step(TextStep)` sets a text in a step of the theme's type scale: `Body`, `Label`, `Small`, `Caption`, `CardTitle`, `ItemTitle` or `ItemDescription`. It draws the step's size, weight, line height, tracking and face as the [theme](/docs/ui/themes/#type) sets them, and the toolkit's own for that step where it sets none, so a caption under a list draws 12 px on a line of 16 in one theme and 13 px in another with no style of its own. It keeps the look's colour, works with `.inline()`, `.mono()` and `.tone(..)`, and `.strong()` keeps its weight over the step's. It links the looks sheet; a text with no step is drawn as before.
+
+```rust
+Text::muted("No notes yet").step(TextStep::Caption)
+Text::new("Lead score").inline().step(TextStep::Label)
+```
+
 ## Tones
 
 `.tone(Tone)` colours the words of a `Text` by what they mean: a balance at its limit in the danger colour, a paid one in green. It sets the `data-tone` a [Badge](/docs/components/badge/) reads, and the stylesheet draws it as the colour of the text and nothing else: no pill and no tint. `Tone` has five built-in values (`Neutral`, which writes nothing, `Info`, `Success`, `Warning` and `Danger`), and `Tone::named("violet")` picks one of the extra colours the stylesheet ships. A tone works on `Text::muted`, on `Text::code` and on `.inline()` text, such as a figure in a table cell, and it wins over the colour of the look. A text with no tone writes no `data-tone` and keeps the colour of its look.
@@ -91,6 +100,10 @@ The colour never carries the meaning alone: say it in the words ("over the limit
 ### TextVariant
 
 <UiProps type="TextVariant" />
+
+### TextStep
+
+<UiProps type="TextStep" />
 
 ### Tone
 

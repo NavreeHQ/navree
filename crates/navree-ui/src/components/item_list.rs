@@ -50,6 +50,36 @@ impl ItemList {
         self
     }
 
+    /// Gives this list's rows their own least height, in units of 4px (6 to 12, 14 or 16; any
+    /// other is the nearest): the height of a row's content, with its padding and its hairline
+    /// outside it, as a design's boards draw a list whose rows are 44 px and then padded. One
+    /// list of people can be 36 px a row while a list of applications is 44. A row with more in
+    /// it grows. 0 keeps the theme's `item_min_height`, which counts the padding in. Without
+    /// it: the theme's.
+    ///
+    /// ```
+    /// use navree_ui::{Item, ItemList, render};
+    ///
+    /// let html = render(&ItemList::new().row_min_height(9).item(Item::new("Asha Verma")).into());
+    /// assert!(html.starts_with(r#"<ul data-slot="item-list" data-row-h="9">"#), "{html}");
+    /// ```
+    pub fn row_min_height(mut self, units: u8) -> Self {
+        let name = match units {
+            0 => return self,
+            1..=6 => "6",
+            7 => "7",
+            8 => "8",
+            9 => "9",
+            10 => "10",
+            11 => "11",
+            12 => "12",
+            13 | 14 => "14",
+            _ => "16",
+        };
+        self.el = self.el.attr("data-row-h", name);
+        self
+    }
+
     fn into_node(self) -> Node {
         let rows: Vec<Element> = self
             .items
