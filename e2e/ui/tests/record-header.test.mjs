@@ -32,7 +32,7 @@ commonSuite("record header and companion parts", ({ open, styles, token, noSidew
           "border-top-left-radius",
           "padding-top",
           "padding-left",
-          "flex-wrap",
+          "display",
           "align-items",
         ]);
         const surface = await token(page, header, shaped ? "--card" : "--ink-1");
@@ -43,22 +43,24 @@ commonSuite("record header and companion parts", ({ open, styles, token, noSidew
         assert.equal(hdr["border-top-left-radius"], shaped ? "16px" : "6px");
         assert.equal(hdr["padding-top"], "12px");
         assert.equal(hdr["padding-left"], "16px");
-        assert.equal(hdr["flex-wrap"], "nowrap");
-        assert.equal(hdr["align-items"], "flex-start");
+        assert.equal(hdr["display"], "grid");
+        assert.equal(hdr["align-items"], "center");
 
         // Record title falls back to the page title step.
         const title = await styles(page, `${header} [data-slot=page-title]`, ["font-size", "color"]);
         assert.equal(title["font-size"], shaped ? "28px" : "20px");
         assert.ok(contrastOf(title.color, hdr["background-color"]) >= 4.5, "record title contrast");
 
-        // Actions keep one row, heading shrinks, leading sits before the title, and meta follows
-        // the subtitle as valid HTML (never a `<ul>` inside `<p>`).
+        // Actions keep one row at the end of the title row, the subtitle and meta run the full
+        // width under both, the leading sits before the title, and meta follows the subtitle as
+        // valid HTML (never a `<ul>` inside `<p>`).
         const layout = await page.evaluate((sel) => {
           const root = document.querySelector(sel);
           const heading = root.querySelector(":scope > [data-slot=page-heading]");
           const actions = root.querySelector(":scope > [data-slot=page-actions]");
           const leading = heading.querySelector("[data-slot=page-leading]");
-          const h1 = heading.querySelector("[data-slot=page-title]");
+          const row = heading.querySelector("[data-slot=page-title-row]");
+          const h1 = row.querySelector(":scope > [data-slot=page-title]");
           const subtitle = heading.querySelector("[data-slot=page-subtitle]");
           const meta = heading.querySelector("[data-slot=meta]");
           const box = (el) => {
@@ -66,7 +68,8 @@ commonSuite("record header and companion parts", ({ open, styles, token, noSidew
             return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom };
           };
           return {
-            heading: { ...box(heading), minWidth: getComputedStyle(heading).minWidth },
+            heading: { display: getComputedStyle(heading).display },
+            row: box(row),
             actions: {
               ...box(actions),
               wrap: getComputedStyle(actions).flexWrap,
@@ -84,10 +87,16 @@ commonSuite("record header and companion parts", ({ open, styles, token, noSidew
           };
         }, header);
 
-        assert.equal(layout.heading.minWidth, "0px");
+        assert.equal(layout.heading.display, "contents", "the heading's parts take the grid's cells");
         assert.equal(layout.actions.wrap, "nowrap");
-        assert.ok(layout.heading.right <= layout.actions.x + 1, "heading before actions");
-        assert.ok(Math.abs(layout.actions.y - layout.heading.y) <= 4, "actions aligned to top");
+        assert.ok(layout.row.right <= layout.actions.x + 1, "title row before actions");
+        const rowMid = layout.row.y + layout.row.h / 2;
+        const actionsMid = layout.actions.y + layout.actions.h / 2;
+        assert.ok(Math.abs(rowMid - actionsMid) <= 1, `actions centred on the title row: ${actionsMid} vs ${rowMid}`);
+        assert.ok(layout.subtitle.right >= layout.actions.right - 1, "subtitle runs under the actions");
+        assert.ok(layout.meta.right >= layout.actions.right - 1, "meta runs under the actions");
+        assert.ok(layout.subtitle.y >= layout.actions.bottom - 1, "subtitle under the actions");
+        assert.ok(Math.abs(layout.subtitle.x - layout.h1.x) <= 1, "subtitle starts under the title");
         for (const child of layout.actions.children) {
           assert.ok(Math.abs(child.y - layout.actions.children[0].y) <= 6, "actions stay on one row");
         }

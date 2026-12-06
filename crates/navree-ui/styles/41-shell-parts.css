@@ -66,9 +66,20 @@
   & [data-slot=meta-item]{min-height:var(--record-fact-h)}
   & [data-slot=meta-start]{color:var(--record-meta-icon)}
 }
+/* A record header's title and the badges beside it: one row, wrapping like any heading's. */
+[data-slot=page-title-row]{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .5rem;min-width:0}
+/* From 768 px: a grid of the title row with one row of actions at its end, the subtitle and meta
+ * the full width under both, and the leading slot at the top of the rows beside them. The heading's
+ * boxes step aside (`display:contents`), so its parts take the grid's cells themselves. */
 @media (min-width:768px){
-  [data-slot=page-header][data-variant=record]{flex-wrap:nowrap;align-items:flex-start;
-    & > [data-slot=page-heading]{flex:1 1 0;min-width:0}
-    & > [data-slot=page-actions]{flex:none;flex-wrap:nowrap}
+  [data-slot=page-header][data-variant=record]{display:grid;grid-template-columns:[body] minmax(0,1fr) [actions] auto [end];align-items:center;gap:var(--record-gap,.375rem) .75rem;
+    &:has(> [data-slot=page-heading] > [data-slot=page-leading]){grid-template-columns:[lead] auto [body] minmax(0,1fr) [actions] auto [end]}
+    & > [data-slot=page-heading],& > [data-slot=page-heading] > [data-slot=page-heading-body]{display:contents}
+    & [data-slot=page-title-row]{grid-area:1/body}
+    & > [data-slot=page-heading] > :is([data-slot=page-subtitle],[data-slot=meta]),& > [data-slot=page-heading] > [data-slot=page-heading-body] > :is([data-slot=page-subtitle],[data-slot=meta]){grid-column:body/end}
+    & > [data-slot=page-heading] > [data-slot=page-leading]{grid-area:1/lead/span 2;align-self:start}
+    &:has([data-slot=page-heading-body] > [data-slot=page-subtitle]):has([data-slot=page-heading-body] > [data-slot=meta]) > [data-slot=page-heading] > [data-slot=page-leading]{grid-row-end:span 3}
+    &:not(:has([data-slot=page-heading-body] > :is([data-slot=page-subtitle],[data-slot=meta]))) > [data-slot=page-heading] > [data-slot=page-leading]{grid-row-end:span 1}
+    & > [data-slot=page-actions]{grid-area:1/actions;flex-wrap:nowrap}
   }
 }
