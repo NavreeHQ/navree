@@ -21,6 +21,7 @@ use std::sync::LazyLock;
 use serde_json::{Map, Value};
 
 use super::Rgb;
+use super::fields::{Entry, ThemeFieldGroup, ThemeFieldKind};
 
 /// A corner: a length, or round ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -2778,10 +2779,7 @@ impl Shadow {
 
     fn from_json(value: &Value, at: &str, errors: &mut Vec<(String, String)>) -> Self {
         let Value::Array(items) = value else {
-            errors.push((
-                at.to_owned(),
-                "Give one or two shadow layers as an array.".to_owned(),
-            ));
+            errors.push((at.to_owned(), ThemeFieldKind::Shadow.rule()));
             return Self::new();
         };
         if items.is_empty() || items.len() > 2 {
@@ -3153,6 +3151,22 @@ pub struct Looks {
 /// The number of discrete looks on [`Looks`].
 const LOOK_COUNT: usize = 10;
 
+/// Each look: its name in a stored theme, its letter in the short form, and its choices as a
+/// stored theme writes them, the toolkit's own first. A choice's place is its letter in the
+/// short form (`a` for the first, never written), and the variant's place in its enum.
+const LOOK_TABLE: [(&str, char, &[&str]); LOOK_COUNT] = [
+    ("look-button-focus", 'a', &["outline", "ring", "halo"]),
+    ("look-field-focus", 'b', &["outline", "ring", "halo"]),
+    ("look-cards", 'c', &["flat", "raised"]),
+    ("look-toast", 'd', &["flat", "floating"]),
+    ("look-toast-action", 'e', &["button", "link"]),
+    ("look-empty", 'f', &["dashed", "plain"]),
+    ("look-group-label", 'g', &["plain", "rule", "dotted"]),
+    ("look-sidebar-count", 'h', &["text", "chip"]),
+    ("look-nav-current", 'i', &["raised", "flat"]),
+    ("look-fact-label", 'j', &["upper", "as-written"]),
+];
+
 impl Looks {
     /// Every look at the toolkit's default.
     pub const fn new() -> Self {
@@ -3354,220 +3368,131 @@ impl Looks {
         out.into_iter().map(str::to_owned).collect()
     }
 
+    /// The choice look `at` of [`LOOK_TABLE`] makes: its place among the look's choices, 0 for
+    /// the toolkit's own.
+    fn choice(&self, at: usize) -> usize {
+        match at {
+            0 => self.button_focus as usize,
+            1 => self.field_focus as usize,
+            2 => self.cards as usize,
+            3 => self.toast as usize,
+            4 => self.toast_action as usize,
+            5 => self.empty as usize,
+            6 => self.group_label as usize,
+            7 => self.sidebar_count as usize,
+            8 => self.nav_current as usize,
+            9 => self.fact_label as usize,
+            _ => 0,
+        }
+    }
+
+    /// Makes look `at` of [`LOOK_TABLE`] its choice `choice`. `None` for a look or a choice
+    /// the table doesn't have.
+    fn set_choice(&mut self, at: usize, choice: usize) -> Option<()> {
+        match (at, choice) {
+            (0, 0) => self.button_focus = ButtonFocusLook::Outline,
+            (0, 1) => self.button_focus = ButtonFocusLook::Ring,
+            (0, 2) => self.button_focus = ButtonFocusLook::Halo,
+            (1, 0) => self.field_focus = FieldFocusLook::Outline,
+            (1, 1) => self.field_focus = FieldFocusLook::Ring,
+            (1, 2) => self.field_focus = FieldFocusLook::Halo,
+            (2, 0) => self.cards = CardLook::Flat,
+            (2, 1) => self.cards = CardLook::Raised,
+            (3, 0) => self.toast = ToastLook::Flat,
+            (3, 1) => self.toast = ToastLook::Floating,
+            (4, 0) => self.toast_action = ToastActionLook::Button,
+            (4, 1) => self.toast_action = ToastActionLook::Link,
+            (5, 0) => self.empty = EmptyLook::Dashed,
+            (5, 1) => self.empty = EmptyLook::Plain,
+            (6, 0) => self.group_label = GroupLabelLook::Plain,
+            (6, 1) => self.group_label = GroupLabelLook::Rule,
+            (6, 2) => self.group_label = GroupLabelLook::Dotted,
+            (7, 0) => self.sidebar_count = SidebarCountLook::Text,
+            (7, 1) => self.sidebar_count = SidebarCountLook::Chip,
+            (8, 0) => self.nav_current = NavCurrentLook::Raised,
+            (8, 1) => self.nav_current = NavCurrentLook::Flat,
+            (9, 0) => self.fact_label = FactLabelLook::Upper,
+            (9, 1) => self.fact_label = FactLabelLook::AsWritten,
+            _ => return None,
+        }
+        Some(())
+    }
+
+    /// Its part of the short form: `-l`, then each look's letter and its choice's for each look
+    /// not at the toolkit's own. Nothing when every look is.
     fn form(&self, out: &mut String) {
         if self.is_empty() {
             return;
         }
         out.push_str("-l");
-        let mut put = |key: char, code: Option<char>| {
-            if let Some(c) = code {
-                out.push(key);
-                out.push(c);
+        for (at, (_, key, _)) in LOOK_TABLE.iter().enumerate() {
+            let choice = self.choice(at);
+            if choice != 0 {
+                out.push(*key);
+                out.push(char::from(b'a' + u8::try_from(choice).unwrap_or(0)));
             }
-        };
-        put(
-            'a',
-            match self.button_focus {
-                ButtonFocusLook::Outline => None,
-                ButtonFocusLook::Ring => Some('b'),
-                ButtonFocusLook::Halo => Some('c'),
-            },
-        );
-        put(
-            'b',
-            match self.field_focus {
-                FieldFocusLook::Outline => None,
-                FieldFocusLook::Ring => Some('b'),
-                FieldFocusLook::Halo => Some('c'),
-            },
-        );
-        put('c', (self.cards == CardLook::Raised).then_some('b'));
-        put('d', (self.toast == ToastLook::Floating).then_some('b'));
-        put(
-            'e',
-            (self.toast_action == ToastActionLook::Link).then_some('b'),
-        );
-        put('f', (self.empty == EmptyLook::Plain).then_some('b'));
-        put(
-            'g',
-            match self.group_label {
-                GroupLabelLook::Plain => None,
-                GroupLabelLook::Rule => Some('b'),
-                GroupLabelLook::Dotted => Some('c'),
-            },
-        );
-        put(
-            'h',
-            (self.sidebar_count == SidebarCountLook::Chip).then_some('b'),
-        );
-        put(
-            'i',
-            (self.nav_current == NavCurrentLook::Flat).then_some('b'),
-        );
-        put(
-            'j',
-            (self.fact_label == FactLabelLook::AsWritten).then_some('b'),
-        );
+        }
     }
 
+    /// Reads the short form's looks (the text after `-l`). `None` for anything but pairs in
+    /// order, each a look's letter and a choice other than the toolkit's own.
     fn read_form(&mut self, text: &str) -> Option<()> {
         if text.is_empty() || !text.len().is_multiple_of(2) || !self.is_empty() {
             return None;
         }
         let mut last = None;
-        let bytes = text.as_bytes();
-        let mut at = 0;
-        while at < bytes.len() {
-            let key = char::from(bytes[at]);
-            let val = char::from(bytes[at + 1]);
-            at += 2;
+        for &[key, code] in text.as_bytes().as_chunks::<2>().0 {
+            let key = char::from(key);
             if last.is_some_and(|last| key <= last) {
                 return None;
             }
             last = Some(key);
-            match (key, val) {
-                ('a', 'b') => self.button_focus = ButtonFocusLook::Ring,
-                ('a', 'c') => self.button_focus = ButtonFocusLook::Halo,
-                ('b', 'b') => self.field_focus = FieldFocusLook::Ring,
-                ('b', 'c') => self.field_focus = FieldFocusLook::Halo,
-                ('c', 'b') => self.cards = CardLook::Raised,
-                ('d', 'b') => self.toast = ToastLook::Floating,
-                ('e', 'b') => self.toast_action = ToastActionLook::Link,
-                ('f', 'b') => self.empty = EmptyLook::Plain,
-                ('g', 'b') => self.group_label = GroupLabelLook::Rule,
-                ('g', 'c') => self.group_label = GroupLabelLook::Dotted,
-                ('h', 'b') => self.sidebar_count = SidebarCountLook::Chip,
-                ('i', 'b') => self.nav_current = NavCurrentLook::Flat,
-                ('j', 'b') => self.fact_label = FactLabelLook::AsWritten,
-                _ => return None,
+            let at = LOOK_TABLE.iter().position(|(_, k, _)| *k == key)?;
+            // The toolkit's own choice is never written, so its letter is refused.
+            let choice = usize::from(code.checked_sub(b'a')?);
+            if choice == 0 {
+                return None;
             }
+            self.set_choice(at, choice)?;
         }
         Some(())
     }
 
+    /// Its stored form: each look not at the toolkit's own, by its name, as its choice's name.
     fn json(&self, map: &mut Map<String, Value>) {
-        let mut put = |key: &str, value: Option<&str>| {
-            if let Some(value) = value {
-                map.insert(key.to_owned(), Value::String(value.to_owned()));
+        for (at, (name, _, choices)) in LOOK_TABLE.iter().enumerate() {
+            let choice = self.choice(at);
+            if choice != 0 {
+                map.insert(
+                    (*name).to_owned(),
+                    Value::String(choices[choice].to_owned()),
+                );
             }
-        };
-        put(
-            "look-button-focus",
-            match self.button_focus {
-                ButtonFocusLook::Outline => None,
-                ButtonFocusLook::Ring => Some("ring"),
-                ButtonFocusLook::Halo => Some("halo"),
-            },
-        );
-        put(
-            "look-field-focus",
-            match self.field_focus {
-                FieldFocusLook::Outline => None,
-                FieldFocusLook::Ring => Some("ring"),
-                FieldFocusLook::Halo => Some("halo"),
-            },
-        );
-        put(
-            "look-cards",
-            (self.cards == CardLook::Raised).then_some("raised"),
-        );
-        put(
-            "look-toast",
-            (self.toast == ToastLook::Floating).then_some("floating"),
-        );
-        put(
-            "look-toast-action",
-            (self.toast_action == ToastActionLook::Link).then_some("link"),
-        );
-        put(
-            "look-empty",
-            (self.empty == EmptyLook::Plain).then_some("plain"),
-        );
-        put(
-            "look-group-label",
-            match self.group_label {
-                GroupLabelLook::Plain => None,
-                GroupLabelLook::Rule => Some("rule"),
-                GroupLabelLook::Dotted => Some("dotted"),
-            },
-        );
-        put(
-            "look-sidebar-count",
-            (self.sidebar_count == SidebarCountLook::Chip).then_some("chip"),
-        );
-        put(
-            "look-nav-current",
-            (self.nav_current == NavCurrentLook::Flat).then_some("flat"),
-        );
-        put(
-            "look-fact-label",
-            (self.fact_label == FactLabelLook::AsWritten).then_some("as-written"),
-        );
+        }
     }
 
+    /// Reads the stored look `name`, if it is one: `false` when it isn't a look.
     fn parse_json_field(
         &mut self,
         name: &str,
         value: &Value,
         errors: &mut Vec<(String, String)>,
     ) -> bool {
-        let at = format!("shape.{name}");
-        let text = value.as_str();
-        match name {
-            "look-button-focus" => match text {
-                Some("outline") => self.button_focus = ButtonFocusLook::Outline,
-                Some("ring") => self.button_focus = ButtonFocusLook::Ring,
-                Some("halo") => self.button_focus = ButtonFocusLook::Halo,
-                _ => errors.push((at, "Use outline, ring or halo.".to_owned())),
-            },
-            "look-field-focus" => match text {
-                Some("outline") => self.field_focus = FieldFocusLook::Outline,
-                Some("ring") => self.field_focus = FieldFocusLook::Ring,
-                Some("halo") => self.field_focus = FieldFocusLook::Halo,
-                _ => errors.push((at, "Use outline, ring or halo.".to_owned())),
-            },
-            "look-cards" => match text {
-                Some("flat") => self.cards = CardLook::Flat,
-                Some("raised") => self.cards = CardLook::Raised,
-                _ => errors.push((at, "Use flat or raised.".to_owned())),
-            },
-            "look-toast" => match text {
-                Some("flat") => self.toast = ToastLook::Flat,
-                Some("floating") => self.toast = ToastLook::Floating,
-                _ => errors.push((at, "Use flat or floating.".to_owned())),
-            },
-            "look-toast-action" => match text {
-                Some("button") => self.toast_action = ToastActionLook::Button,
-                Some("link") => self.toast_action = ToastActionLook::Link,
-                _ => errors.push((at, "Use button or link.".to_owned())),
-            },
-            "look-empty" => match text {
-                Some("dashed") => self.empty = EmptyLook::Dashed,
-                Some("plain") => self.empty = EmptyLook::Plain,
-                _ => errors.push((at, "Use dashed or plain.".to_owned())),
-            },
-            "look-group-label" => match text {
-                Some("plain") => self.group_label = GroupLabelLook::Plain,
-                Some("rule") => self.group_label = GroupLabelLook::Rule,
-                Some("dotted") => self.group_label = GroupLabelLook::Dotted,
-                _ => errors.push((at, "Use plain, rule or dotted.".to_owned())),
-            },
-            "look-sidebar-count" => match text {
-                Some("text") => self.sidebar_count = SidebarCountLook::Text,
-                Some("chip") => self.sidebar_count = SidebarCountLook::Chip,
-                _ => errors.push((at, "Use text or chip.".to_owned())),
-            },
-            "look-nav-current" => match text {
-                Some("raised") => self.nav_current = NavCurrentLook::Raised,
-                Some("flat") => self.nav_current = NavCurrentLook::Flat,
-                _ => errors.push((at, "Use raised or flat.".to_owned())),
-            },
-            "look-fact-label" => match text {
-                Some("upper") => self.fact_label = FactLabelLook::Upper,
-                Some("as-written") => self.fact_label = FactLabelLook::AsWritten,
-                _ => errors.push((at, "Use upper or as-written.".to_owned())),
-            },
-            _ => return false,
+        let Some(at) = LOOK_TABLE.iter().position(|(look, _, _)| *look == name) else {
+            return false;
+        };
+        let choices = LOOK_TABLE[at].2;
+        let chosen = value
+            .as_str()
+            .and_then(|text| choices.iter().position(|choice| *choice == text));
+        if chosen
+            .and_then(|choice| self.set_choice(at, choice))
+            .is_none()
+        {
+            errors.push((
+                format!("shape.{name}"),
+                ThemeFieldKind::Look { choices }.rule(),
+            ));
         }
         true
     }
@@ -3717,19 +3642,24 @@ impl Kind {
         }
     }
 
+    /// What a stored theme's field of this kind holds, as [`fields`](super::fields) lists it.
+    const fn field(self) -> ThemeFieldKind {
+        match self {
+            Self::Corner => ThemeFieldKind::Corner,
+            Self::Size => ThemeFieldKind::Size,
+            Self::Line => ThemeFieldKind::Line,
+            Self::Weight => ThemeFieldKind::Weight,
+            Self::Tracking => ThemeFieldKind::Tracking,
+            Self::Face => ThemeFieldKind::Face,
+            Self::Length(least, most) => ThemeFieldKind::Length { least, most },
+            Self::Stroke => ThemeFieldKind::Stroke,
+            Self::Elevation => ThemeFieldKind::Elevation,
+        }
+    }
+
     /// Why a value out of range is refused.
     fn rule(self) -> String {
-        match self {
-            Self::Corner => "A corner takes 0 to 32 px, or a pill.".to_owned(),
-            Self::Size => "A text size takes 10 to 72 px.".to_owned(),
-            Self::Line => "A line height takes 1 to 2, to two places.".to_owned(),
-            Self::Weight => "A weight is 400, 500, 600 or 700.".to_owned(),
-            Self::Tracking => "Tracking takes -0.06 to 0.1 em, to three places.".to_owned(),
-            Self::Stroke => "A stroke takes 1 to 3 px, to two places.".to_owned(),
-            Self::Face => "A face is text, display or mono.".to_owned(),
-            Self::Length(least, most) => format!("This takes {least} to {most} px."),
-            Self::Elevation => "An elevation is flat or soft.".to_owned(),
-        }
+        self.field().rule()
     }
 
     /// The value as CSS.
@@ -4435,6 +4365,33 @@ impl Shape {
         GROUPS.contains(&group)
     }
 
+    /// Every field of a stored shape, under `at`, in the order [`json`](Self::json) writes them:
+    /// each value by [`slots`], then the shadows by [`SHADOW_TABLE`] and the looks by
+    /// [`LOOK_TABLE`].
+    pub(crate) fn field_entries(at: &str, out: &mut Vec<Entry>) {
+        for slot in slots() {
+            out.push((
+                ThemeFieldGroup::Shape,
+                format!("{at}.{}", slot.name()),
+                slot.kind.field(),
+            ));
+        }
+        for (name, _, _) in SHADOW_TABLE {
+            out.push((
+                ThemeFieldGroup::Shadow,
+                format!("{at}.{name}"),
+                ThemeFieldKind::Shadow,
+            ));
+        }
+        for (name, _, choices) in LOOK_TABLE {
+            out.push((
+                ThemeFieldGroup::Look,
+                format!("{at}.{name}"),
+                ThemeFieldKind::Look { choices },
+            ));
+        }
+    }
+
     /// Its stored form: each value by its name.
     pub(crate) fn json(&self) -> Value {
         let mut map = Map::new();
@@ -4617,6 +4574,46 @@ impl Shape {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fields_lists_every_slot_shadow_and_look() {
+        let count = |group| {
+            crate::theme::fields()
+                .iter()
+                .filter(|field| field.group == group)
+                .count()
+        };
+        assert_eq!(count(ThemeFieldGroup::Shape), SLOT_COUNT);
+        assert_eq!(count(ThemeFieldGroup::Shadow), SHADOW_TABLE.len());
+        assert_eq!(count(ThemeFieldGroup::Look), LOOK_COUNT);
+    }
+
+    #[test]
+    fn every_look_reads_and_writes_each_of_its_choices_by_the_table() {
+        for (at, (name, key, choices)) in LOOK_TABLE.iter().enumerate() {
+            assert!(
+                !LOOK_TABLE[..at]
+                    .iter()
+                    .any(|(other, other_key, _)| other == name || other_key == key),
+                "{name}"
+            );
+            for (choice, chosen) in choices.iter().enumerate() {
+                let mut looks = Looks::new();
+                assert_eq!(looks.set_choice(at, choice), Some(()), "{name} {chosen}");
+                for other in 0..LOOK_COUNT {
+                    let expected = if other == at { choice } else { 0 };
+                    assert_eq!(looks.choice(other), expected, "{name} {chosen}");
+                }
+                let mut map = Map::new();
+                looks.json(&mut map);
+                let written = (choice != 0).then(|| Value::String((*chosen).to_owned()));
+                assert_eq!(map.get(*name), written.as_ref(), "{name} {chosen}");
+                assert_eq!(map.len(), usize::from(choice != 0), "{name} {chosen}");
+            }
+            assert_eq!(Looks::new().set_choice(at, choices.len()), None, "{name}");
+        }
+        assert_eq!(Looks::new().set_choice(LOOK_COUNT, 0), None);
+    }
 
     fn every_corner() -> Shape {
         Shape::new().corners(

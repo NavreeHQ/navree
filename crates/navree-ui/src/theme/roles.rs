@@ -28,12 +28,16 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 
+use super::fields::{Entry, ThemeFieldGroup, ThemeFieldKind};
 use super::pairs::{self, PairKind};
 use super::tones::{Tones, read_json_pair};
 use super::{Palette, Rgb, Side, ThemeSpec, Token};
 
 /// A colour in each palette: the one a page in light mode shows, then dark.
 pub(crate) type Pair = (Rgb, Rgb);
+
+/// The key the tones are stored under, beside the roles.
+const TONES_KEY: &str = "tones";
 
 /// How many roles live in the `-r` segment: the plain ones (including `link`), then the
 /// inverse surface's five parts. A key stays with its role, so a role added later takes the
@@ -2267,9 +2271,26 @@ impl Roles {
             insert_pair(role.name, pair);
         }
         if !self.tones.is_empty() {
-            map.insert("tones".to_owned(), self.tones.json());
+            map.insert(TONES_KEY.to_owned(), self.tones.json());
         }
         Value::Object(map)
+    }
+
+    /// Every field of stored roles, under `at`, in the order [`json`](Self::json) writes them:
+    /// the roles by [`TABLE`], the part roles by [`PART_TABLE`], then the tones.
+    pub(crate) fn field_entries(at: &str, out: &mut Vec<Entry>) {
+        for name in TABLE
+            .iter()
+            .map(|role| role.name)
+            .chain(PART_TABLE.iter().map(|role| role.name))
+        {
+            out.push((
+                ThemeFieldGroup::Role,
+                format!("{at}.{name}"),
+                ThemeFieldKind::ColourPair,
+            ));
+        }
+        Tones::field_entries(&format!("{at}.{TONES_KEY}"), out);
     }
 
     /// Reads stored roles, naming each field that is wrong under `roles.`.
@@ -2283,7 +2304,7 @@ impl Roles {
             return roles;
         };
         for (name, value) in map {
-            if name == "tones" {
+            if name == TONES_KEY {
                 roles.tones = Tones::from_json(value, errors);
                 continue;
             }
@@ -2719,6 +2740,15 @@ pub(crate) mod tests {
                     .current_count_text(Rgb::hex(0xffffff), Rgb::hex(0x0a0e0c)),
             )
             .tones(tones)
+    }
+
+    #[test]
+    fn fields_lists_every_role_and_part_role() {
+        let roles = crate::theme::fields()
+            .iter()
+            .filter(|field| field.group == ThemeFieldGroup::Role)
+            .count();
+        assert_eq!(roles, ROLES + PART_ROLES);
     }
 
     #[test]

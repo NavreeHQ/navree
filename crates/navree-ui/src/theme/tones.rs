@@ -14,6 +14,7 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 
+use super::fields::{Entry, ThemeFieldGroup, ThemeFieldKind};
 use super::roles::{Pair, write_colour};
 use super::{Palette, Rgb, Side, ThemeSpec, Token};
 
@@ -668,6 +669,28 @@ impl Tones {
         Value::Object(map)
     }
 
+    /// Every field of stored tones, under `at`, in the order [`json`](Self::json) writes them:
+    /// each colour of each hue by [`Hue::ALL`] and [`SLOT_TABLE`], then the statuses by
+    /// [`STATUS_TABLE`].
+    pub(crate) fn field_entries(at: &str, out: &mut Vec<Entry>) {
+        for hue in Hue::ALL {
+            for slot in &SLOT_TABLE {
+                out.push((
+                    ThemeFieldGroup::Tone,
+                    format!("{at}.{}.{}", hue.name(), slot.method),
+                    ThemeFieldKind::ColourPair,
+                ));
+            }
+        }
+        for status in &STATUS_TABLE {
+            out.push((
+                ThemeFieldGroup::Tone,
+                format!("{at}.{}", status.name),
+                ThemeFieldKind::Hue,
+            ));
+        }
+    }
+
     /// Reads stored tones, naming each bad field under `roles.tones.`.
     pub(crate) fn from_json(value: &Value, errors: &mut Vec<(String, String)>) -> Self {
         let mut tones = Self::new();
@@ -702,11 +725,7 @@ impl Tones {
             {
                 match value.as_str().and_then(Hue::from_name) {
                     Some(hue) => tones = tones.status(status_index, hue),
-                    None => errors.push((
-                        at,
-                        "Use blue, cyan, green, yellow, orange, red, pink, purple or gray."
-                            .to_owned(),
-                    )),
+                    None => errors.push((at, ThemeFieldKind::Hue.rule())),
                 }
             } else {
                 errors.push((at, "This is not a hue or a status.".to_owned()));
@@ -776,7 +795,7 @@ pub(crate) fn read_json_pair(
     errors: &mut Vec<(String, String)>,
 ) -> Option<Pair> {
     let Value::Object(pair) = value else {
-        errors.push((at.to_owned(), "Give a light and a dark colour.".to_owned()));
+        errors.push((at.to_owned(), ThemeFieldKind::ColourPair.rule()));
         return None;
     };
     if let Some(key) = pair
@@ -854,6 +873,15 @@ mod tests {
             .ink(Rgb::hex(0x1d4ed8), Rgb::hex(0x93c5fd))
             .dot(Rgb::hex(0x2563eb), Rgb::hex(0x60a5fa))
             .text(Rgb::hex(0x1d4ed8), Rgb::hex(0x93c5fd))
+    }
+
+    #[test]
+    fn fields_lists_each_colour_of_each_hue_and_each_status() {
+        let tones = crate::theme::fields()
+            .iter()
+            .filter(|field| field.group == ThemeFieldGroup::Tone)
+            .count();
+        assert_eq!(tones, HUES * SLOTS + STATUSES);
     }
 
     #[test]
