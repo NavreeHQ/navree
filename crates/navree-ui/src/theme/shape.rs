@@ -347,7 +347,7 @@ fn scaled(value: f64, by: f64) -> i32 {
 }
 
 /// How many kinds of text take a style of their own.
-const STEPS: usize = 63;
+const STEPS: usize = 64;
 
 /// How many steps the type scale's first group of the short form holds: its keys `a` to `y` but
 /// `q` are taken. The steps after them are in a group of their own, `u`, from `a` again.
@@ -752,6 +752,12 @@ impl TypeScale {
         self.with(62, style)
     }
 
+    /// The text of a [large badge](crate::Badge::size) (`--text-badge-lg-*`). Without it: the
+    /// badge's own step, but on a 16 px line.
+    pub const fn badge_lg(self, style: TextStyle) -> Self {
+        self.with(63, style)
+    }
+
     /// The longest short-form segments the type scale can write (`-t`, `-u`, `-v` and `-x`).
     pub(crate) const FORM_MOST: usize = (2 + FIRST_STEPS * STEP_FORM)
         + (2 + (SECOND_STEPS - FIRST_STEPS) * STEP_FORM)
@@ -834,6 +840,7 @@ const STEP_TABLE: [(&str, char, &str); STEPS] = [
     ("text-activity-time", 'd', "activity_time"),
     ("text-divider", 'e', "divider"),
     ("text-composer-kind", 'f', "composer_kind"),
+    ("text-badge-lg", 'g', "badge_lg"),
 ];
 
 /// The kinds of text that take the style of a shared step when the theme gives them none of
@@ -1516,7 +1523,7 @@ const SIZES: usize = 25;
 
 /// How many sizes it can set in the group after it, which the sizes' own, with every key taken,
 /// has no room beside.
-const MORE: usize = 20;
+const MORE: usize = 24;
 
 /// How many sizes it can set in the third sizes group (`-b`).
 const EXTRA: usize = 22;
@@ -1825,6 +1832,34 @@ impl Sizes {
         self
     }
 
+    /// The height of a [large badge](crate::Badge::size), from 14 to 40 px (`--badge-h-lg`).
+    /// Without it: 24 px.
+    pub const fn badge_height_lg(mut self, px: u16) -> Self {
+        self.1[20] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the start and end of a [large badge](crate::Badge::size), from 0 to 16
+    /// px (`--badge-px-lg`). Without it: 10 px.
+    pub const fn badge_padding_x_lg(mut self, px: u16) -> Self {
+        self.1[21] = Some(px as i32);
+        self
+    }
+
+    /// The space between a [large badge](crate::Badge::size)'s dot or icon and its words, from 0
+    /// to 16 px (`--badge-gap-lg`). Without it: 6 px.
+    pub const fn badge_gap_lg(mut self, px: u16) -> Self {
+        self.1[22] = Some(px as i32);
+        self
+    }
+
+    /// The padding at the start of a [large badge](crate::Badge::size) that a dot or an icon
+    /// leads, from 0 to 16 px (`--badge-ps-lg`). Without it: 8 px.
+    pub const fn badge_padding_start_lg(mut self, px: u16) -> Self {
+        self.1[23] = Some(px as i32);
+        self
+    }
+
     /// The gap between a control and its focus ring, from 0 to 8 px. A field's ring then sits
     /// outside its border, which stays; the toolkit draws a field's ring over its border.
     /// Without it: 2 px for every control but a field.
@@ -2084,6 +2119,10 @@ const MORE_TABLE: [(&str, u16, u16, &str, &str, bool); MORE] = [
     ),
     ("segment-h", 24, 64, "", "segment_height", false),
     ("timeline-time-w", 32, 160, "", "timeline_time_width", false),
+    ("badge-h-lg", 14, 40, "", "badge_height_lg", false),
+    ("badge-px-lg", 0, 16, "", "badge_padding_x_lg", false),
+    ("badge-gap-lg", 0, 16, "", "badge_gap_lg", false),
+    ("badge-ps-lg", 0, 16, "", "badge_padding_start_lg", false),
 ];
 
 /// The sizes of the third group (`-b`), in the same columns as [`SIZE_TABLE`].

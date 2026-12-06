@@ -96,6 +96,11 @@
 
 /* A badge drawn compact: a marker beside a brand, a count in a row. */
 [data-slot=badge][data-size=compact]{height:var(--badge-compact-h,1.125rem);padding:0 var(--badge-compact-px,.3125rem);font-size:11px}
+/* A badge in the small step, drawn as the compact one is; and in the large step, a pill for a record's title: 24 px high, its text 12 px on a 16 px line (the badge's own weight, tracking and face), with less room at the start when a dot or an icon leads. */
+[data-slot=badge][data-size=sm]{height:var(--badge-compact-h,1.125rem);padding:0 var(--badge-compact-px,.3125rem);font-size:11px}
+[data-slot=badge][data-size=lg]{gap:var(--badge-gap-lg,.375rem);height:var(--badge-h-lg,1.5rem);padding:0 var(--badge-px-lg,.625rem);font-size:var(--text-badge-lg-size,var(--text-badge-size,12px));font-weight:var(--text-badge-lg-weight,var(--text-badge-weight,500));line-height:var(--text-badge-lg-line,1rem);letter-spacing:var(--text-badge-lg-tracking,var(--text-badge-tracking));font-family:var(--text-badge-lg-face,var(--text-badge-face));
+  &[data-lead]{padding-inline-start:var(--badge-ps-lg,.5rem)}
+}
 
 /* A form in sections: each a group of fields under a heading and a line of help. The heading reads the card title's step. */
 [data-slot=form-sections]{display:flex;flex-direction:column;gap:1.75rem}
