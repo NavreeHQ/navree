@@ -94,7 +94,7 @@ fn the_sheet_gives_mono_text_a_face_and_no_ground() {
         "{rule}"
     );
     assert!(
-        rule.contains("[data-slot=text][data-strong]{font-weight:500}"),
+        rule.contains("[data-slot=text][data-strong]{font-weight:var(--text-strong-weight,500)}"),
         "{rule}"
     );
     for chip in ["background", "border", "padding", "font-size"] {

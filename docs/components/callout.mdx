@@ -31,10 +31,12 @@ The tint, the line and the circle come from the tone's colors, so a theme's [ton
 | Property | Default | Controls |
 |---|---|---|
 | `--tone-fill`, `--tone-dot`, `--tone-fg` | the tone's | The band's line and its tint (half the fill on the card), the circle and the kicker |
+| `--callout-line` | the tone's fill | The band's line, whatever its tone (`RecordRoles::callout_line`) |
 | `--callout-icon` | 2 rem | The circle's side (`RecordSizes::callout_icon`, 16 to 64 px) |
 | `--radius-card` | the card corner | The band's corner |
 | `--text-callout-title-*` | 14 px / 700 / 1.43 | The title (`TypeScale::callout_title`) |
-| `--text-caption-*`, `--text-small-*` | 12 px; 13 px / 500 | The kicker and the line of why |
+| `--text-caption-*` | 12 px | The kicker |
+| `--text-callout-body-*` | the `small` step's (13 px / 500 / 1.38) | The line of why (`TypeScale::callout_body`) |
 
 ## Keyboard and accessibility
 

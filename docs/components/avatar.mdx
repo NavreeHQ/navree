@@ -59,7 +59,7 @@ An avatar takes the theme's corner for avatars: 4 px, or what the theme's shape 
 
 ## Sizes
 
-Avatars take the controls' sizes. The initials are 12 px at the default size, 9 and 10 px at the two smaller and 15 px at the larger. The default size is 32 px, and a theme sets its own with `Sizes::avatar(px)` from 16 to 64 px (`--avatar`); the smaller and larger sizes keep their own.
+Avatars take the controls' sizes. The initials are 12 px at the default size, 9 and 10 px at the two smaller and 15 px at the larger, in the weight 600, and a theme gives each size's initials a step of its own (`TypeScale::avatar`, `avatar_xs`, `avatar_sm` and `avatar_lg`, `--text-avatar-*`); a smaller or larger size takes the default size's weight, line, tracking and face unless given its own. The default size is 32 px, and a theme sets its own with `Sizes::avatar(px)` from 16 to 64 px (`--avatar`), and the extra small size's with `Sizes::avatar_xs(px)` from 12 to 48 px (`--avatar-xs`, 20 px); the small and large sizes keep their own.
 
 <UiPreview example="avatar/sizes" />
 

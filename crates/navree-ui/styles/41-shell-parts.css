@@ -51,7 +51,7 @@
 [data-slot=page-title][data-face=mono]{font-size:var(--text-page-title-mono-size,var(--text-page-title-size,1.25rem));font-weight:var(--text-page-title-mono-weight,var(--text-page-title-weight,600));line-height:var(--text-page-title-mono-line,var(--text-page-title-line,1.25));letter-spacing:var(--text-page-title-mono-tracking,var(--text-page-title-tracking,-.01em))}
 
 /* A record header: card surface, border, card corner, record padding and record title step. */
-[data-slot=page-header][data-variant=record]{padding:var(--record-py,.75rem) var(--record-px,1rem);border:1px solid var(--record-line,var(--line));border-radius:var(--radius-card,var(--radius-lg));background:var(--card,var(--ink-1));
+[data-slot=page-header][data-variant=record]{padding:var(--record-py,.75rem) var(--record-px,1rem);border:1px solid var(--record-line,var(--line));border-radius:var(--radius-record,var(--radius-card,var(--radius-lg)));background:var(--card,var(--ink-1));
   & [data-slot=page-title]{font-size:var(--text-record-title-size,var(--text-page-title-size,1.25rem));font-weight:var(--text-record-title-weight,var(--text-page-title-weight,600));line-height:var(--text-record-title-line,var(--text-page-title-line,1.25));letter-spacing:var(--text-record-title-tracking,var(--text-page-title-tracking,-.01em));font-family:var(--text-record-title-face,var(--text-page-title-face,var(--font-display)))}
   & [data-slot=page-title][data-face=text]{font-family:var(--font-sans)}
   & [data-slot=page-title][data-face=display]{font-family:var(--font-display,var(--font-sans))}

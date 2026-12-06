@@ -154,11 +154,12 @@ fn the_initials_are_sized_with_the_avatar() {
     let sheet = parts_sheet();
     let at = sheet.find("[data-slot=avatar][data-initials]{").unwrap();
     let rule = &sheet[at..at + sheet[at..].find('\n').unwrap()];
+    // Each size's own step of the theme, with the toolkit's size behind it.
     for size in [
-        "font-size:12px",
-        "[data-size=xs]{font-size:9px}",
-        "[data-size=sm]{font-size:10px}",
-        "[data-size=lg]{font-size:15px}",
+        "font-size:var(--text-avatar-size,12px)",
+        "[data-size=xs]{font-size:var(--text-avatar-xs-size,9px)",
+        "[data-size=sm]{font-size:var(--text-avatar-sm-size,10px)",
+        "[data-size=lg]{font-size:var(--text-avatar-lg-size,15px)",
     ] {
         assert!(rule.contains(size), "{size} in {rule}");
     }

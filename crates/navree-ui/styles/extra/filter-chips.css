@@ -14,7 +14,7 @@
   }
   & a[data-slot=filter-chip]{cursor:pointer;
     &:hover{border-color:var(--chip-current-line,var(--line-3));color:var(--chip-fg,var(--fg))}
-    &[aria-current]{border-color:var(--chip-current-line,var(--line-3));background:var(--chip-current,var(--ink-3));color:var(--chip-fg,var(--fg));
+    &[aria-current]{border-color:var(--chip-current-line,var(--line-3));background:var(--chip-current,var(--ink-3));color:var(--chip-current-fg,var(--chip-fg,var(--fg)));
       & [data-slot=filter-chip-count]{color:var(--chip-current-count,var(--_chip-cc))}
     }
   }

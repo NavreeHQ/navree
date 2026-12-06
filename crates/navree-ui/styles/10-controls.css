@@ -13,7 +13,7 @@
   &[data-variant=ghost]{background:transparent;border-color:transparent;color:var(--ghost-fg,var(--fg-2));&:hover{background:var(--ink-2);color:var(--fg)}}
   &[data-variant=destructive]{--_des:color-mix(in oklab,var(--danger) 10%,transparent);--_des-h:color-mix(in oklab,var(--danger) 18%,transparent);background:var(--destructive,var(--_des));border-color:transparent;color:var(--destructive-fg,var(--danger));&:hover{background:var(--destructive-hover,var(--_des-h))}}
   &[data-size=xs]{height:var(--control-xs,1.5rem);padding:0 .5rem;font-size:12px;gap:.25rem}
-  &[data-size=sm]{height:var(--control-sm,1.75rem);padding:0 .625rem;font-size:13px;gap:.375rem}
+  &[data-size=sm]{height:var(--control-sm,1.75rem);padding:0 .625rem;font-size:var(--text-button-sm-size,13px);font-weight:var(--text-button-sm-weight,var(--text-button-weight,500));line-height:var(--text-button-sm-line,var(--text-button-line,1));letter-spacing:var(--text-button-sm-tracking,var(--text-button-tracking));font-family:var(--text-button-sm-face,var(--text-button-face));gap:.375rem}
   &[data-size=lg]{height:var(--control-lg,2.25rem);padding:0 1rem}
   &[data-variant=link]{background:transparent;border-color:transparent;color:var(--link,var(--fg));padding-inline:0;&:hover{text-decoration:underline;text-underline-offset:4px}}
   &[data-icon-only]{width:var(--control-md,2rem);padding:0;&[data-size=xs]{width:var(--control-xs,1.5rem)}&[data-size=sm]{width:var(--control-sm,1.75rem)}&[data-size=lg]{width:var(--control-lg,2.25rem)}}

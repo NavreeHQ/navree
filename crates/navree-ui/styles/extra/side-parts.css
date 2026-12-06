@@ -9,12 +9,12 @@
 
 /* Callout: a tint of its tone with a line of it around, the icon in a filled circle of the tone,
  * the words, and the buttons at the end, which move under the words on a narrow screen. */
-[data-slot=callout]{--_cf:var(--tone-fill,color-mix(in oklab,var(--tone) 22%,transparent));display:flex;align-items:center;gap:.75rem;padding:.625rem .75rem;border:1px solid var(--_cf);border-radius:var(--radius-card,var(--radius-lg));background:color-mix(in srgb,var(--_cf) 50%,var(--card,var(--ink-1)))}
+[data-slot=callout]{--_cf:var(--tone-fill,color-mix(in oklab,var(--tone) 22%,transparent));display:flex;align-items:center;gap:.75rem;padding:.625rem .75rem;border:1px solid var(--callout-line,var(--_cf));border-radius:var(--radius-card,var(--radius-lg));background:color-mix(in srgb,var(--_cf) 50%,var(--card,var(--ink-1)))}
 [data-slot=callout-icon]{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--callout-icon,2rem);height:var(--callout-icon,2rem);border-radius:50%;background:var(--tone-dot,var(--tone));color:var(--accent-ink);& [data-slot=icon]{width:16px;height:16px}}
 [data-slot=callout-text]{display:flex;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0}
 [data-slot=callout-kicker]{color:var(--tone-fg,var(--tone));font-size:var(--text-caption-size,12px);font-weight:700;line-height:var(--text-caption-line,1.33)}
 [data-slot=callout-title]{margin:0;color:var(--fg);font-size:var(--text-callout-title-size,14px);font-weight:var(--text-callout-title-weight,700);line-height:var(--text-callout-title-line,1.43);letter-spacing:var(--text-callout-title-tracking);font-family:var(--text-callout-title-face)}
-[data-slot=callout-body]{margin:0;color:var(--fg-2);font-size:var(--text-small-size,13px);font-weight:var(--text-small-weight,500);line-height:var(--text-small-line,1.38)}
+[data-slot=callout-body]{margin:0;color:var(--fg-2);font-size:var(--text-callout-body-size,var(--text-small-size,13px));font-weight:var(--text-callout-body-weight,var(--text-small-weight,500));line-height:var(--text-callout-body-line,var(--text-small-line,1.38));letter-spacing:var(--text-callout-body-tracking);font-family:var(--text-callout-body-face)}
 [data-slot=callout-actions]{display:flex;flex:none;align-items:center;gap:.5rem}
 @media (max-width:639.98px){
   [data-slot=callout]{display:grid;grid-template-columns:var(--callout-icon,2rem) minmax(0,1fr);align-items:start;gap:.5rem .625rem}
@@ -22,7 +22,7 @@
 }
 
 /* Radial: a ring that fills clockwise from the top in its tone, on a track, the figure inside. */
-[data-slot=radial]{--_rs:calc(var(--control-lg,2.25rem) + .75rem);--_rw:3;position:relative;display:inline-grid;flex:none;place-items:center;width:var(--_rs);height:var(--_rs);color:var(--fg);vertical-align:middle;
+[data-slot=radial]{--_rs:calc(var(--control-lg,2.25rem) + .75rem);--_rw:3;position:relative;display:inline-grid;flex:none;place-items:center;width:var(--_rs);height:var(--_rs);color:var(--radial-fg,var(--fg));vertical-align:middle;
   &[data-size=xs]{--_rs:1.5rem;--_rw:5}
   &[data-size=sm]{--_rs:var(--control-lg,2.25rem);--_rw:3.5}
   &[data-size=lg]{--_rs:calc(var(--control-lg,2.25rem)*2 + 1.5rem)}
@@ -66,7 +66,7 @@
 
 /* Tag chips: a light tint of each tag's tone, and the add chip that opens a form under them. */
 [data-slot=tag-chips]{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;margin:0;padding:0;list-style:none}
-[data-slot=tag-chip]{--_tf:var(--tone-fill,color-mix(in oklab,var(--tone) 22%,transparent));display:inline-flex;align-items:center;gap:.25rem;max-width:100%;height:var(--tag-h,1.25rem);padding:0 .5rem;border-radius:var(--radius-tag,var(--radius-badge,var(--radius)));background:color-mix(in srgb,var(--_tf) 50%,var(--card,var(--ink-1)));color:var(--tone-fg,var(--tone-ink,var(--tone)));font-size:var(--text-badge-size,12px);font-weight:var(--text-badge-weight,500);line-height:var(--text-badge-line,1.33);letter-spacing:var(--text-badge-tracking);font-family:var(--text-badge-face);white-space:nowrap;vertical-align:middle;
+[data-slot=tag-chip]{--_tf:var(--tone-fill,color-mix(in oklab,var(--tone) 22%,transparent));display:inline-flex;align-items:center;gap:.25rem;max-width:100%;height:var(--tag-h,1.25rem);padding:0 .5rem;border-radius:var(--radius-tag,var(--radius-badge,var(--radius)));background:color-mix(in srgb,var(--_tf) 50%,var(--card,var(--ink-1)));color:var(--tone-fg,var(--tone-ink,var(--tone)));font-size:var(--text-tag-size,var(--text-badge-size,12px));font-weight:var(--text-tag-weight,var(--text-badge-weight,500));line-height:var(--text-tag-line,var(--text-badge-line,1.33));letter-spacing:var(--text-tag-tracking,var(--text-badge-tracking));font-family:var(--text-tag-face,var(--text-badge-face));white-space:nowrap;vertical-align:middle;
   & [data-slot=icon]{flex:none;width:12px;height:12px;stroke-width:2}
 }
 summary[data-slot=tag-chip]{padding-inline-start:.375rem;list-style:none;cursor:pointer;transition:background-color .1s;
