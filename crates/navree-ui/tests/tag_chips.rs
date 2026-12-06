@@ -52,3 +52,14 @@ fn the_sheet_tints_each_tag_and_reads_its_height_and_corner_from_the_theme() {
         assert!(css.contains(read), "{read}");
     }
 }
+
+#[test]
+fn a_tag_sits_on_the_middle_of_the_line_it_is_set_in() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("styles/extra/side-parts.css");
+    let css = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+    let rule = css
+        .lines()
+        .find(|line| line.starts_with("[data-slot=tag-chip]{"))
+        .expect("the tag chip's rule");
+    assert!(rule.contains("vertical-align:middle"), "{rule}");
+}

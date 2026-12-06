@@ -62,7 +62,7 @@
 
 /* Tag chips: a light tint of each tag's tone, and the add chip that opens a form under them. */
 [data-slot=tag-chips]{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;margin:0;padding:0;list-style:none}
-[data-slot=tag-chip]{--_tf:var(--tone-fill,color-mix(in oklab,var(--tone) 22%,transparent));display:inline-flex;align-items:center;gap:.25rem;max-width:100%;height:var(--tag-h,1.25rem);padding:0 .5rem;border-radius:var(--radius-tag,var(--radius-badge,var(--radius)));background:color-mix(in srgb,var(--_tf) 50%,var(--card,var(--ink-1)));color:var(--tone-fg,var(--tone-ink,var(--tone)));font-size:var(--text-badge-size,12px);font-weight:var(--text-badge-weight,500);line-height:var(--text-badge-line,1.33);letter-spacing:var(--text-badge-tracking);font-family:var(--text-badge-face);white-space:nowrap;
+[data-slot=tag-chip]{--_tf:var(--tone-fill,color-mix(in oklab,var(--tone) 22%,transparent));display:inline-flex;align-items:center;gap:.25rem;max-width:100%;height:var(--tag-h,1.25rem);padding:0 .5rem;border-radius:var(--radius-tag,var(--radius-badge,var(--radius)));background:color-mix(in srgb,var(--_tf) 50%,var(--card,var(--ink-1)));color:var(--tone-fg,var(--tone-ink,var(--tone)));font-size:var(--text-badge-size,12px);font-weight:var(--text-badge-weight,500);line-height:var(--text-badge-line,1.33);letter-spacing:var(--text-badge-tracking);font-family:var(--text-badge-face);white-space:nowrap;vertical-align:middle;
   & [data-slot=icon]{flex:none;width:12px;height:12px;stroke-width:2}
 }
 summary[data-slot=tag-chip]{padding-inline-start:.375rem;list-style:none;cursor:pointer;transition:background-color .1s;

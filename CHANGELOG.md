@@ -200,6 +200,8 @@ every `@navree/*` package carries the same version.
   `padding-inline: 0`.
 - Valid custom themes whose short form exceeded 1,024 bytes no longer receive a 404 from the
   theme stylesheet route.
+- A record's tag chip (`navree-ui`) now sits on the middle of its line (`vertical-align:
+  middle`), so a list of tag chips is no taller than its chips.
 - What is wrong with a select drawn inside another field's box (`#[form(addon)]`,
   `navree-ui`) is now shown under the box, with its own id, and the select is marked
   `aria-invalid` and names that message with `aria-describedby`. It was dropped before.
