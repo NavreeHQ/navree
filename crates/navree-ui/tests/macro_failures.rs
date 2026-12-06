@@ -245,6 +245,26 @@ fn cases() -> Vec<Case> {
             ]),
         },
         Case {
+            name: "type_past_max_on_a_number_does_not_compile",
+            code: r#"
+                use navree_ui::form::{FieldRules, RuleTable};
+                use navree_ui::Form;
+
+                #[derive(Form)]
+                struct Seats {
+                    #[form(type_past_max)]
+                    seats: u32,
+                }
+                impl RuleTable for Seats { const FIELDS: &'static [FieldRules] = &[]; }
+
+                fn main() {}
+            "#,
+            files: &[],
+            expect: Expect::Fails(&[
+                "`type_past_max` is for text typed into: a text field or a textarea",
+            ]),
+        },
+        Case {
             name: "the_derive_with_control_needs_no_options_for_the_fields_type",
             code: r#"
                 use navree_ui::form::{ControlField, FieldControl, FieldRules, FieldValue, RuleTable};

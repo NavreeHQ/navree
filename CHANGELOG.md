@@ -9,6 +9,10 @@ every `@navree/*` package carries the same version.
 
 ### Added
 
+- `#[form(type_past_max)]` on a text field or a textarea (`navree-ui`, `FormField::type_past_max`):
+  the browser lets typing run past the length rule's most (no `maxlength`), so a person sees all
+  they typed and the field's error says why. The server holds the post to the rule as before.
+  For a most that is a warning, such as a sender name that phones cut short.
 - The parts of a record page (`navree-ui`), each drawn from the theme with no stylesheet of
   the app's own:
   - `Steps` (with `Step::caption`, `done`, `current`, `number` and `href`): the journey a
@@ -211,6 +215,9 @@ every `@navree/*` package carries the same version.
 
 ### Fixed
 
+- `CellLines` as a component (`navree-ui`), in a cell built by hand in a plain `Table`, now links
+  the stylesheet that stacks its two lines. Before, the two lines ran together on one line
+  unless something else on the page linked it.
 - `Roles::inverse` (`Inverse::text` and `Inverse::muted`, `navree-ui`) now resets
   `--nav-fg-current` and `--nav-fg` inside `[data-inverse]`, so themes with a dark current
   navigation link in light mode are no longer refused when an inverse surface is set.

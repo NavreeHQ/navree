@@ -691,9 +691,13 @@ impl CellValue for CellLines {
 }
 
 impl From<CellLines> for Node {
+    /// Two lines as a component, for a cell built by hand (`TableCell::new(Row ... CellLines)`).
+    /// It links the stylesheet that stacks them: a plain table does not, so without it the two
+    /// lines would run together on one line.
     fn from(lines: CellLines) -> Self {
         crate::node::el("span")
             .slot("cell-lines")
+            .uses(Uses::LOOKS)
             .children((
                 crate::node::el("span")
                     .slot("cell-main")
@@ -909,5 +913,11 @@ mod cell_lines_tests {
         let mut plain = String::new();
         CellLines::new("Main", "Sub").write_text(&mut plain);
         assert_eq!(plain, "Main · Sub");
+    }
+
+    #[test]
+    fn cell_lines_as_a_component_link_the_stylesheet_that_stacks_them() {
+        let node: Node = CellLines::new("Ananya Sharma", "Admin").into();
+        assert!(crate::render::measure(&node).uses.has(Uses::LOOKS));
     }
 }
