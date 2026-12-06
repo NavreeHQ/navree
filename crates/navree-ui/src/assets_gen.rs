@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "0a29f7acb7b9";
+pub const BUILD: &str = "ee5b2de27b5d";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-2af6d348a13a.js";
@@ -219,7 +219,7 @@ pub const DATES_STYLES_URL: &str = "/_navree/ui/dates-styles-e48e74eb649e.css";
 pub const TIME_STYLES_URL: &str = "/_navree/ui/time-styles-f4956f226981.css";
 
 /// The URL of `looks.css`.
-pub const LOOKS_URL: &str = "/_navree/ui/looks-ed48a0da77ac.css";
+pub const LOOKS_URL: &str = "/_navree/ui/looks-bb0227d0455e.css";
 
 /// The URL of `shell-parts.css`.
 pub const SHELL_PARTS_URL: &str = "/_navree/ui/shell-parts-3836a88cdf2c.css";
@@ -871,7 +871,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "looks",
         ext: "css",
-        hash: "ed48a0da77ac",
+        hash: "bb0227d0455e",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/looks.css"),
         gzip: Some(include_bytes!("../dist/looks.css.gz")),

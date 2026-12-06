@@ -846,7 +846,8 @@ mod tests {
             .activity_meta(style)
             .activity_time(style)
             .divider(style)
-            .composer_kind(style);
+            .composer_kind(style)
+            .badge_lg(style);
 
         let shape = Shape::new()
             .corners(
@@ -891,6 +892,10 @@ mod tests {
                     .badge_padding_x(16)
                     .badge_compact_height(40)
                     .badge_compact_padding_x(16)
+                    .badge_height_lg(40)
+                    .badge_padding_x_lg(16)
+                    .badge_gap_lg(16)
+                    .badge_padding_start_lg(16)
                     .focus_offset(8)
                     .icon_stroke(3.0)
                     .segment_height(64)

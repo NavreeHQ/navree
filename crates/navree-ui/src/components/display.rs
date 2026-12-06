@@ -693,6 +693,8 @@ pub struct Badge {
     end: Option<Icon>,
     dot: bool,
     outcome: Option<(bool, String, String)>,
+    /// The step it is drawn in, as `data-size` writes it: `None` for the default.
+    size: Option<&'static str>,
 }
 
 impl Badge {
@@ -705,6 +707,7 @@ impl Badge {
             end: None,
             dot: false,
             outcome: None,
+            size: None,
         }
     }
 
@@ -772,7 +775,7 @@ impl Badge {
     /// marker beside a brand or a count in a row. A theme sets the height and the padding with
     /// [`Sizes::badge_compact_height`](crate::theme::Sizes::badge_compact_height) and
     /// [`badge_compact_padding_x`](crate::theme::Sizes::badge_compact_padding_x). It links the
-    /// looks sheet.
+    /// looks sheet. [`size`](Self::size) with [`Size::Sm`] draws the same badge.
     ///
     /// ```
     /// use navree_ui::{Badge, render};
@@ -781,7 +784,44 @@ impl Badge {
     /// assert!(html.starts_with(r#"<span data-slot="badge" data-size="compact">"#));
     /// ```
     pub fn compact(mut self) -> Self {
-        self.el = self.el.attr("data-size", "compact").uses(Uses::LOOKS);
+        self.size = Some("compact");
+        self
+    }
+
+    /// Sets the step it is drawn in, as a button's size is set: the default one is the badge as
+    /// it has always been drawn, 20 px high, and sets no attribute.
+    ///
+    /// - [`Size::Sm`] draws the compact badge ([`compact`](Self::compact)): 18 px high. A badge
+    ///   has no step smaller than that, so [`Size::Xs`] draws the same one.
+    /// - [`Size::Lg`] draws a large pill, 24 px high, with 10 px at each end (8 px at the start
+    ///   when a dot or an icon leads), 6 px between a mark and the words, and 12 px text on a
+    ///   16 px line: the badge beside a record's title. Its colours, corner, weight and icon
+    ///   size are the badge's own.
+    ///
+    /// A theme sets the large step with
+    /// [`Sizes::badge_height_lg`](crate::theme::Sizes::badge_height_lg),
+    /// [`badge_padding_x_lg`](crate::theme::Sizes::badge_padding_x_lg),
+    /// [`badge_padding_start_lg`](crate::theme::Sizes::badge_padding_start_lg) and
+    /// [`badge_gap_lg`](crate::theme::Sizes::badge_gap_lg), and its text with
+    /// [`TypeScale::badge_lg`](crate::theme::TypeScale::badge_lg). A badge in a step other
+    /// than the default links the looks sheet.
+    ///
+    /// ```
+    /// use navree_ui::{Badge, Size, render};
+    ///
+    /// let large = render(&Badge::new("Hot").size(Size::Lg).into());
+    /// assert_eq!(large, r#"<span data-slot="badge" data-size="lg">Hot</span>"#);
+    /// let small = render(&Badge::new("Hot").size(Size::Sm).into());
+    /// assert_eq!(small, r#"<span data-slot="badge" data-size="sm">Hot</span>"#);
+    /// let plain = render(&Badge::new("Hot").size(Size::Md).into());
+    /// assert_eq!(plain, r#"<span data-slot="badge">Hot</span>"#);
+    /// ```
+    pub fn size(mut self, size: Size) -> Self {
+        self.size = match size {
+            Size::Xs | Size::Sm => Some("sm"),
+            Size::Md => None,
+            Size::Lg => Some("lg"),
+        };
         self
     }
 
@@ -803,16 +843,25 @@ impl Badge {
                 .attr("data-ui-sr", "")
                 .child(if reached { yes } else { no })
         });
-        self.el
-            .children((
-                self.dot
-                    .then(|| el("span").slot("badge-dot").attr("aria-hidden", "true")),
-                self.start.map(icon),
-                self.text,
-                outcome,
-                self.end.map(icon),
-            ))
-            .into()
+        // The large step tells its stylesheet whether a dot or an icon leads the words, which
+        // takes less room at the start; a badge in the other steps has no such flag.
+        let led = self.size == Some("lg") && (self.dot || self.start.is_some());
+        let mut root = self
+            .el
+            .attr_opt("data-size", self.size)
+            .flag("data-lead", led);
+        if self.size.is_some() {
+            root = root.uses(Uses::LOOKS);
+        }
+        root.children((
+            self.dot
+                .then(|| el("span").slot("badge-dot").attr("aria-hidden", "true")),
+            self.start.map(icon),
+            self.text,
+            outcome,
+            self.end.map(icon),
+        ))
+        .into()
     }
 }
 
