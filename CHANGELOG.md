@@ -188,6 +188,10 @@ every `@navree/*` package carries the same version.
   looks sheet.
 - `ItemList::row_min_height(units)` (`navree-ui`) gives one list's rows their own least height,
   counted without their padding and hairline.
+- `Shadow::inset_layer`, `Shadow::dark_geometry` and `Shadow::dark_inset_geometry` (`navree-ui`):
+  a shadow layer drawn inside the part's edge, and a geometry of its own for dark mode, picked by
+  `light-dark()` as a colour is. A shadow with neither writes the short form and the CSS it wrote
+  before.
 
 ### Changed
 

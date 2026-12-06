@@ -354,7 +354,9 @@ pub fn agra_theme() -> Theme {
 
 ### Shadows
 
-`Shape::shadows(Shadows)` replaces the shadows of `Elevation::Soft` with typed layers of your own, and adds a dedicated shadow for raised cards. Each `Shadow` holds one or two layers set with `Shadow::layer(x, y, blur, spread, light, dark)` (`x` -32 to 32 px, `y` -32 to 64 px, `blur` 0 to 96 px, `spread` -32 to 32 px, and `(Rgb, alpha)` with alpha 0 to 100 in light and dark mode).
+`Shape::shadows(Shadows)` replaces the shadows of `Elevation::Soft` with typed layers of your own, and adds a dedicated shadow for raised cards. Each `Shadow` holds one or two layers set with `Shadow::layer(x, y, blur, spread, light, dark)` (`x` -32 to 32 px, `y` -32 to 64 px, `blur` 0 to 96 px, `spread` -32 to 32 px, and `(Rgb, alpha)` with alpha 0 to 100 in light and dark mode), or with `Shadow::inset_layer`, drawn inside the part's edge.
+
+One geometry serves both modes unless a layer is given one of its own for dark mode: `dark_geometry(x, y, blur, spread)` (outside the edge) or `dark_inset_geometry` (inside it), called after the layer, in the same ranges. The layer is then written twice, at its own geometry in light mode's colour and at its dark geometry in dark mode's, each clear in the other mode, so `light-dark()` picks the geometry as it picks the colour, on an inverse surface too. A dark geometry with no layer before it is refused.
 
 | Method | What it changes | Default |
 |---|---|---|
@@ -362,6 +364,8 @@ pub fn agra_theme() -> Theme {
 | `Shadows::floating` | `--shadow-floating` under popovers, menus, dialogs, sheets and floating toasts | none (or `Elevation::Soft`'s floating shadow) |
 | `Shadows::card` | `--shadow-card` under raised cards, stats, fact cards and table containers | `--shadow-raised` |
 | `Shadow::layer` | Appends a shadow layer (up to two) in light and dark mode | unset |
+| `Shadow::inset_layer` | Appends a layer drawn inside the part's edge | unset |
+| `Shadow::dark_geometry`, `Shadow::dark_inset_geometry` | Gives the layer added last a geometry of its own in dark mode, outside or inside the edge | both modes share the layer's |
 
 ```rust title="src/theme.rs"
 use navree::ui::theme::{Rgb, Shadow, Shadows, Shape, Theme, ThemeId};
