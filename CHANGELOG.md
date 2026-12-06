@@ -169,6 +169,9 @@ every `@navree/*` package carries the same version.
   `Sizes::badge_height_lg`, `badge_padding_x_lg`, `badge_padding_start_lg` and `badge_gap_lg`
   (`--badge-h-lg`, `--badge-px-lg`, `--badge-ps-lg` and `--badge-gap-lg`) and its text with the
   type step `TypeScale::badge_lg`, all carried by the short form, stored JSON and Rust export.
+- `theme::fields()` (`navree-ui`) lists every field of a stored theme as a `ThemeField` (its
+  group, key, path, kind and the sentence `Theme::from_json` gives when its value is wrong),
+  built from the tables the stored theme is written and read by.
 
 ### Changed
 

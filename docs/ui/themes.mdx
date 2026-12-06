@@ -91,6 +91,25 @@ let theme = Theme::custom(ThemeId::parse("agra")?, "Agra", spec)?;
 
 A stored theme is JSON: `theme.to_json()` writes it, and `Theme::from_json` reads it back, checking every field and naming each one that is wrong.
 
+### Every field
+
+A tool that writes a stored theme, such as a design importer or a theme editor, can list every field Navree reads with `theme::fields()`, and so refuse a theme that leaves one to the toolkit's default by accident. Each `ThemeField` gives its `group` (`Top`, `Palette`, `Shape`, `Shadow`, `Look`, `Role` or `Tone`), its `name` (its key, as the stored theme writes it), its `path` from the top of the stored theme (`dark.ink-0`, `shape.radius-card`, `roles.tones.blue.fill`), its `kind` (a corner, a length with its range, a look with its choices, a colour in each palette, and so on) and `rule()`, the sentence `Theme::from_json` gives at that path when the value is wrong. The list is built from the tables the stored theme is written and read by, so a field added to the toolkit is listed with it.
+
+```rust title="src/theme_check.rs"
+use navree::ui::theme::fields;
+
+/// The fields a stored theme leaves to the toolkit.
+pub fn left_to_the_toolkit(json: &serde_json::Value) -> Vec<&'static str> {
+    fields()
+        .iter()
+        .filter(|field| json.pointer(&format!("/{}", field.path.replace('.', "/"))).is_none())
+        .map(|field| field.path)
+        .collect()
+}
+```
+
+The top's fields and both palettes' are required. A field of the shape, the roles or the tones that a theme leaves out is drawn as the toolkit draws it. A look or a status may also name the toolkit's own choice (`"look-cards": "flat"`), though `to_json` leaves it out; the elevation has no such word, so a flat theme leaves `elevation` out.
+
 ## A theme's shape
 
 A theme of your own can say more than its spec. `ThemeSpec` is a struct that apps and the Rust export build field by field, so it can't gain a field in a minor release, and a `Palette` is an array of exactly 31 colours. What a theme says beyond them is a value of its own that the theme carries beside its spec: a `Shape`, given with `Theme::with_shape`, for everything but colours, and [colour roles](#colour-roles), given with `Theme::with_roles`, for colours. Every value a theme can say beyond its spec is a part of one of the two.
