@@ -681,6 +681,33 @@ fn layout_gaps_snap_to_the_scale() {
 }
 
 #[test]
+fn a_stack_pads_itself_on_the_steps_of_its_gap_and_links_the_looks_sheet() {
+    let padded = Stack::gap(2).padding(1, 4, 7).children("x");
+    assert_eq!(
+        render(&padded.clone().into()),
+        r#"<div data-slot="stack" data-gap="2" data-pt="1" data-px="4" data-pb="8">x</div>"#
+    );
+    assert!(View::new("x").body(padded).uses().has(Uses::LOOKS));
+    // A side given 0 is not padded, and a stack padded nowhere is drawn as before.
+    assert_eq!(
+        render(&Stack::gap(2).padding(0, 2, 0).into()),
+        r#"<div data-slot="stack" data-gap="2" data-px="2"></div>"#
+    );
+    let plain = Stack::gap(2).padding(0, 0, 0);
+    assert_eq!(render(&plain.clone().into()), render(&Stack::gap(2).into()));
+    assert!(!View::new("x").body(plain).uses().has(Uses::LOOKS));
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("styles/39-looks.css");
+    let sheet = std::fs::read_to_string(path).unwrap();
+    for rule in [
+        r#"[data-slot=stack][data-pt="1"]{padding-top:.25rem}"#,
+        r#"[data-slot=stack][data-px="4"]{padding-inline:1rem}"#,
+        r#"[data-slot=stack][data-pb="8"]{padding-bottom:2rem}"#,
+    ] {
+        assert!(sheet.contains(rule), "{rule}");
+    }
+}
+
+#[test]
 fn a_list_row_says_which_is_open_and_which_is_new() {
     let html = render(
         &Item::new("Card declined")

@@ -59,6 +59,10 @@
   & :is([data-slot=item-title],[data-slot=item-description]){grid-column:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & [data-slot=item-aside]{grid-column:2;grid-row:1/span 2;color:inherit;font-size:inherit}
 }
+/* A list given its rows' least height: the height of the row's content, as a design's boards draw it, with the
+ * row's padding and line outside it. */
+[data-slot=item-list][data-row-h] > [data-slot=item-list-row]{box-sizing:content-box}
+[data-slot=item-list][data-row-h="6"] > *{min-height:1.5rem}[data-slot=item-list][data-row-h="7"] > *{min-height:1.75rem}[data-slot=item-list][data-row-h="8"] > *{min-height:2rem}[data-slot=item-list][data-row-h="9"] > *{min-height:2.25rem}[data-slot=item-list][data-row-h="10"] > *{min-height:2.5rem}[data-slot=item-list][data-row-h="11"] > *{min-height:2.75rem}[data-slot=item-list][data-row-h="12"] > *{min-height:3rem}[data-slot=item-list][data-row-h="14"] > *{min-height:3.5rem}[data-slot=item-list][data-row-h="16"] > *{min-height:4rem}
 
 /* Tag chips: a light tint of each tag's tone, and the add chip that opens a form under them. */
 [data-slot=tag-chips]{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;margin:0;padding:0;list-style:none}

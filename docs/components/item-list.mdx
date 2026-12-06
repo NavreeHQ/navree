@@ -30,10 +30,16 @@ Use it for a few rows in a narrow column, where each row is one thing with a nam
 
 | Property | Default | Controls |
 |---|---|---|
-| `--item-min-h` | 36 px | A row's least height (`RecordSizes::item_min_height`, 16 to 96 px) |
+| `--item-min-h` | 36 px | A row's least height, its padding counted in (`RecordSizes::item_min_height`, 16 to 96 px) |
 | `--line` | the theme's line | The hairlines between rows |
 
 The rows' words read the item's own type steps and colors.
+
+`ItemList::row_min_height(units)` gives one list's rows their own least height, in units of 4 px (6 to 12, 14 or 16; any other is the nearest): the height of a row's content, with its padding and hairline outside it, as a design's boards draw a list whose rows are 44 px and then padded. A list of people can be 36 px a row while a list of applications is 44. 0 keeps the theme's height.
+
+```rust
+ItemList::new().row_min_height(9).items(people)
+```
 
 ## Keyboard and accessibility
 

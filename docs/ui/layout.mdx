@@ -25,6 +25,14 @@ Stack::gap(3).children((
 
 <UiAnatomy component="layout" />
 
+## Padding a stack
+
+`Stack::padding(top, x, bottom)` pads a stack inside, in units of 4 px on the steps of its gap (1 to 6, then 8; more is 8): above its first item, at both sides and below its last. A section of a card sits on the spacing a design gives it with no wrapper of its own. A side given 0 is not padded, and a stack padded nowhere is drawn as before. It links the looks sheet.
+
+```rust
+Stack::gap(2).padding(1, 1, 2).children((Text::muted("No notes yet"), Button::new("Add a note")))
+```
+
 ## A row
 
 Items in a row are centred across it. `.wrap()` lets them wrap onto more lines; `.align` and `.justify` place them.

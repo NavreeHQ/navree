@@ -47,3 +47,41 @@ fn the_sheet_splits_rows_with_hairlines_and_cuts_long_words() {
         assert!(css.contains(read), "{read}");
     }
 }
+
+#[test]
+fn a_list_can_give_its_rows_their_own_least_height_with_the_padding_outside_it() {
+    let row = || Item::new("Asha Verma").description("Lead manager");
+    for (units, name) in [(9, "9"), (11, "11"), (3, "6"), (13, "14"), (40, "16")] {
+        let html = render(&ItemList::new().row_min_height(units).item(row()).into());
+        assert!(
+            html.starts_with(&format!(
+                r#"<ul data-slot="item-list" data-row-h="{name}"><li data-slot="item-list-row">"#
+            )),
+            "{units}: {html}"
+        );
+    }
+    // 0 keeps the theme's height: the list is drawn as it was.
+    assert_eq!(
+        render(&ItemList::new().row_min_height(0).item(row()).into()),
+        render(&ItemList::new().item(row()).into())
+    );
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("styles/extra/side-parts.css");
+    let css = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+    assert!(
+        css.contains(
+            "[data-slot=item-list][data-row-h] > [data-slot=item-list-row]{box-sizing:content-box}"
+        ),
+        "the rows count their content, not their padding and line"
+    );
+    for (name, rem) in [
+        ("6", "1.5rem"),
+        ("9", "2.25rem"),
+        ("10", "2.5rem"),
+        ("11", "2.75rem"),
+        ("14", "3.5rem"),
+        ("16", "4rem"),
+    ] {
+        let rule = format!(r#"[data-slot=item-list][data-row-h="{name}"] > *{{min-height:{rem}}}"#);
+        assert!(css.contains(&rule), "{rule}");
+    }
+}
