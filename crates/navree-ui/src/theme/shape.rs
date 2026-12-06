@@ -2373,6 +2373,74 @@ struct ShadowLayer {
     spread: i16,
     light: (Rgb, u8),
     dark: (Rgb, u8),
+    /// Whether the layer is drawn inside the part's edge, not outside it.
+    inset: bool,
+    /// The layer's own geometry in dark mode, where it has one: dark mode draws its colour
+    /// there and light mode draws its colour at the layer's own.
+    dark_at: Option<DarkGeometry>,
+}
+
+/// Where a [`Shadow`] layer stands in dark mode, when it stands elsewhere than in light mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct DarkGeometry {
+    x: i16,
+    y: i16,
+    blur: u16,
+    spread: i16,
+    inset: bool,
+}
+
+impl DarkGeometry {
+    /// How many values the short form packs the four lengths in: every x, y, blur and spread.
+    const VALUES: u32 = 65 * 97 * 97 * 65;
+
+    fn in_range(self) -> bool {
+        (SHADOW_X_MIN..=SHADOW_X_MAX).contains(&self.x)
+            && (SHADOW_Y_MIN..=SHADOW_Y_MAX).contains(&self.y)
+            && self.blur <= SHADOW_BLUR_MAX
+            && (SHADOW_SPREAD_MIN..=SHADOW_SPREAD_MAX).contains(&self.spread)
+    }
+
+    /// The four lengths as one number, written in [`SHADOW_DARK_FORM`] base-36 digits.
+    fn encode(self, out: &mut String) {
+        let at = |value: i16| u32::try_from(value + SHADOW_OFFSET).unwrap_or(0);
+        let mut n =
+            ((at(self.x) * 97 + at(self.y)) * 97 + u32::from(self.blur)) * 65 + at(self.spread);
+        let mut digits = [UNSET; SHADOW_DARK_FORM];
+        for digit in digits.iter_mut().rev() {
+            *digit = char::from_digit(n % 36, 36).unwrap_or(UNSET);
+            n /= 36;
+        }
+        out.extend(digits);
+    }
+
+    fn decode(text: &str, inset: bool) -> Option<Self> {
+        if text.len() != SHADOW_DARK_FORM
+            || !text
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
+        {
+            return None;
+        }
+        let mut n = u32::from_str_radix(text, 36).ok()?;
+        if n >= Self::VALUES {
+            return None;
+        }
+        let spread = i16::try_from(n % 65).ok()? - SHADOW_OFFSET;
+        n /= 65;
+        let blur = u16::try_from(n % 97).ok()?;
+        n /= 97;
+        let y = i16::try_from(n % 97).ok()? - SHADOW_OFFSET;
+        let x = i16::try_from(n / 97).ok()? - SHADOW_OFFSET;
+        let geometry = Self {
+            x,
+            y,
+            blur,
+            spread,
+            inset,
+        };
+        geometry.in_range().then_some(geometry)
+    }
 }
 
 /// The shadow offset range in px, along x.
@@ -2392,6 +2460,12 @@ const SHADOW_ALPHA_MAX: u8 = 100;
 const SHADOW_OFFSET: i16 = 32;
 /// How many characters one shadow layer takes in the short form.
 const SHADOW_LAYER_FORM: usize = 2 + 2 + 2 + 2 + 6 + 2 + 6 + 2;
+/// How many characters a layer's dark geometry takes after it: its four lengths packed in one
+/// number.
+const SHADOW_DARK_FORM: usize = 5;
+/// The most characters one layer takes in a shadow with an inset layer or a dark geometry:
+/// the character that says which, the layer, and its dark geometry.
+const SHADOW_LAYER_MOST: usize = 1 + SHADOW_LAYER_FORM + SHADOW_DARK_FORM;
 
 impl ShadowLayer {
     fn check(self, name: &str, out: &mut Vec<(String, String)>) {
@@ -2425,8 +2499,24 @@ impl ShadowLayer {
                 format!("A shadow's alpha takes 0 to {SHADOW_ALPHA_MAX}."),
             ));
         }
+        if self.dark_at.is_some_and(|at| !at.in_range()) {
+            out.push((name.to_owned(), DarkGeometry::rule()));
+        }
     }
 
+    /// The short form's character before the layer in a shadow that has an inset layer or a
+    /// dark geometry: 1 for an inset layer, 2 for a dark geometry, 4 for an inset one.
+    fn flags(self) -> u32 {
+        u32::from(self.inset)
+            | self
+                .dark_at
+                .map_or(0, |at| 2 | if at.inset { 4 } else { 0 })
+    }
+
+    /// The layer as CSS. A layer with a dark geometry is written as two: one at its own
+    /// geometry in light mode's colour and clear in dark mode, one at its dark geometry clear
+    /// in light mode, so `light-dark()` picks the geometry as it picks a colour, inverse
+    /// surfaces included.
     fn css(self, out: &mut String) {
         fn px(value: i32, out: &mut String) {
             if value == 0 {
@@ -2438,17 +2528,31 @@ impl ShadowLayer {
         fn shade((colour, alpha): (Rgb, u8), out: &mut String) {
             let _ = write!(out, "rgb({} {} {}/{alpha}%)", colour.r, colour.g, colour.b);
         }
-        px(i32::from(self.x), out);
-        out.push(' ');
-        px(i32::from(self.y), out);
-        out.push(' ');
-        px(i32::from(self.blur), out);
-        if self.spread != 0 {
+        fn geometry(inset: bool, x: i16, y: i16, blur: u16, spread: i16, out: &mut String) {
+            if inset {
+                out.push_str("inset ");
+            }
+            px(i32::from(x), out);
             out.push(' ');
-            px(i32::from(self.spread), out);
+            px(i32::from(y), out);
+            out.push(' ');
+            px(i32::from(blur), out);
+            if spread != 0 {
+                out.push(' ');
+                px(i32::from(spread), out);
+            }
+            out.push(' ');
         }
-        out.push(' ');
-        if self.light == self.dark {
+        geometry(self.inset, self.x, self.y, self.blur, self.spread, out);
+        if let Some(at) = self.dark_at {
+            out.push_str("light-dark(");
+            shade(self.light, out);
+            out.push_str(",transparent),");
+            geometry(at.inset, at.x, at.y, at.blur, at.spread, out);
+            out.push_str("light-dark(transparent,");
+            shade(self.dark, out);
+            out.push(')');
+        } else if self.light == self.dark {
             shade(self.light, out);
         } else {
             out.push_str("light-dark(");
@@ -2472,6 +2576,9 @@ impl ShadowLayer {
         two(u32::from(self.light.1), out);
         self.dark.0.write_digits(out);
         two(u32::from(self.dark.1), out);
+        if let Some(at) = self.dark_at {
+            at.encode(out);
+        }
     }
 
     fn decode(text: &str) -> Option<Self> {
@@ -2520,6 +2627,8 @@ impl ShadowLayer {
             spread,
             light: (light_rgb, light_a),
             dark: (dark_rgb, dark_a),
+            inset: false,
+            dark_at: None,
         })
     }
 
@@ -2537,6 +2646,20 @@ impl ShadowLayer {
         map.insert("spread".to_owned(), Value::from(self.spread));
         map.insert("light".to_owned(), side(self.light));
         map.insert("dark".to_owned(), side(self.dark));
+        if self.inset {
+            map.insert("inset".to_owned(), Value::Bool(true));
+        }
+        if let Some(at) = self.dark_at {
+            let mut geometry = Map::new();
+            geometry.insert("x".to_owned(), Value::from(at.x));
+            geometry.insert("y".to_owned(), Value::from(at.y));
+            geometry.insert("blur".to_owned(), Value::from(at.blur));
+            geometry.insert("spread".to_owned(), Value::from(at.spread));
+            if at.inset {
+                geometry.insert("inset".to_owned(), Value::Bool(true));
+            }
+            map.insert("dark-geometry".to_owned(), Value::Object(geometry));
+        }
         Value::Object(map)
     }
 
@@ -2551,7 +2674,7 @@ impl ShadowLayer {
         for key in map.keys() {
             if !matches!(
                 key.as_str(),
-                "x" | "y" | "blur" | "spread" | "light" | "dark"
+                "x" | "y" | "blur" | "spread" | "light" | "dark" | "inset" | "dark-geometry"
             ) {
                 errors.push((
                     format!("{at}.{}", super::codec::clip(key)),
@@ -2636,8 +2759,30 @@ impl ShadowLayer {
         };
         let light = parse_side("light");
         let dark = parse_side("dark");
-        let (Some(x), Some(y), Some(blur), Some(spread), Some(light), Some(dark)) =
-            (x, y, blur, spread, light, dark)
+        let inset = match map.get("inset") {
+            None => Some(false),
+            Some(Value::Bool(inset)) => Some(*inset),
+            Some(_) => {
+                errors.push((format!("{at}.inset"), "Give true or false.".to_owned()));
+                None
+            }
+        };
+        let dark_at = match map.get("dark-geometry") {
+            None => Some(None),
+            Some(value) => {
+                DarkGeometry::from_json(value, &format!("{at}.dark-geometry"), errors).map(Some)
+            }
+        };
+        let (
+            Some(x),
+            Some(y),
+            Some(blur),
+            Some(spread),
+            Some(light),
+            Some(dark),
+            Some(inset),
+            Some(dark_at),
+        ) = (x, y, blur, spread, light, dark, inset, dark_at)
         else {
             return None;
         };
@@ -2655,13 +2800,16 @@ impl ShadowLayer {
             spread,
             light,
             dark,
+            inset,
+            dark_at,
         })
     }
 
     fn rust(self, out: &mut String) {
         let _ = write!(
             out,
-            ".layer({}, {}, {}, {}, (rgb(0x{:06x}), {}), (rgb(0x{:06x}), {}))",
+            ".{}({}, {}, {}, {}, (rgb(0x{:06x}), {}), (rgb(0x{:06x}), {}))",
+            if self.inset { "inset_layer" } else { "layer" },
             self.x,
             self.y,
             self.blur,
@@ -2671,6 +2819,81 @@ impl ShadowLayer {
             self.dark.0.to_u32(),
             self.dark.1
         );
+        if let Some(at) = self.dark_at {
+            let _ = write!(
+                out,
+                ".{}({}, {}, {}, {})",
+                if at.inset {
+                    "dark_inset_geometry"
+                } else {
+                    "dark_geometry"
+                },
+                at.x,
+                at.y,
+                at.blur,
+                at.spread
+            );
+        }
+    }
+}
+
+impl DarkGeometry {
+    fn from_json(value: &Value, at: &str, errors: &mut Vec<(String, String)>) -> Option<Self> {
+        let Value::Object(map) = value else {
+            errors.push((
+                at.to_owned(),
+                "Give the dark geometry's x, y, blur and spread, and inset if it is.".to_owned(),
+            ));
+            return None;
+        };
+        for key in map.keys() {
+            if !matches!(key.as_str(), "x" | "y" | "blur" | "spread" | "inset") {
+                errors.push((
+                    format!("{at}.{}", super::codec::clip(key)),
+                    "This field is not part of a shadow's dark geometry.".to_owned(),
+                ));
+            }
+        }
+        let int = |key: &str| map.get(key).and_then(Value::as_i64);
+        let lengths = (
+            int("x").and_then(|n| i16::try_from(n).ok()),
+            int("y").and_then(|n| i16::try_from(n).ok()),
+            int("blur").and_then(|n| u16::try_from(n).ok()),
+            int("spread").and_then(|n| i16::try_from(n).ok()),
+        );
+        let inset = match map.get("inset") {
+            None => false,
+            Some(Value::Bool(inset)) => *inset,
+            Some(_) => {
+                errors.push((format!("{at}.inset"), "Give true or false.".to_owned()));
+                return None;
+            }
+        };
+        let (Some(x), Some(y), Some(blur), Some(spread)) = lengths else {
+            errors.push((at.to_owned(), Self::rule()));
+            return None;
+        };
+        let geometry = Self {
+            x,
+            y,
+            blur,
+            spread,
+            inset,
+        };
+        if !geometry.in_range() {
+            errors.push((at.to_owned(), Self::rule()));
+            return None;
+        }
+        Some(geometry)
+    }
+
+    /// What a dark geometry out of range is refused with.
+    fn rule() -> String {
+        format!(
+            "A shadow's dark geometry takes x {SHADOW_X_MIN} to {SHADOW_X_MAX}, y {SHADOW_Y_MIN} \
+             to {SHADOW_Y_MAX}, blur 0 to {SHADOW_BLUR_MAX} and spread {SHADOW_SPREAD_MIN} to \
+             {SHADOW_SPREAD_MAX} px."
+        )
     }
 }
 
@@ -2690,6 +2913,8 @@ impl ShadowLayer {
 pub struct Shadow {
     layers: [Option<ShadowLayer>; 2],
     overflow: bool,
+    /// Whether a dark geometry was given before any layer, so has no layer to belong to.
+    stray: bool,
 }
 
 impl Shadow {
@@ -2698,13 +2923,14 @@ impl Shadow {
         Self {
             layers: [None, None],
             overflow: false,
+            stray: false,
         }
     }
 
     /// Adds a shadow layer (up to two). `x` takes -32 to 32 px, `y` takes -32 to 64 px,
     /// `blur` takes 0 to 96 px, `spread` takes -32 to 32 px, and each alpha takes 0 to 100.
     pub const fn layer(
-        mut self,
+        self,
         x: i16,
         y: i16,
         blur: u16,
@@ -2719,7 +2945,87 @@ impl Shadow {
             spread,
             light,
             dark,
+            inset: false,
+            dark_at: None,
         };
+        self.push(layer)
+    }
+
+    /// Adds a layer drawn inside the part's edge (`inset`), as [`layer`](Self::layer) takes
+    /// it: a highlight along a card's top edge.
+    pub const fn inset_layer(
+        self,
+        x: i16,
+        y: i16,
+        blur: u16,
+        spread: i16,
+        light: (Rgb, u8),
+        dark: (Rgb, u8),
+    ) -> Self {
+        let layer = ShadowLayer {
+            x,
+            y,
+            blur,
+            spread,
+            light,
+            dark,
+            inset: true,
+            dark_at: None,
+        };
+        self.push(layer)
+    }
+
+    /// Gives the layer added last a geometry of its own in dark mode, outside the part's
+    /// edge: its dark colour is drawn there, and its light colour at its own geometry. Each
+    /// value takes the range [`layer`](Self::layer) gives it. Without it, both modes share
+    /// the layer's geometry.
+    ///
+    /// ```
+    /// use navree_ui::theme::{Rgb, Shadow};
+    ///
+    /// // In light mode two soft layers under the card; in dark mode a faint highlight inside
+    /// // its top edge and one deeper layer under it.
+    /// let card = Shadow::new()
+    ///     .layer(0, 1, 2, 0, (Rgb::hex(0x0f0d15), 4), (Rgb::WHITE, 3))
+    ///     .dark_inset_geometry(0, 1, 0, 0)
+    ///     .layer(0, 2, 8, -2, (Rgb::hex(0x0f0d15), 7), (Rgb::BLACK, 30))
+    ///     .dark_geometry(0, 1, 2, 0);
+    /// assert!(!card.is_empty());
+    /// ```
+    pub const fn dark_geometry(self, x: i16, y: i16, blur: u16, spread: i16) -> Self {
+        self.dark_at(DarkGeometry {
+            x,
+            y,
+            blur,
+            spread,
+            inset: false,
+        })
+    }
+
+    /// Gives the layer added last a geometry of its own in dark mode, inside the part's edge,
+    /// as [`dark_geometry`](Self::dark_geometry) does outside it.
+    pub const fn dark_inset_geometry(self, x: i16, y: i16, blur: u16, spread: i16) -> Self {
+        self.dark_at(DarkGeometry {
+            x,
+            y,
+            blur,
+            spread,
+            inset: true,
+        })
+    }
+
+    const fn dark_at(mut self, at: DarkGeometry) -> Self {
+        if let Some(layer) = &mut self.layers[1] {
+            layer.dark_at = Some(at);
+        } else if let Some(layer) = &mut self.layers[0] {
+            layer.dark_at = Some(at);
+        } else {
+            self.stray = true;
+        }
+        self
+    }
+
+    const fn push(mut self, layer: ShadowLayer) -> Self {
         if self.layers[0].is_none() {
             self.layers[0] = Some(layer);
         } else if self.layers[1].is_none() {
@@ -2732,7 +3038,7 @@ impl Shadow {
 
     /// Whether no layer has been added.
     pub fn is_empty(&self) -> bool {
-        self.layers[0].is_none() && !self.overflow
+        self.layers[0].is_none() && !self.overflow && !self.stray
     }
 
     fn count(&self) -> usize {
@@ -2744,6 +3050,12 @@ impl Shadow {
             out.push((
                 name.to_owned(),
                 "A shadow takes at most two layers.".to_owned(),
+            ));
+        }
+        if self.stray {
+            out.push((
+                name.to_owned(),
+                "A dark geometry follows the layer it belongs to.".to_owned(),
             ));
         }
         for layer in self.layers.into_iter().flatten() {
@@ -2760,9 +3072,25 @@ impl Shadow {
         }
     }
 
+    /// The layer count, then the layers. A shadow with an inset layer or a dark geometry
+    /// counts `3` or `4` for one or two layers, and puts each layer's [flags](ShadowLayer::flags)
+    /// before it, so a shadow without either writes what it wrote before.
     fn encode(&self, out: &mut String) {
-        out.push(if self.count() == 2 { '2' } else { '1' });
+        let more = self
+            .layers
+            .into_iter()
+            .flatten()
+            .any(|layer| layer.flags() != 0);
+        out.push(match (more, self.count() == 2) {
+            (false, false) => '1',
+            (false, true) => '2',
+            (true, false) => '3',
+            (true, true) => '4',
+        });
         for layer in self.layers.into_iter().flatten() {
+            if more {
+                out.push(char::from_digit(layer.flags(), 36).unwrap_or(UNSET));
+            }
             layer.encode(out);
         }
     }
@@ -2863,7 +3191,7 @@ impl Shadows {
     }
 
     /// The longest short-form segment this group can write (`-w...`).
-    pub(crate) const FORM_MOST: usize = 2 + 3 * (2 + 2 * SHADOW_LAYER_FORM);
+    pub(crate) const FORM_MOST: usize = 2 + 3 * (2 + 2 * SHADOW_LAYER_MOST);
 
     /// Whether no shadow is set.
     pub fn is_empty(&self) -> bool {
@@ -2938,17 +3266,46 @@ impl Shadows {
             last = Some(key);
             rest = &rest[key.len_utf8()..];
             let at = SHADOW_TABLE.iter().position(|(_, k, _)| *k == key)?;
-            let count = match rest.chars().next()? {
-                '1' => 1,
-                '2' => 2,
+            let (count, more) = match rest.chars().next()? {
+                '1' => (1, false),
+                '2' => (2, false),
+                '3' => (1, true),
+                '4' => (2, true),
                 _ => return None,
             };
             rest = &rest[1..];
             let mut shadow = Shadow::new();
             for i in 0..count {
+                let flags = if more {
+                    let flags = rest.get(..1)?;
+                    rest = &rest[1..];
+                    match flags {
+                        "0" => 0,
+                        "1" => 1,
+                        "2" => 2,
+                        "3" => 3,
+                        "6" => 6,
+                        "7" => 7,
+                        _ => return None,
+                    }
+                } else {
+                    0
+                };
                 let piece = rest.get(..SHADOW_LAYER_FORM)?;
                 rest = &rest[SHADOW_LAYER_FORM..];
-                shadow.layers[i] = Some(ShadowLayer::decode(piece)?);
+                let mut layer = ShadowLayer::decode(piece)?;
+                layer.inset = flags & 1 != 0;
+                if flags & 2 != 0 {
+                    let piece = rest.get(..SHADOW_DARK_FORM)?;
+                    rest = &rest[SHADOW_DARK_FORM..];
+                    layer.dark_at = Some(DarkGeometry::decode(piece, flags & 4 != 0)?);
+                }
+                shadow.layers[i] = Some(layer);
+            }
+            // A shadow counted as having an inset layer or a dark geometry has one: one
+            // spelling for each shadow.
+            if more && shadow.layers.into_iter().flatten().all(|l| l.flags() == 0) {
+                return None;
             }
             *self.slot_mut(at) = shadow;
         }
@@ -5172,9 +5529,13 @@ mod tests {
     #[test]
     fn shadow_and_look_short_forms_have_one_spelling() {
         let mut max_shadows = String::new();
+        // The longest: both layers with a dark geometry of their own, each packed in five
+        // characters after the layer, and the character before each layer.
         let two = Shadow::new()
-            .layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
-            .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50));
+            .inset_layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
+            .dark_inset_geometry(32, 64, 96, 32)
+            .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50))
+            .dark_geometry(-32, -32, 0, -32);
         Shadows::new()
             .raised(two)
             .floating(two)
@@ -5215,6 +5576,13 @@ mod tests {
             ('w', "a10w0w000w0000002t00000000"),
             ('w', "a10w0w000w000000000000000"),
             ('w', "a10w0w000wABCDEF0800000008"),
+            // Counted as having an inset layer or a dark geometry, with neither.
+            ('w', "a300w0w000w0000000000000000"),
+            // A dark inset geometry flag without the geometry it marks.
+            ('w', "a340w0w000w0000000000000000"),
+            // A dark geometry past the packed range, and one cut short.
+            ('w', "a320w0w000w0000000000000000zzzzz"),
+            ('w', "a320w0w000w00000000000000000000"),
             ('b', ""),
             ('b', "w010"),
         ] {

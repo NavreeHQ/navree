@@ -77,7 +77,9 @@ pub enum ThemeFieldKind {
     /// The [`Elevation`](super::Elevation): `"soft"`. A theme without the field is flat.
     Elevation,
     /// A [`Shadow`](super::Shadow): an array of one or two layers, each with `x`, `y`, `blur`,
-    /// `spread`, and a `light` and a `dark` side of a `colour` and an `alpha`.
+    /// `spread`, and a `light` and a `dark` side of a `colour` and an `alpha`; `inset` when it
+    /// is drawn inside the part's edge, and a `dark-geometry` (`x`, `y`, `blur`, `spread` and
+    /// `inset`) when dark mode draws it elsewhere.
     Shadow,
     /// A look: one of its choices.
     Look {
@@ -259,6 +261,10 @@ mod tests {
                     "light": {"colour": "#000000", "alpha": 100},
                     "dark": {"colour": "#ffffff", "alpha": 0}}]),
                 own.clone(),
+                json!([{"x": 0, "y": 1, "blur": 2, "spread": 0,
+                    "light": {"colour": "#0f0d15", "alpha": 4},
+                    "dark": {"colour": "#ffffff", "alpha": 3}, "inset": true,
+                    "dark-geometry": {"x": 32, "y": -32, "blur": 0, "spread": -32, "inset": true}}]),
             ],
             ThemeFieldKind::Look { choices } => text(choices),
             ThemeFieldKind::ColourPair => vec![own.clone()],

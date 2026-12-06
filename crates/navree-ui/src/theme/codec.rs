@@ -1069,9 +1069,12 @@ pub(crate) mod tests {
             )
             .elevation(Elevation::Soft)
             .shadows({
+                // Two layers, each with a dark geometry of its own: the longest a shadow is.
                 let two = Shadow::new()
-                    .layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
-                    .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50));
+                    .inset_layer(-32, 64, 96, 32, (Rgb::WHITE, 100), (Rgb::BLACK, 100))
+                    .dark_inset_geometry(32, 64, 96, 32)
+                    .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50))
+                    .dark_geometry(-32, -32, 0, -32);
                 Shadows::new().raised(two).floating(two).card(two)
             })
             .looks(
@@ -1141,6 +1144,10 @@ pub(crate) mod tests {
         assert!(rust.contains("ChipRoles::new()"), "{rust}");
         assert!(rust.contains("RecordRoles::new()"), "{rust}");
         assert!(rust.contains("TabRoles::new()"), "{rust}");
+        assert!(
+            rust.contains(".dark_inset_geometry(32, 64, 96, 32)"),
+            "{rust}"
+        );
         assert!(rust.contains(".record(RecordSizes::new()"), "{rust}");
         assert!(rust.contains(".tabs(TabSizes::new()"), "{rust}");
         assert!(rust.contains("Tones::new()"), "{rust}");
