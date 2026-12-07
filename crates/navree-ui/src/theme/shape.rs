@@ -319,7 +319,23 @@ impl TextStyle {
 
     /// Its line height, as a multiple of its size: from 1 to 2, to two places.
     pub fn line(mut self, line: f64) -> Self {
-        self.0[1] = Some(scaled(line, 100.0));
+        let value = scaled(line, 100.0);
+        self.0[1] = Some(if (100..=200).contains(&value) {
+            value
+        } else {
+            i32::MIN
+        });
+        self
+    }
+
+    /// Its line height in whole pixels: from 10 to 120 px.
+    pub const fn line_px(mut self, px: u16) -> Self {
+        let value = px as i32;
+        self.0[1] = Some(if value >= LEAST_LINE_PX && value <= MOST_LINE_PX {
+            LINE_PX_OFFSET + value
+        } else {
+            i32::MIN
+        });
         self
     }
 
@@ -4062,6 +4078,12 @@ enum Kind {
 /// What the short form adds to a tracking value, so it is never negative.
 const TRACKING_OFFSET: i32 = 60;
 
+/// What a line-height slot adds to a px value (`10..=120`) so it stays distinct from
+/// ratio hundredths (`100..=200`) while fitting in the same two base-36 digits (`<= 1295`).
+const LINE_PX_OFFSET: i32 = 1000;
+const LEAST_LINE_PX: i32 = 10;
+const MOST_LINE_PX: i32 = 120;
+
 impl Kind {
     /// How many characters a value takes in the short form.
     const fn width(self) -> usize {
@@ -4077,7 +4099,11 @@ impl Kind {
         match self {
             Self::Corner => (0..=MOST_CORNER).contains(&value) || value == PILL,
             Self::Size => (10..=72).contains(&value),
-            Self::Line => (100..=200).contains(&value),
+            Self::Line => {
+                (100..=200).contains(&value)
+                    || (LINE_PX_OFFSET + LEAST_LINE_PX..=LINE_PX_OFFSET + MOST_LINE_PX)
+                        .contains(&value)
+            }
             Self::Weight => matches!(value, 400 | 500 | 600 | 700),
             Self::Tracking => (-60..=100).contains(&value),
             Self::Stroke => (100..=300).contains(&value),
@@ -4112,6 +4138,9 @@ impl Kind {
         match self {
             Self::Corner | Self::Size | Self::Length(..) => {
                 let _ = write!(out, "{value}px");
+            }
+            Self::Line if value >= LINE_PX_OFFSET => {
+                let _ = write!(out, "{}px", value - LINE_PX_OFFSET);
             }
             Self::Line | Self::Stroke => out.push_str(&decimal(value, 2)),
             Self::Weight => {
@@ -4182,6 +4211,7 @@ impl Kind {
         match self {
             Self::Corner if value == PILL => "pill".to_owned(),
             Self::Corner | Self::Size | Self::Length(..) => format!("{value}px"),
+            Self::Line if value >= LINE_PX_OFFSET => format!("{}px", value - LINE_PX_OFFSET),
             Self::Line | Self::Stroke => decimal(value, 2),
             Self::Weight => value.to_string(),
             Self::Tracking => format!("{}em", decimal(value, 3)),
@@ -4204,7 +4234,20 @@ impl Kind {
                 }
                 digits.parse().ok()?
             }
-            Self::Line | Self::Stroke => parse_decimal(text, 2)?,
+            Self::Line => {
+                if let Some(digits) = text.strip_suffix("px") {
+                    if digits.is_empty()
+                        || digits.len() > 3
+                        || !digits.bytes().all(|b| b.is_ascii_digit())
+                    {
+                        return None;
+                    }
+                    LINE_PX_OFFSET + digits.parse::<i32>().ok()?
+                } else {
+                    parse_decimal(text, 2)?
+                }
+            }
+            Self::Stroke => parse_decimal(text, 2)?,
             Self::Weight => {
                 if !text.bytes().all(|b| b.is_ascii_digit()) {
                     return None;
@@ -4903,7 +4946,11 @@ impl Shape {
                 });
                 for ((_, kind, method), value) in FIELD_TABLE.iter().zip(style.0).skip(1) {
                     if let Some(value) = value {
-                        let _ = write!(out, ".{method}({})", kind.rust(value));
+                        if *kind == Kind::Line && value >= LINE_PX_OFFSET {
+                            let _ = write!(out, ".line_px({})", value - LINE_PX_OFFSET);
+                        } else {
+                            let _ = write!(out, ".{method}({})", kind.rust(value));
+                        }
                     }
                 }
                 out.push(')');
@@ -5680,5 +5727,72 @@ mod tests {
             let mut shape = Shape::new();
             assert_eq!(shape.read_group(group, bad), None, "{group}{bad:?}");
         }
+    }
+
+    #[test]
+    fn line_height_in_px_round_trips_through_css_json_short_form_and_rust() {
+        let shape = Shape::new().type_scale(
+            TypeScale::new()
+                .body(TextStyle::px(14).line_px(20))
+                .page_title(TextStyle::px(20).line_px(28))
+                .card_title(TextStyle::px(15).line(1.33)),
+        );
+        assert!(shape.errors().is_empty(), "{:?}", shape.errors());
+
+        let mut css = String::new();
+        shape.css(crate::theme::Theme::NAVREE.spec(), &mut css);
+        assert!(css.contains("--text-body-line:20px"), "{css}");
+        assert!(css.contains("--text-page-title-line:28px"), "{css}");
+        assert!(css.contains("--text-card-title-line:1.33"), "{css}");
+
+        let rust = shape.rust();
+        assert!(rust.contains("TextStyle::px(14).line_px(20)"), "{rust}");
+        assert!(rust.contains("TextStyle::px(20).line_px(28)"), "{rust}");
+        assert!(rust.contains("TextStyle::px(15).line(1.33)"), "{rust}");
+
+        let json = shape.json();
+        assert_eq!(json["text-body-line"], Value::String("20px".to_owned()));
+        assert_eq!(
+            json["text-page-title-line"],
+            Value::String("28px".to_owned())
+        );
+        assert_eq!(
+            json["text-card-title-line"],
+            Value::String("1.33".to_owned())
+        );
+
+        let mut errors = Vec::new();
+        assert_eq!(Shape::from_json(&json, &mut errors), shape);
+        assert!(errors.is_empty(), "{errors:?}");
+
+        let mut form = String::new();
+        shape.form(&mut form);
+        let mut from_form = Shape::new();
+        for group in form[1..].split('-') {
+            from_form
+                .read_group(group.chars().next().unwrap(), &group[1..])
+                .unwrap();
+        }
+        assert_eq!(from_form, shape);
+
+        // Out-of-range ratios and px values are refused without colliding.
+        assert!(
+            !Shape::new()
+                .type_scale(TypeScale::new().body(TextStyle::px(14).line(10.2)))
+                .errors()
+                .is_empty()
+        );
+        assert!(
+            !Shape::new()
+                .type_scale(TypeScale::new().body(TextStyle::px(14).line_px(9)))
+                .errors()
+                .is_empty()
+        );
+        assert!(
+            !Shape::new()
+                .type_scale(TypeScale::new().body(TextStyle::px(14).line_px(121)))
+                .errors()
+                .is_empty()
+        );
     }
 }
