@@ -130,7 +130,7 @@ impl Meta {
         meta
     }
 
-    /// A person by name with their avatar before it: "Lead manager [IQ] Imran Qureshi". Put the
+    /// A person by name with their avatar before it: "Lead manager \[IQ\] Imran Qureshi". Put the
     /// key before the avatar with [`start`](Self::start), which for a person is read out with the
     /// name, not hidden as an icon is. The avatar is hidden from assistive technology: the name
     /// says who it is. Its styles come with the record parts' sheet.
