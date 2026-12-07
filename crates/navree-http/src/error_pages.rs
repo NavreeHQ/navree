@@ -387,7 +387,7 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert(
             header::ACCEPT,
-            HeaderValue::from_str(value).expect("a header"),
+            HeaderValue::from_bytes(value.as_bytes()).expect("a header"),
         );
         preference(&headers)
     }
