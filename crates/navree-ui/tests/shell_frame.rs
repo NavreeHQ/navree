@@ -32,8 +32,24 @@ fn shell_head_replaces_brand_row_and_moves_collapse_toggle_into_head() {
         "collapse button lives in the head: {html}"
     );
     assert!(
-        html.contains(icons::PANEL_LEFT_CLOSE.shapes()),
-        "head toggle uses panel-left-close: {html}"
+        html.contains(icons::ARROW_LEFT_FROM_LINE.shapes()),
+        "head toggle uses arrow-left-from-line by default: {html}"
+    );
+    assert!(
+        !html.contains(icons::PANEL_LEFT_CLOSE.shapes()),
+        "head toggle no longer draws the panel glyph by default: {html}"
+    );
+
+    // Shell::fold_icon overrides the head toggle's icon.
+    let custom_fold = Shell::new("Northwind")
+        .head("Northwind HQ")
+        .fold_icon(icons::PANEL_LEFT_CLOSE)
+        .page("Orders", "/orders")
+        .to_view()
+        .to_html();
+    assert!(
+        custom_fold.contains(icons::PANEL_LEFT_CLOSE.shapes()),
+        "fold_icon overrides the head toggle icon: {custom_fold}"
     );
     assert!(
         html.contains(r#"data-ui-sidebar-trigger="" aria-expanded="true""#),
@@ -492,4 +508,10 @@ fn nav_icon_role_emits_css_and_shell_stylesheets_use_tokens_only() {
             "{slot} missing from 41-shell-parts.css"
         );
     }
+    assert!(
+        parts_css.contains(
+            "[data-slot=sidebar-head] [data-ui-sidebar-trigger] > [data-slot=icon]{transform:scaleX(-1)}"
+        ),
+        "collapsed head toggle flips horizontally in 41-shell-parts.css"
+    );
 }

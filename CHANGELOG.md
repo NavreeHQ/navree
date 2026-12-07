@@ -12,7 +12,8 @@ every `@navree/*` package carries the same version.
 - Application shell frame options (`navree-ui`, `navree-workspace`), each leaving apps that do
   not call it unchanged:
   - `Shell::head` and `AppShell::head` draw a custom title node in the sidebar head in place of
-    the brand row, with the collapse toggle (`panel-left-close`) at its end when `Collapse`
+    the brand row, with the collapse toggle (`arrow-left-from-line` by default, flipped
+    horizontally when folded and configurable via `Shell::fold_icon`) at its end when `Collapse`
     allows folding; on wide screens the top bar drops its own toggle and divider and is omitted
     on pages with no crumbs, top-bar content or top-bar actions. `WorkspaceSwitcher::heading`
     (`SwitcherVariant::Heading`, `navree-workspace`) draws the current workspace's name as that

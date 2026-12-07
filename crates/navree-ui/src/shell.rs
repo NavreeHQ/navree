@@ -771,6 +771,7 @@ pub struct Shell {
     logo_style: LogoStyle,
     badge: Option<Node>,
     head: Option<Node>,
+    fold_icon: Icon,
     header_slot: Option<Node>,
     footer_slot: Option<Node>,
     home: Href,
@@ -802,6 +803,7 @@ impl Shell {
             logo_style: LogoStyle::Tile,
             badge: None,
             head: None,
+            fold_icon: icons::ARROW_LEFT_FROM_LINE,
             header_slot: None,
             footer_slot: None,
             home: Href::from("/"),
@@ -1046,6 +1048,26 @@ impl Shell {
     #[must_use]
     pub fn head(mut self, node: impl Into<Node>) -> Self {
         self.head = Some(node.into());
+        self
+    }
+
+    /// Sets the icon drawn on the sidebar head's collapse toggle (`arrow-left-from-line`
+    /// by default, mirrored horizontally when folded to its icon rail).
+    ///
+    /// ```
+    /// use navree_ui::{Shell, icons};
+    ///
+    /// let html = Shell::new("Northwind")
+    ///     .head("Northwind HQ")
+    ///     .fold_icon(icons::PANEL_LEFT_CLOSE)
+    ///     .page("Orders", "/orders")
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(icons::PANEL_LEFT_CLOSE.shapes()));
+    /// ```
+    #[must_use]
+    pub fn fold_icon(mut self, glyph: Icon) -> Self {
+        self.fold_icon = glyph;
         self
     }
 
@@ -1326,7 +1348,7 @@ impl Shell {
                 .children((
                     el("div").slot("sidebar-head-title").child(node.clone()),
                     (self.collapse != Collapse::Never).then(|| {
-                        Button::icon_only(icons::PANEL_LEFT_CLOSE, "Toggle sidebar")
+                        Button::icon_only(self.fold_icon, "Toggle sidebar")
                             .variant(ButtonVariant::Ghost)
                             .size(Size::Sm)
                             .attr("data-ui-sidebar-trigger", "")
