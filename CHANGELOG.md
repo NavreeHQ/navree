@@ -9,6 +9,31 @@ every `@navree/*` package carries the same version.
 
 ### Added
 
+- Application shell frame options (`navree-ui`, `navree-workspace`), each leaving apps that do
+  not call it unchanged:
+  - `Shell::head` and `AppShell::head` draw a custom title node in the sidebar head in place of
+    the brand row, with the collapse toggle (`panel-left-close`) at its end when `Collapse`
+    allows folding; on wide screens the top bar drops its own toggle and divider and is omitted
+    on pages with no crumbs, top-bar content or top-bar actions. `WorkspaceSwitcher::heading`
+    (`SwitcherVariant::Heading`, `navree-workspace`) draws the current workspace's name as that
+    16 px bold head title, opening the switch menu on click when the user has more than one
+    workspace and rendering plain text with one.
+  - `Button::field` (for `Command::trigger(..).field()`, `navree-ui`) renders the command
+    palette trigger as a bordered search field with the shortcut split into separate keys joined
+    by `+` (`Ctrl` `+` `K`).
+  - `NavGroup::ruled` draws a dotted rule above an unlabelled group's items (labelled groups
+    keep their label and rule), `NavGroup::foot` pins groups in order to the sidebar's foot above
+    the person row under a dotted rule, `NavItem::flyout` adds a trailing `›` chevron while
+    keeping the link, and `UserMenu::sign_out` adds a power icon button named `"Sign out"` at the
+    end of the person row that posts with the CSRF token.
+  - `AppPage::header_end` places nodes at the end of the page header's title row after its
+    actions; in a shell with a head, top bars with breadcrumbs are borderless with a crumb-sized
+    chevron separator, and a bar with nothing in it is drawn on phones only (for the fold button); and
+    `components::Bell` draws a 32 px square soft-accent bell button with an 8 px warning unread
+    dot, an unread-count accessible name and a popover.
+  - `Roles::nav_icon` (`--nav-icon`, `navree-ui`) colours sidebar item icons independently of
+    `nav-fg`, falling back to `nav-fg` / `currentColor` when unset, checked at 3:1 against the
+    sidebar surface (`ink-1`) and hover (`ink-2`), and reset inside `[data-inverse]`.
 - `#[form(type_past_max)]` on a text field or a textarea (`navree-ui`, `FormField::type_past_max`):
   the browser lets typing run past the length rule's most (no `maxlength`), so a person sees all
   they typed and the field's error says why. The server holds the post to the rule as before.

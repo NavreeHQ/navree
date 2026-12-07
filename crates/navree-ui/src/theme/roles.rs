@@ -39,13 +39,13 @@ pub(crate) type Pair = (Rgb, Rgb);
 /// The key the tones are stored under, beside the roles.
 const TONES_KEY: &str = "tones";
 
-/// How many roles live in the `-r` segment: the plain ones (including `link`), then the
-/// inverse surface's five parts. A key stays with its role, so a role added later takes the
-/// next key, not the next place: the short form lists the roles by key.
-const ROLES: usize = 16;
+/// How many roles live in the `-r` segment: the plain ones (including `link` and `nav-icon`),
+/// then the inverse surface's five parts. A key stays with its role, so a role added later
+/// takes the next key, not the next place: the short form lists the roles by key.
+const ROLES: usize = 17;
 
 /// Where the inverse surface's parts start in [`TABLE`].
-const INVERSE: usize = 11;
+const INVERSE: usize = 12;
 
 /// Indices into [`TABLE`] for roles referenced by name.
 const CARD: usize = 0;
@@ -54,6 +54,7 @@ const SHELL_MUTED: usize = 3;
 const NAV_FG: usize = 7;
 const NAV_FG_CURRENT: usize = 8;
 const LINK: usize = 10;
+const NAV_ICON: usize = 11;
 
 /// One role in the `-r` segment.
 struct Role {
@@ -107,6 +108,7 @@ const TABLE: [Role; ROLES] = [
     declared(role("nav-fg-current", Token::Fg, 'n', "nav_text_current")),
     decorative(role("crumb-sep", Token::Fg3, 'o', "breadcrumb_separator")),
     declared(role("link", Token::Fg, 'p', "link")),
+    declared(role("nav-icon", Token::Fg2, 'q', "nav_icon")),
     role("inverse", Token::Ink1, 'h', "surface"),
     role("inverse-raised", Token::Ink2, 'i', "raised"),
     role("inverse-line", Token::Line, 'j', "line"),
@@ -117,17 +119,17 @@ const TABLE: [Role; ROLES] = [
 /// The tokens a role sets inside the inverse surface: the inverse parts' own, then the
 /// plain roles the surface takes over. Index by [`TABLE`].
 fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
-    match at {
+    match at.checked_sub(INVERSE) {
         // The surface: the page and cards, the text on the accent, cards and fields.
-        11 => (
+        Some(0) => (
             &[Token::Ink0, Token::Ink1, Token::AccentInk],
             &[CARD, FIELD],
         ),
         // Raised: hover and selected, the segment's track and chosen tab, a selected row.
-        12 => (&[Token::Ink2, Token::Ink3], &[4, 5, 6]),
-        13 => (&[Token::Line, Token::Line2], &[]),
+        Some(1) => (&[Token::Ink2, Token::Ink3], &[4, 5, 6]),
+        Some(2) => (&[Token::Line, Token::Line2], &[]),
         // The text, and the accent: on a dark card the primary button is the text's colour.
-        14 => (
+        Some(3) => (
             &[
                 Token::Fg,
                 Token::Fg1,
@@ -137,7 +139,7 @@ fn inverse_tokens(at: usize) -> (&'static [Token], &'static [usize]) {
             ],
             &[2, NAV_FG_CURRENT],
         ),
-        15 => (&[Token::Fg2, Token::Fg3], &[SHELL_MUTED, NAV_FG]),
+        Some(4) => (&[Token::Fg2, Token::Fg3], &[SHELL_MUTED, NAV_FG, NAV_ICON]),
         _ => (&[], &[]),
     }
 }
@@ -1343,7 +1345,7 @@ impl Default for Roles {
 }
 
 impl Roles {
-    /// The longest `-r` short-form segment: `-r` plus 16 roles × 13 bytes.
+    /// The longest `-r` short-form segment: `-r` plus 17 roles × 13 bytes.
     pub(crate) const PLAIN_FORM_MOST: usize = 2 + ROLES * 13;
 
     /// The longest `-p` short-form segment: `-p` plus each part role's 14 bytes.
@@ -1431,6 +1433,23 @@ impl Roles {
     /// selected filter chip's count (`--link`). Without it, `fg`.
     pub const fn link(self, light: Rgb, dark: Rgb) -> Self {
         self.with(LINK, light, dark)
+    }
+
+    /// The icon of a sidebar link at rest and on hover (`--nav-icon`), checked at 3:1 against
+    /// the sidebar surface and its hover. Without it, the link's own colour (`nav-fg`, then
+    /// `fg-2` at rest, and `fg` on hover).
+    ///
+    /// ```
+    /// use navree_ui::theme::{Rgb, Roles, Theme, ThemeId};
+    ///
+    /// let theme = Theme::NAVREE
+    ///     .renamed(ThemeId::parse("kesar").unwrap(), "Kesar")
+    ///     .with_roles(Roles::new().nav_icon(Rgb::hex(0x0b5cad), Rgb::hex(0x93c5fd)))
+    ///     .unwrap();
+    /// assert!(theme.css().unwrap().contains("--nav-icon:light-dark(#0b5cad,#93c5fd)"));
+    /// ```
+    pub const fn nav_icon(self, light: Rgb, dark: Rgb) -> Self {
+        self.with(NAV_ICON, light, dark)
     }
 
     /// The inverse surface's colours, in place of any set before.
@@ -1601,8 +1620,8 @@ impl Roles {
         out
     }
 
-    /// Measures every declared-pair role (`nav-fg`, `nav-fg-current`, `link` and the part
-    /// roles) only in the pairs it is drawn in, for one palette.
+    /// Measures every declared-pair role (`nav-fg`, `nav-fg-current`, `nav-icon`, `link` and
+    /// the part roles) only in the pairs it is drawn in, for one palette.
     fn check_declared(&self, palette: &Palette, side: Side, out: &mut Vec<(String, String)>) {
         let plain = |at: usize| self.plain[at].map(|pair| pick(pair, side));
         let part = |at: usize| self.parts[at].map(|pair| pick(pair, side));
@@ -1638,6 +1657,12 @@ impl Roles {
         if let Some(nav_fg) = plain(NAV_FG) {
             check_declared_pair("nav-fg", (nav_fg, "nav-fg"), sidebar, 4.5, side, out);
             check_declared_pair("nav-fg", (nav_fg, "nav-fg"), ink2, 4.5, side, out);
+        }
+
+        // nav-icon: sidebar item icon on sidebar surface (ink-1) and hover (ink-2), 3:1.
+        if let Some(nav_icon) = plain(NAV_ICON) {
+            check_declared_pair("nav-icon", (nav_icon, "nav-icon"), sidebar, 3.0, side, out);
+            check_declared_pair("nav-icon", (nav_icon, "nav-icon"), ink2, 3.0, side, out);
         }
 
         // nav-fg-current / nav-current: on the current item (nav-current or ink-3).
@@ -2743,6 +2768,7 @@ pub(crate) mod tests {
             .nav_text_current(Rgb::hex(0x0b4ea2), Rgb::hex(0x93c5fd))
             .breadcrumb_separator(light_line, dark_line)
             .link(light_accent, dark_accent)
+            .nav_icon(light_accent, dark_accent)
             .buttons(
                 ButtonRoles::new()
                     .fill(Rgb::hex(0xe5e8e6), Rgb::hex(0x16201b))
@@ -2984,6 +3010,63 @@ pub(crate) mod tests {
             scope.contains(";--nav-fg:light-dark(#3d3d3a,#b5b5b0)"),
             "{scope}"
         );
+        assert!(
+            scope.contains(";--nav-icon:light-dark(#3d3d3a,#b5b5b0)"),
+            "{scope}"
+        );
+    }
+
+    #[test]
+    fn nav_icon_checks_at_three_to_one_against_sidebar_and_hover() {
+        let spec = Theme::NAVREE.spec();
+        // ~4:1 on ink-1 and ink-2 in both palettes: below 4.5:1, passes 3:1.
+        let passes = Roles::new()
+            .nav_icon(Rgb::hex(0x767676), Rgb::hex(0x767676))
+            .errors(spec);
+        assert!(passes.is_empty(), "{passes:?}");
+
+        // Too faint in light mode: refused against both ink-1 and ink-2 at 3:1.
+        let faint_light = Roles::new()
+            .nav_icon(Rgb::hex(0xbbbbbb), Rgb::hex(0x93c5fd))
+            .errors(spec);
+        assert!(
+            faint_light.iter().any(|(at, what)| at == "nav-icon"
+                && what.contains("on ink-1")
+                && what.contains("3:1")),
+            "{faint_light:?}"
+        );
+        assert!(
+            faint_light.iter().any(|(at, what)| at == "nav-icon"
+                && what.contains("on ink-2")
+                && what.contains("3:1")),
+            "{faint_light:?}"
+        );
+
+        // Passes ink-1 (3.07:1) but falls short on hover ink-2 (2.89:1) in light mode.
+        let hover_only = Roles::new()
+            .nav_icon(Rgb::hex(0x8e8e8e), Rgb::hex(0x93c5fd))
+            .errors(spec);
+        assert!(
+            hover_only.iter().any(|(at, what)| at == "nav-icon"
+                && what.contains("on ink-2")
+                && what.contains("3:1")),
+            "{hover_only:?}"
+        );
+        assert!(
+            !hover_only.iter().any(|(_, what)| what.contains("on ink-1")),
+            "{hover_only:?}"
+        );
+
+        // Too dark in dark mode: refused in dark.
+        let faint_dark = Roles::new()
+            .nav_icon(Rgb::hex(0x0b5cad), Rgb::hex(0x333333))
+            .errors(spec);
+        assert!(
+            faint_dark.iter().any(|(at, what)| at == "nav-icon"
+                && what.contains("in dark")
+                && what.contains("3:1")),
+            "{faint_dark:?}"
+        );
     }
 
     #[test]
@@ -3218,11 +3301,15 @@ pub(crate) mod tests {
                 .collect();
             assert!(!reads.is_empty(), "{} is read by no rule", role.name);
             for fallback in reads {
+                let expected = if role.name == "nav-icon" {
+                    "currentColor)".to_owned()
+                } else {
+                    format!("var(--{}))", role.stands_for.name())
+                };
                 assert!(
-                    fallback.starts_with(&format!("var(--{}))", role.stands_for.name())),
-                    "{} falls back to {fallback:.20}, not {}",
-                    role.name,
-                    role.stands_for.name()
+                    fallback.starts_with(&expected),
+                    "{} falls back to {fallback:.20}, not {expected}",
+                    role.name
                 );
             }
         }

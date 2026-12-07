@@ -26,6 +26,7 @@
 }
 :is([data-slot=sidebar-item],[data-slot=sidebar-sub-item])[aria-current=page]{color:var(--nav-fg-current,var(--fg))}
 :is([data-slot=sidebar-item],[data-slot=sidebar-sub-item])[aria-current=page]{background:var(--nav-current,var(--ink-3));font-size:var(--text-nav-current-size);font-weight:var(--text-nav-current-weight,500);line-height:var(--text-nav-current-line);letter-spacing:var(--text-nav-current-tracking);font-family:var(--text-nav-current-face);box-shadow:var(--nav-current-shadow,var(--shadow-raised));&:focus-visible{box-shadow:var(--btn-focus-shadow,var(--nav-current-shadow,var(--shadow-raised)))}}
+:is([data-slot=sidebar-item],[data-slot=sidebar-sub-item]):not([aria-current=page]) > [data-slot=icon]:first-child{color:var(--nav-icon,currentColor)}
 [data-slot=sidebar-label]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-slot=sidebar-count]{--nav-count-c:var(--shell-muted,var(--fg-3));display:var(--nav-count-display,inline);align-items:center;justify-content:center;height:var(--nav-count-h,auto);padding:0 var(--nav-count-px,0);border-radius:var(--nav-count-radius,0);background:var(--nav-count-bg,transparent);color:var(--nav-count-fg,var(--nav-count-c));font-size:var(--text-sidebar-count-size,12px);font-weight:var(--text-sidebar-count-weight,400);line-height:var(--text-sidebar-count-line);letter-spacing:var(--text-sidebar-count-tracking);font-family:var(--text-sidebar-count-face,var(--font-mono))}
 [data-slot=sidebar-sub]{display:flex;flex-direction:column;gap:.125rem;margin:.125rem 0 0 1rem;padding-inline-start:.5rem;border-inline-start:1px solid var(--line)}
@@ -34,6 +35,10 @@
 [data-slot=sidebar-inset]{display:flex;flex:1;flex-direction:column;min-width:0}
 [data-slot=sidebar-overlay]{display:none}
 [data-slot=topbar]{position:sticky;top:0;z-index:10;display:flex;flex:none;align-items:center;gap:.5rem;height:var(--topbar-h);padding:0 var(--topbar-px,.75rem);border-bottom:1px solid var(--line);background:var(--ink-0)}
+/* In a shell whose sidebar has a head, a top bar carrying crumbs drops its bottom rule and joins them with a chevron at the crumb's size. */
+[data-slot=topbar][data-head]:has([data-slot=breadcrumb] li + li){border-bottom-color:transparent;
+  & [data-slot=breadcrumb] li + li::before{content:"";width:1em;height:1em;flex:none;color:var(--crumb-sep,var(--fg-3));background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+}
 [data-slot=topbar-spacer]{flex:1}
 /* A page's own part in the middle of the bar: three columns, the outer two of equal width. */
 [data-slot=topbar][data-centred]{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
@@ -98,5 +103,7 @@
 
 /* What a page keeps for wide screens only: a table column, one pane of two. */
 @media (max-width:767px){[data-hide-mobile]{display:none}}
+/* What a page keeps for phones only: the top bar and its fold button when the sidebar has a head. */
+@media (min-width:768px){[data-phone-only]{display:none}}
 /* A pane of a page with two: on wide screens it stays in view and scrolls on its own. */
 @media (min-width:768px){[data-pane]{position:sticky;top:calc(var(--topbar-h) + var(--page-pad));align-self:start;max-height:calc(100dvh - var(--topbar-h) - 2 * var(--page-pad));overflow:auto;scrollbar-width:thin}}

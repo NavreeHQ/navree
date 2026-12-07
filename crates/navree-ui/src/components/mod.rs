@@ -9,6 +9,7 @@
 mod actions;
 mod activity;
 mod app_blocks;
+mod bell;
 mod carousel;
 mod checklist;
 mod choice_cards;
@@ -63,6 +64,7 @@ pub use app_blocks::{
     AuthLayout, BreathingGuide, BreathingLabels, ChartSkeleton, CopyField, DayPager, Dock,
     DockItem, InfoMark, InfoTip,
 };
+pub use bell::Bell;
 pub use carousel::{Carousel, CarouselHeight, CarouselLabels, CarouselSlide};
 pub use checklist::{Checklist, ChecklistItem, ChecklistVariant};
 pub use choice_cards::{ChoiceCard, ChoiceCards, ChoiceCardsVariant};
