@@ -79,8 +79,8 @@ pub mod prelude {
     pub use crate::upload::{Upload, UploadLabels, UploadLimits, UploadedFile};
     pub use crate::{
         AppPage, AppShell, Cmd, Collapse, Element, FilterBar, Form, IntoNodes, NavGroup, NavItem,
-        Node, Options, Shell, ShellLayout, TableRow, TestView, UiModule, UserMenu, Validate, View,
-        el,
+        Node, Options, Shell, ShellLayout, SubNav, SubNavGroup, SubNavItem, TableRow, TestView,
+        UiModule, UserMenu, Validate, View, el,
     };
 }
 
@@ -182,7 +182,7 @@ pub use select::{
 pub use shell::{
     AppPage, AppShell, Collapse, LogoStyle, ModuleBuilderShellExt, NativeClient, NativeFamily,
     NativeShellPart, NativeShellParts, NativeSignIn, NavGroup, NavItem, Shell, ShellLayout,
-    ShellNavItem, UserMenu,
+    ShellNavItem, SubNav, SubNavGroup, SubNavItem, UserMenu,
 };
 pub use sortable::{
     Arranged, GridColumns, GridFit, GridOrder, GridTile, Landing, ListState, Move, MoveError,

@@ -10,7 +10,8 @@ use navree_ui::shell::SIDEBAR_COOKIE;
 use navree_ui::theme::{Rgb, Roles, Theme, ThemeId};
 use navree_ui::{
     Avatar, AvatarShape, Button, Collapse, Command, NavGroup, NavItem, Node, PopupAlign, Presence,
-    RecordPager, Shell, ShellLayout, Side, Size, Stack, UserMenu, Uses, el, icons, measure, render,
+    RecordPager, Shell, ShellLayout, Side, Size, Stack, SubNav, SubNavGroup, SubNavItem, UserMenu,
+    Uses, el, icons, measure, render,
 };
 
 #[test]
@@ -502,6 +503,9 @@ fn nav_icon_role_emits_css_and_shell_stylesheets_use_tokens_only() {
         "[data-slot=page-header-end]",
         "[data-slot=bell]",
         "[data-slot=bell-dot]",
+        "[data-slot=subnav]",
+        "[data-slot=subnav-head]",
+        "[data-slot=subnav-item]",
     ] {
         assert!(
             parts_css.contains(slot),
@@ -521,5 +525,64 @@ fn nav_icon_role_emits_css_and_shell_stylesheets_use_tokens_only() {
     assert!(
         parts_css.contains("color:var(--fg-2);font-size:13px;font-weight:500"),
         "command-field uses secondary text ink at 13px/500 in 41-shell-parts.css"
+    );
+}
+
+#[test]
+fn subnav_renders_beside_sidebar_with_active_prefix_match_and_search_palette() {
+    let nav = SubNav::new("Settings")
+        .action("All", "/settings")
+        .search("settings-find", "Search settings")
+        .group(
+            SubNavGroup::new("General")
+                .item(SubNavItem::new("Profile", "/settings/profile").icon(icons::USER))
+                .item(
+                    SubNavItem::new("Roles", "/settings/roles")
+                        .icon(icons::LOCK)
+                        .caption("Access rules")
+                        .badge("4"),
+                ),
+        );
+    let html = Shell::new("Kesar")
+        .head("Kesar HQ")
+        .page("Roles", "/settings/roles/admin?tab=access")
+        .subnav(nav)
+        .to_view()
+        .to_html();
+
+    let aside_end = html.find("</aside>").unwrap();
+    let subnav_start = html
+        .find(r#"<nav data-slot="subnav" aria-label="Settings">"#)
+        .unwrap();
+    let inset_start = html.find(r#"<div data-slot="sidebar-inset">"#).unwrap();
+    assert!(
+        aside_end < subnav_start && subnav_start < inset_start,
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"<h2 data-slot="subnav-title">Settings</h2>"#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"<a data-slot="subnav-action" href="/settings">All</a>"#),
+        "{html}"
+    );
+    assert!(html.contains(r#"commandfor="settings-find""#), "{html}");
+    assert!(html.contains(r#"id="settings-find""#), "{html}");
+    assert!(
+        html.contains(r#"<a data-slot="subnav-item" href="/settings/roles" aria-current="page">"#),
+        "prefix matching marks /settings/roles current for /settings/roles/admin: {html}"
+    );
+    assert!(
+        !html.contains(r#"href="/settings/profile" aria-current="page""#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"<span data-slot="subnav-caption">Access rules</span>"#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"<span data-slot="subnav-badge">4</span>"#),
+        "{html}"
     );
 }
