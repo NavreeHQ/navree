@@ -25,6 +25,7 @@ use crate::html::Href;
 use crate::icons::{self, Icon};
 use crate::node::{Element, IntoNodes, Node, Uses, el};
 use crate::op::ToastTone;
+use crate::select::{Command, CommandGroup, CommandItem};
 use crate::theme::{Appearance, Density, Face, Mode, Theme, ThemeMenu, ThemeSetting};
 use crate::view::View;
 
@@ -552,6 +553,308 @@ impl NavGroup {
             catch_up: false,
         });
         self
+    }
+}
+
+/// One link in a section's secondary navigation ([`SubNav`]).
+#[derive(Clone, Debug)]
+pub struct SubNavItem {
+    label: Cow<'static, str>,
+    href: Href,
+    glyph: Option<Icon>,
+    caption: Option<Cow<'static, str>>,
+    badge: Option<Cow<'static, str>>,
+    current: Option<bool>,
+}
+
+impl SubNavItem {
+    /// A link in a secondary navigation column.
+    pub fn new(label: impl Into<Cow<'static, str>>, href: impl Into<Href>) -> Self {
+        Self {
+            label: label.into(),
+            href: href.into(),
+            glyph: None,
+            caption: None,
+            badge: None,
+            current: None,
+        }
+    }
+
+    /// Sets the leading icon.
+    #[must_use]
+    pub fn icon(mut self, glyph: Icon) -> Self {
+        self.glyph = Some(glyph);
+        self
+    }
+
+    /// Adds a quiet line beneath the label.
+    #[must_use]
+    pub fn caption(mut self, caption: impl Into<Cow<'static, str>>) -> Self {
+        self.caption = Some(caption.into());
+        self
+    }
+
+    /// Adds a trailing pill label at the end of the row.
+    #[must_use]
+    pub fn badge(mut self, badge: impl Into<Cow<'static, str>>) -> Self {
+        self.badge = Some(badge.into());
+        self
+    }
+
+    /// Overrides whether this item is marked current in place of path matching.
+    #[must_use]
+    pub fn current(mut self, current: bool) -> Self {
+        self.current = Some(current);
+        self
+    }
+
+    fn score(&self, path: &str) -> usize {
+        let href = self.href.as_str();
+        let href = href.split(['?', '#']).next().unwrap_or(href);
+        if href == path {
+            return href.len() + 1;
+        }
+        if href != "/"
+            && path
+                .strip_prefix(href)
+                .is_some_and(|rest| rest.starts_with('/'))
+        {
+            return href.len();
+        }
+        0
+    }
+
+    fn to_node(&self, path: &str, best: usize) -> Element {
+        let active = self.current.unwrap_or(best > 0 && self.score(path) == best);
+        let text = el("span").slot("subnav-text").children((
+            el("span").slot("subnav-label").child(self.label.clone()),
+            self.caption
+                .clone()
+                .map(|c| el("span").slot("subnav-caption").child(c)),
+        ));
+        let link = el("a")
+            .slot("subnav-item")
+            .href(self.href.clone())
+            .attr_opt("aria-current", active.then_some("page"))
+            .children((
+                self.glyph.map(icon),
+                text,
+                self.badge
+                    .clone()
+                    .map(|b| el("span").slot("subnav-badge").child(b)),
+            ));
+        el("li").child(link)
+    }
+}
+
+/// A labelled or plain group of links in a [`SubNav`].
+#[derive(Clone, Debug)]
+pub struct SubNavGroup {
+    label: Option<Cow<'static, str>>,
+    items: Vec<SubNavItem>,
+}
+
+impl SubNavGroup {
+    /// A group headed `label`.
+    pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
+        Self {
+            label: Some(label.into()),
+            items: Vec::new(),
+        }
+    }
+
+    /// A group with no heading.
+    pub fn plain() -> Self {
+        Self {
+            label: None,
+            items: Vec::new(),
+        }
+    }
+
+    /// Adds a link to the group.
+    #[must_use]
+    pub fn item(mut self, item: SubNavItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    /// Adds links to the group.
+    #[must_use]
+    pub fn items(mut self, items: impl IntoIterator<Item = SubNavItem>) -> Self {
+        self.items.extend(items);
+        self
+    }
+}
+
+/// A secondary navigation column drawn beside the page inside the app shell
+/// ([`AppPage::subnav`]): for areas with their own hierarchy of pages (such as a
+/// settings area or workspace section).
+///
+/// ```
+/// use navree_ui::{Shell, SubNav, SubNavGroup, SubNavItem, icons};
+///
+/// let nav = SubNav::new("Settings")
+///     .action("All", "/settings")
+///     .group(
+///         SubNavGroup::new("General")
+///             .item(SubNavItem::new("Profile", "/settings/profile").icon(icons::USER)),
+///     );
+/// let html = Shell::new("Kesar")
+///     .page("Profile", "/settings/profile")
+///     .subnav(nav)
+///     .to_view()
+///     .to_html();
+/// assert!(html.contains(r#"data-slot="subnav""#));
+/// assert!(html.contains(r#"aria-current="page""#));
+/// ```
+#[derive(Clone, Debug)]
+pub struct SubNav {
+    label: Cow<'static, str>,
+    title: Option<Cow<'static, str>>,
+    action: Option<(Cow<'static, str>, Href)>,
+    search: Option<(String, Cow<'static, str>)>,
+    groups: Vec<SubNavGroup>,
+}
+
+impl SubNav {
+    /// A secondary navigation column named `label` (used for both `aria-label` and its heading).
+    pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
+        let label = label.into();
+        Self {
+            title: Some(label.clone()),
+            label,
+            action: None,
+            search: None,
+            groups: Vec::new(),
+        }
+    }
+
+    /// Sets a visible heading different from the accessible `aria-label`.
+    #[must_use]
+    pub fn title(mut self, title: impl Into<Cow<'static, str>>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    /// Omits the visible heading row while keeping the accessible `aria-label`.
+    #[must_use]
+    pub fn untitled(mut self) -> Self {
+        self.title = None;
+        self
+    }
+
+    /// Adds a trailing link in the heading row (for example, `"All"` back to the section home).
+    #[must_use]
+    pub fn action(mut self, label: impl Into<Cow<'static, str>>, href: impl Into<Href>) -> Self {
+        self.action = Some((label.into(), href.into()));
+        self
+    }
+
+    /// Adds a search box that opens a filterable command palette over this navigation's items.
+    /// The dialog has no global `Ctrl/Cmd+K` binding, so it does not compete with the app's own.
+    #[must_use]
+    pub fn search(mut self, id: impl Into<String>, label: impl Into<Cow<'static, str>>) -> Self {
+        self.search = Some((id.into(), label.into()));
+        self
+    }
+
+    /// Adds a group of links.
+    #[must_use]
+    pub fn group(mut self, group: SubNavGroup) -> Self {
+        self.groups.push(group);
+        self
+    }
+
+    /// Adds groups of links.
+    #[must_use]
+    pub fn groups(mut self, groups: impl IntoIterator<Item = SubNavGroup>) -> Self {
+        self.groups.extend(groups);
+        self
+    }
+
+    fn to_node(&self, path: &str) -> Element {
+        let best = self
+            .groups
+            .iter()
+            .flat_map(|group| group.items.iter())
+            .map(|item| item.score(path))
+            .max()
+            .unwrap_or(0);
+        let head = (self.title.is_some() || self.action.is_some()).then(|| {
+            el("div").slot("subnav-head").children((
+                self.title
+                    .clone()
+                    .map(|title| el("h2").slot("subnav-title").child(title)),
+                self.action
+                    .clone()
+                    .map(|(label, href)| el("a").slot("subnav-action").href(href).child(label)),
+            ))
+        });
+        let search = self.search.as_ref().map(|(id, label)| {
+            let mut palette = Command::new(id.clone())
+                .title(self.label.as_ref())
+                .placeholder(label.as_ref())
+                .shortcut(false);
+            for group in &self.groups {
+                let to_cmd = |item: &SubNavItem| {
+                    let mut ci = CommandItem::link(item.label.as_ref(), item.href.clone());
+                    if let Some(glyph) = item.glyph {
+                        ci = ci.icon(glyph);
+                    }
+                    if let Some(caption) = &item.caption {
+                        ci = ci.description(caption.as_ref());
+                    }
+                    ci
+                };
+                match &group.label {
+                    Some(group_label) => {
+                        let mut cg = CommandGroup::new(group_label.as_ref());
+                        for item in &group.items {
+                            cg = cg.item(to_cmd(item));
+                        }
+                        palette = palette.group(cg);
+                    }
+                    None => {
+                        for item in &group.items {
+                            palette = palette.item(to_cmd(item));
+                        }
+                    }
+                }
+            }
+            let trigger = el("button")
+                .slot("command-field")
+                .attr("type", "button")
+                .attr("command", "show-modal")
+                .attr("commandfor", id.clone())
+                .children((
+                    icon(icons::SEARCH),
+                    el("span").child(label.clone()),
+                    el("span")
+                        .slot("command-keys")
+                        .attr("data-hint", "keyboard")
+                        .child(el("kbd").slot("kbd").child("/")),
+                ));
+            el("div").slot("subnav-search").children((trigger, palette))
+        });
+        let mut rows: Vec<Element> = Vec::new();
+        for group in &self.groups {
+            if let Some(label) = &group.label {
+                rows.push(
+                    el("li")
+                        .slot("subnav-group")
+                        .attr("role", "presentation")
+                        .child(label.clone()),
+                );
+            }
+            for item in &group.items {
+                rows.push(item.to_node(path, best));
+            }
+        }
+        el("nav")
+            .slot("subnav")
+            .attr("aria-label", self.label.clone())
+            .uses(Uses::SHELL_PARTS)
+            .children((head, search, el("ul").slot("subnav-list").child(rows)))
     }
 }
 
@@ -1576,6 +1879,8 @@ pub struct AppPage {
     pager: Option<Node>,
     /// Nodes at the end of the page header's title row, after its actions.
     header_end: Vec<Node>,
+    /// Secondary section navigation drawn beside the sidebar.
+    subnav: Option<SubNav>,
 }
 
 impl AppPage {
@@ -1627,8 +1932,16 @@ impl AppPage {
             presence: None,
             pager: None,
             header_end: Vec::new(),
+            subnav: None,
             shell,
         }
+    }
+
+    /// Draws a secondary navigation column beside the page, between the app's sidebar
+    /// and the page's top bar and content.
+    pub fn subnav(mut self, subnav: SubNav) -> Self {
+        self.subnav = Some(subnav);
+        self
     }
 
     /// Draws `steps` inside the page header, under a hairline across its width: the journey the
@@ -2260,6 +2573,8 @@ impl AppPage {
                 heading,
                 std::mem::take(&mut self.body),
             ));
+        let subnav_path = self.path.split(['?', '#']).next().unwrap_or(&self.path);
+        let subnav = self.subnav.take().map(|nav| nav.to_node(subnav_path));
         let wrapper = el("div")
             .slot("sidebar-wrapper")
             .attr("data-ui-keep-attrs", "data-collapsed data-mobile-open")
@@ -2289,6 +2604,7 @@ impl AppPage {
                     },
                 ),
                 el("div").slot("sidebar-overlay"),
+                subnav,
                 el("div").slot("sidebar-inset").children((topbar, main)),
             ));
         let title = shell.document_title(self.document_title.as_deref().unwrap_or(&self.title));
