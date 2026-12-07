@@ -514,4 +514,12 @@ fn nav_icon_role_emits_css_and_shell_stylesheets_use_tokens_only() {
         ),
         "collapsed head toggle flips horizontally in 41-shell-parts.css"
     );
+    assert!(
+        parts_css.contains("height:var(--field-sm,var(--control-sm,1.75rem))"),
+        "command-field uses the small field height token in 41-shell-parts.css"
+    );
+    assert!(
+        parts_css.contains("color:var(--fg-2);font-size:13px;font-weight:500"),
+        "command-field uses secondary text ink at 13px/500 in 41-shell-parts.css"
+    );
 }
