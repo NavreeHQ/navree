@@ -1,6 +1,42 @@
 
 # cargo-vet audits file
 
+[[audits.amq-protocol]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "10.6.3 -> 10.9.0"
+notes = "Diff read. Bumps amq-protocol-tcp, amq-protocol-types and amq-protocol-uri to 10.9.0, serde to 1.0.220 and MSRV to 1.91.0; adds rustls-aws-lc-rs, rustls-ring and rustls-webpki-root-certs feature aliases; build.rs sets AMQ_PROTOCOL_README for doctests and writes OUT_DIR/protocol.rs when codegen runs with AMQ_PROTOCOL_CODEGEN_DIR; Credentials redacts passwords in Debug, encodes SASL Plain and RabbitCrDemo from raw bytes without UTF-8 loss, and adds try_sasl_auth_string rejecting NUL in SASL PLAIN or oversized AMQPLAIN; AMQPFrame and AMQPRawFrame redact payloads, headers and auth secrets in Debug, add validate, is_valid, serialized_len, frame_len, method_struct_frame_len and Discard, enforce channel-0 rules in gen_frame, turn malformed frame payloads into hard parse errors, and add connection::Tune::negotiate and AMQPClass metadata helpers. No unsafe, no network or process I/O."
+
+[[audits.amq-protocol-tcp]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "10.6.3 -> 10.9.0"
+notes = "Diff read. Bumps amq-protocol-uri to 10.9.0, async-rs to 0.8.4, tcp-stream to 0.34.17, tracing to 0.1.30 and MSRV to 1.91.0; adds rustls feature aliases; ensure_tls_backend checks tcp_stream::HAS_TLS and HAS_ASYNC_TLS and refuses amqps:// with ErrorKind::Unsupported before opening a socket when no TLS backend is compiled in; honors query.connection_timeout() with 0 treated as none. No unsafe, no build script."
+
+[[audits.amq-protocol-types]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "10.6.3 -> 10.9.0"
+notes = "Diff read. Bumps serde to 1.0.220, serde_json to 1.0.50 and MSRV to 1.91.0; enforces MAX_FIELD_NESTING (64 levels) across parsing, serialization, JSON conversion and serde deserialization of FieldTable and FieldArray; refuses ShortString values over 255 bytes or containing NUL and lengths exceeding u32::MAX during serialization; adds ShortString::truncated, is_sendable_short_string, Redacted formatting helper and AMQPFlags::bytes. No unsafe, no build script, no I/O."
+
+[[audits.amq-protocol-uri]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "10.6.3 -> 10.9.0"
+notes = "Diff read. Bumps amq-protocol-types to 10.9.0, percent-encoding to 2.3.2, url to 2.5.9 and MSRV to 1.91.0; redacts AMQPUserInfo password in Debug; parses opaque virtual hosts without dot-segment collapsing, preserves explicit empty credentials and IPv6 or hostless authorities, rejects missing ://, fragments, backslashes in host or port, NUL in host, vhost or SASL-PLAIN credentials and vhosts over 255 bytes, treats connection_timeout=0 as None, and strips input credentials from parse error messages. No unsafe, no build script, no I/O."
+
+[[audits.anyhow]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.104 -> 1.0.105"
+notes = "Diff read. Qualifies $crate::__private::Err in ensure!, uses NonNull::from(Box::leak(ptr)) in Own::new, and adds boxed_reallocate_boxed in the BoxedError vtable so converting an already-boxed error unboxes the inner Box<dyn StdError + Send + Sync> instead of double-boxing. Unsafe is confined to the Own<ErrorImpl<BoxedError>> cast matching that vtable. No new dependencies, no build script change, no I/O."
+
+[[audits.array-const-fn-init]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+version = "0.1.1"
+notes = "Read in full (one 84-line proc-macro file). Zero dependencies, no unsafe, no build script, no file, environment, network or process access; parses fn_ident; N tokens and emits a literal array [fn_ident(0usize), ..., fn_ident((N - 1)usize)]. Published by haraldh."
+
 [[audits.async-nats]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -24,6 +60,18 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "4.6.7 -> 4.6.9"
 notes = "Diff read. Documentation links and URLs only in src; clap_derive is pinned to 4.6.9 and clap_builder stays at 4.6.7. forbid(unsafe_code), no build script, no I/O. Published by epage, as 4.6.7 was."
+
+[[audits.clap]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "4.6.9 -> 4.6.10"
+notes = "Diff read. Updates clap_builder pin from 4.6.7 to 4.6.10 and the changelog URL in src/lib.rs; no other code change. forbid(unsafe_code), no build script, no I/O. Published by epage, as 4.6.9 was."
+
+[[audits.clap_builder]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "4.6.7 -> 4.6.10"
+notes = "Diff read. Bumps optional unicase to 2.10.0 along with anstyle-query and anstream floors; propagates transitive argument overrides in Parser when a matched argument overrides another; minor lint and doc updates. forbid(unsafe_code), no build script, no new I/O. Published by epage."
 
 [[audits.clap_derive]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -78,6 +126,60 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.16.0 -> 0.16.1"
 notes = "Diff read. Follows HarfBuzz 15.2.0. AAT state machines record which glyphs can trigger an action (a walk over the reachable states, each visited once) and skip a subtable when the buffer holds none of them; kern format 0 gets a pair filter; kerx and GPOS may run together; skipped glyphs are charged one unit per 32, and the work and length budgets are raised (up to 65536 operations per glyph, a buffer up to 512 times its input); the Arabic stretch pass counts copies in i64 and caps a run at 256 glyphs; vowel constraints look across default ignorables; the USE and Arabic PUA tables are regenerated; Buffer gains push_latin1, push_utf16 and a not-found glyph. Indexes and counts taken from font data stay checked. forbid(unsafe_code), no dependency change, no build script, no I/O (font files are included by tests only). Published by dfrg, as 0.16.0 was."
+
+[[audits.harfrust]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.16.1 -> 0.16.2"
+notes = "Diff read. Adds an opt-in wasm feature (disabled in this tree) embedding a fuel- and memory-bounded wasmi 0.41.3 host for fonts with a Wasm table; charges non-advancing AAT state-machine transitions against Buffer::max_ops and halts subtable loops when the budget is spent; subtracts vertical kerning advances and offsets in kern and kerx; binary-searches sorted clusters in Buffer::set_masks and adds safe slice pointer and length accessors; skips Indic Ra + Halant reph during broken-syllable dotted-circle insertion; updates the USE table and legacy Arabic default UVS lookup. forbid(unsafe_code), no build script, no file, network or process I/O. Published by dfrg, as 0.16.1 was."
+
+[[audits.hashbrown]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.17.1 -> 0.17.2"
+notes = "Diff read. Uses std::hash::RandomState, frees custom allocator storage when dropping an empty table, uses wrapping arithmetic in ProbeSeq::move_next, replaces the invalid_mut shim with core::ptr::without_provenance_mut and cfg_if! with cfg_select!, and widens impl blocks independent of the default hasher or allocator. Existing raw-table and SIMD unsafe invariants are unchanged; no build script, no new dependencies, no I/O."
+
+[[audits.hickory-net]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.26.3 -> 0.26.4"
+notes = "Diff read. Tightens DNSSEC delegation and NSEC3 opt-out validation, preserves CNAME chain ordering across validation, adds NetError::is_transport_error, supports RFC 8484 DoH GET ?dns= base64url query decoding alongside POST Content-Type checks across HTTP/1.1, HTTP/2 and HTTP/3, and refines TCP, UDP and multiplexer exchange error classification. No build script, no unsafe added."
+
+[[audits.hickory-proto]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.26.3 -> 0.26.4"
+notes = "Diff read. Updates optional prefix-trie to 0.10; adds NSEC3::try_new and NSEC3PARAM::try_new (and serde validation) rejecting salt or next-hashed-owner-name values over 255 bytes; reserves wire space for the EDNS OPT record before emitting answers, authorities and additionals so truncated responses retain OPT per RFC 6891; caps initial Vec::with_capacity for decoded query counts at 8; adds RFC 4398 mnemonic FromStr and Display and multi-token base64 parsing for CERT records. No build script, no unsafe."
+
+[[audits.hickory-resolver]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.26.3 -> 0.26.4"
+notes = "Diff read. Bumps system-configuration to 0.8 on Apple targets; refines the caching client, hosts lookup, name-server pool transport error handling and recursor delegation bailiwick and cache handling. No build script, no unsafe added."
+
+[[audits.http]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.5.0 -> 1.6.0"
+notes = "Diff read. Rejects non-ASCII bytes (>= 0x80) in HeaderValue::from_str and TryFrom<String> while keeping obs-text in HeaderValue::from_bytes, rejects double quotes in HeaderName::from_lowercase and from_static, validates long string header names during HeaderMap lookups, rejects trailing bytes in Authority::from_static, matches http and https schemes case-insensitively and omits an asterisk path when scheme or authority is set, drains extra values before unlinking in OccupiedEntry::insert_mult, fixes iterator size_hint, boxes cold HeaderMap fields and adds HeaderMap::retain. No build script, no new dependencies, no I/O."
+
+[[audits.hyper]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.12.0 -> 1.13.0"
+notes = "Diff read. Seeds the HTTP/1 client dispatch readiness channel once and tracks wanting state alongside Receiver::poll_close draining in-flight envelopes, omits Connection: close on 101 Switching Protocols responses when keep-alive is disabled, returns an error instead of panicking in write_body_and_end when a body stream is not at EOF, rejects bare LF in HTTP/1 chunked trailers, and exposes client::conn::http2::Builder::executor. No build script, no new runtime dependencies, no new unsafe."
+
+[[audits.ipnet]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "2.12.2 -> 2.12.3"
+notes = "Diff read. Rejects leading-zero IPv4 octets and compressed IPv6 addresses with too many groups, requires a colon in the IPv6 schemars pattern, enables stack formatting under heapless in serde, gates aggregate behind alloc, removes the Box<dyn FnMut> allocation in read_ip_net, and replaces deprecated integer boundary helpers. No unsafe, no build script, no I/O."
+
+[[audits.lapin]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "4.12.3 -> 4.13.0"
+notes = "Diff read. Bumps amq-protocol to 10.7 and async-rs to 0.8.13; grows I/O ring buffers on demand up to negotiated frame_max (defaulting an unlimited URI frame_max to 16 MiB and rejecting oversized frames) and fixes wrapped-buffer grow copies and rollback length restoration; validates method arguments and publish headers before queueing so NUL short strings fail only the caller; serializes publish tag assignment with frame queueing and tracks multi-waiter barriers and unreported errors in Acknowledgements; enforces per-channel Channel.Flow deferral; delivers Events outside the registry lock in emission order; enforces connection_timeout on async connects, cancels dropped connect futures, detaches stopped InternalRPCHandle instances, schedules secret refresh at half validity, and redacts credentials and payloads from Debug and tracing output. No unsafe; build.rs only runs optional codegen-internal."
 
 [[audits.lettre]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -157,6 +259,12 @@ criteria = "safe-to-deploy"
 delta = "0.2.18 -> 0.2.19"
 notes = "Diff read. __pin_project_make_drop_impl requires an empty project_replace slot on the PinnedDrop arm so project_replace and PinnedDrop cannot be combined, checks that $self_ty is the projected struct through an invariant &mut *mut $ident<..> parameter, and emits GeneratedDrop, DetectDrop and verify_drop when the PinnedDrop impl carries attributes so a hand-written Drop is still rejected when cfg disables PinnedDrop; __pin_project_make_unpin_impl matches literal Unpin in #[project(!Unpin)]. Compile-time checks only: no runtime dependencies, no build script, no I/O. Published from github:taiki-e/pin-project-lite."
 
+[[audits.prefix-trie]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.8.4 -> 0.10.2"
+notes = "Diff read. Replaces the binary pointer trie with a 5-bit stride TreeBitMap using tiered flat NodeAllocator and CellAllocator<T> tables (UnsafeCell<Vec<MaybeUninit<T>>> with a panic-safe CloneGuard), adds array-const-fn-init 0.1.1, smallvec 1.15.2 and optional rkyv 0.8 (disabled in this tree, with bytecheck bounds and depth checks), composable TrieView set operations and ORTC routing-table aggregation. Unsafe is confined to initialized-slot indexing and cloning in CellAllocator, Table Send and Sync, TrieView cursor internals and optional rkyv checks. No build script, no file, network, environment or process I/O."
+
 [[audits.prost]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -199,6 +307,12 @@ criteria = "safe-to-deploy"
 delta = "1.8.1 -> 1.8.2"
 notes = "Diff reviewed. Closes synchronous Connection and resets its parser on unrecoverable reply parse errors; ignores unsolicited RESP3 SUnsubscribe pushes while awaiting non-subscription replies; tracks per-shard invalidation counts in ShardedLRU so replies invalidated in flight are not cached; wakes async cluster pending queues via poll_recv, follows hostless MOVED and ASK redirects, routes MSETEX by first key and refreshes cluster routing; rejects out-of-range integer and double conversions in FromRedisValue, converts RESP3 doubles for big-number types, accepts -1 data_received on Role::Replica and adjusts TLS feature gates. No new dependencies, no build script, no unsafe. Same publisher as 1.8.1."
 
+[[audits.redis]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.8.2 -> 1.8.3"
+notes = "Diff read. Closes synchronous Connection on any failed or timed-out non-empty write, drops push_sender after sending disconnect and reconnects closed sync cluster nodes; keeps polling reconnect and in-flight futures while async cluster slot recovery awaits conn_lock and holds the write lock across refresh_slots_locked; sends FT.CREATE FILTER expressions unquoted; rejects node certificates without a tls_mode in SentinelClientBuilder::build. No unsafe, no build script."
+
 [[audits.regex]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -229,17 +343,35 @@ criteria = "safe-to-deploy"
 delta = "7.5.4 -> 7.5.5"
 notes = "Diff reviewed. Extracts restore_terminal_configuration on Unix (tcsetattr) and Windows (SetConsoleMode) and calls it before raise(SIGINT) or GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0) in send_signal_sigint so terminal echo and mode flags are restored when the default signal action exits before Drop. No new dependencies, no build script. Same publisher as 7.5.4."
 
+[[audits.rustls-connector]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.23.9 -> 0.23.12"
+notes = "Diff read. Bumps MSRV and dependency floors, selects the configured or process-level rustls crypto provider cleanly, tightens certificate and configuration helpers and async futures-io TLS stream handling, and adds local TLS tests. No unsafe, no build script."
+
 [[audits.selectors]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.41.0 -> 0.43.0"
 notes = "Diff read. Element must be Copy and is passed by value through matching, with the clones removed; the Parser methods take &str names; the unsafe OpaqueElement::as_const_ptr gives way to a safe to_ptr; a subtree filter hashes into a 64-bit mask with shifts below the word size; FxHashMap is hashbrown's map with the same Fx hasher (new dependency hashbrown 0.17); servo_arc 0.6. No unsafe added, no build script, no I/O. Published by Loirooriol, as 0.41.0 was."
 
+[[audits.serde_json]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.154 -> 1.0.157"
+notes = "Diff read. Validates RawValue::from_borrowed and RawValue::from_owned so deserializing RawValue through Map or non-string deserializers rejects leading or trailing whitespace, trailing tokens or multiple values, and nested $serde_json::private::RawValue keys including hex-escaped forms; peeks before consuming boolean map keys so invalid multibyte keys stay intact in error reports; drops the f.to_string() fallback after zmij in arbitrary_precision Number formatting; buffers small writes in a 128-byte stack array in Display for Value (str::from_utf8_unchecked over complete UTF-8 serializer writes); build.rs writes a version-suffixed doc-hidden test trait alias into OUT_DIR/private.rs. No new runtime dependencies, no network or process I/O."
+
 [[audits.servo_arc]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.5.0 -> 0.6.0"
 notes = "Diff read. Safety sections on five existing unsafe functions whose bodies are unchanged, deref and borrow written through coercion, the hand-written ne removed, HeaderSlice::is_empty added, ArcBorrow::ptr_eq through ptr::eq. No unsafe body changes, no dependencies, no build script. Published by Loirooriol, as 0.5.0 was."
+
+[[audits.sha2]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.11.1 -> 0.11.3"
+notes = "Diff read. Renames K32 and K64 round constants to SHA256_RK and SHA512_RK, gives sha2_backend cfg precedence over sha2_256_backend and sha2_512_backend, updates the explicit aarch64-sha2 compress signature, gates vrev32q_u8 and vrev64q_u8 on target_endian = little for big-endian AArch64, fixes 32-bit RISC-V sha512/riscv_zknh/unroll, and refactors soft, riscv_zknh and x86-avx2 SHA-512 schedules. Unsafe is target-feature-gated SIMD intrinsics only; no build script, no I/O."
 
 [[audits.skrifa]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -313,11 +445,29 @@ criteria = "safe-to-deploy"
 delta = "3.0.9 -> 3.0.10"
 notes = "Diff reviewed. Adds a scan flag to FixupContext::rightmost_subexpression_precedence_impl in src/fixup.rs so scan_right skips redundant subexpression walks across nested binary, unary, range and let expressions, plus test updates. No new dependencies, no build script, no unsafe, no I/O. Same publisher as 3.0.9."
 
+[[audits.system-configuration]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.7.0 -> 0.8.0"
+notes = "Diff read. Bumps core-foundation dependency from 0.9 to 0.10 in Cargo.toml; zero Rust source changes, no build script."
+
+[[audits.tcp-stream]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.34.14 -> 0.34.19"
+notes = "Diff read. Replaces zero-length socket readiness probes on Unix, Windows and WASI with rustix 1.1.6 poll, MSG_PEEK | MSG_DONTWAIT, FIONREAD and take_error checks; adds connect_with_timeouts, per-address connect_timeout, zero-timeout rejection, HAS_TLS and HAS_ASYNC_TLS constants, and rustls-futures in default features; redacts Identity and OwnedIdentity in Debug, rejects NUL bytes in TLS domains and PKCS#12 passwords, parses PEM certificates and keys through a shared parser (skipping TRUSTED CERTIFICATE, enforcing DER certificate shape in rustls, validating unencrypted PKCS#8 DER via optional pkcs8 0.11 in Zeroizing buffers, and passing explicit empty passphrases when OpenSSL is enabled so encrypted PEM never prompts on a terminal), and orders PKCS#12 extra certificates leaf-to-root. No unsafe, no build script."
+
 [[audits.trybuild]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-run"
 delta = "1.0.122 -> 1.0.125"
 notes = 'Diff reviewed. Forwards workspace profile and cargo-features tables into generated test manifests, probes -Zthreads=1 support on nightly rustc, streams cargo build stderr through std::io::pipe while building dependencies, and passes --config=term.color="always" when stderr is a terminal without NO_COLOR or TERM=dumb. Dev-only UI test harness; no unsafe. Same publisher as 1.0.122.'
+
+[[audits.trybuild]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-run"
+delta = "1.0.125 -> 1.0.126"
+notes = "Diff read. Moves project.zthreads = zthreads_supported(project) into cargo::prepare in src/cargo.rs instead of Runner::run in src/run.rs; no other code change, no unsafe."
 
 [[audits.url]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -366,6 +516,12 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "9.7.0 -> 9.8.2"
 notes = "Diff read. Extraction is rewritten to stay under the destination: on Unix every directory on the way is opened from its parent with openat and O_NOFOLLOW, files are created with openat, O_NOFOLLOW and mode 0600 and must be regular files with one link, symlinks are made with symlinkat, modes are set through the open descriptor (the path-based chmod fallback is gone), and a partial file is removed only when its device and inode match; on Windows the directories are held open, reparse points other than a list of cloud and deduplication tags are refused, and leaves are deleted by handle. The checks 9.7.0 made on .., absolute targets and symlink hops all remain. Directories already on the way are made owner-writable. Reading refuses a multi-disk end record and bounds the entry count by the directory size; writing sums extra-field lengths with checked arithmetic. The unsafe is libc and Win32 calls with checked results. The windows-sys range now starts at 0.60 and zstd-rs is an opt-in feature; no new crates, no build script; only test code starts a process. Published from github:zip-rs/zip2."
+
+[[audits.zip]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "9.8.2 -> 9.9.0"
+notes = "Diff read. Adds optional jiff-1 (jiff 1.0, disabled in this tree) alongside jiff-02 for DateTime conversions; stores AesEncryption::aes_extra_field_start as Option<u64> instead of Option<usize> for archives larger than 4 GiB; rejects truncated Zip64ExtendedInformation trailing bytes; rejects duplicate ZIP64 (0x0001), UnicodePath (0x7075) and AES (0x9901, including custom extra fields) headers during consistency validation; strips stale UnicodePath extra fields on raw_copy_file_rename_internal; deduplicates custom 0x0001 fields in replace_zip64_extra_field. No new unsafe, no build script."
 
 [[trusted.rusqlite]]
 criteria = "safe-to-deploy"

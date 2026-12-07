@@ -88,7 +88,7 @@ impl Redirect {
 
 impl IntoResponse for Redirect {
     fn into_response(self) -> Response {
-        match HeaderValue::try_from(self.location) {
+        match HeaderValue::from_bytes(self.location.as_bytes()) {
             Ok(location) => (self.status, [(LOCATION, location)]).into_response(),
             Err(error) => (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response(),
         }
