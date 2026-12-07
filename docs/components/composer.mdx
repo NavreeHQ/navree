@@ -20,24 +20,26 @@ struct NewNote {
     pinned: bool,
 }
 
-Composer::new("Add to the activity")
-    .kind(ComposerKind::new("Note", icons::NOTEBOOK_PEN, "?add=note").current(true))
-    .kind(ComposerKind::new("Call log", icons::PHONE, "?add=call"))
-    .kind(ComposerKind::new("Follow-up", icons::CALENDAR_PLUS, "?add=follow-up"))
-    .kind(ComposerKind::new("Email", icons::MAIL, "?add=email").locked(true))
-    .end(Button::ghost("Templates").size(Size::Xs).icon(icons::FILE_TEXT))
-    .form(
-        FormView::<NewNote>::new()
-            .post("/leads/7/notes")
-            .submit("Save note")
-            .composer(
-                ComposerFoot::new()
-                    .attach("Attach a file", "?add=note&attach=1")
-                    .mention("Mention a colleague")
-                    .pin("pinned", "Pin")
-                    .hint(vec!["Ctrl", "Enter"], "to save"),
-            ),
-    )
+fn composer() -> Composer {
+    Composer::new("Add to the activity")
+        .kind(ComposerKind::new("Note", icons::NOTEBOOK_PEN, "?add=note").current(true))
+        .kind(ComposerKind::new("Call log", icons::PHONE, "?add=call"))
+        .kind(ComposerKind::new("Follow-up", icons::CALENDAR_PLUS, "?add=follow-up"))
+        .kind(ComposerKind::new("Email", icons::MAIL, "?add=email").locked(true))
+        .end(Button::ghost("Templates").size(Size::Xs).icon(icons::FILE_TEXT))
+        .form(
+            FormView::<NewNote>::new()
+                .post("/leads/7/notes")
+                .submit("Save note")
+                .composer(
+                    ComposerFoot::new()
+                        .attach("Attach a file", "?add=note&attach=1")
+                        .mention("Mention a colleague")
+                        .pin("pinned", "Pin")
+                        .hint(vec!["Ctrl", "Enter"], "to save"),
+                ),
+        )
+}
 ```
 
 A page that draws a composer links the small `activity` module and the `activity-styles` sheet. The module sends the form on Ctrl+Enter or Cmd+Enter from any of its fields and puts an `@` at the caret when the mention button is pressed. Without it the form is a plain form that posts with its submit button.
