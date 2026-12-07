@@ -57,7 +57,7 @@ pub enum ThemeFieldKind {
     Corner,
     /// A text size: 10 to 72 px.
     Size,
-    /// A line height: 1 to 2, to two places, such as `"1.25"`.
+    /// A line height: 1 to 2 (to two places, such as `"1.25"`), or 10 to 120 px (such as `"20px"`).
     Line,
     /// A weight: `"400"`, `"500"`, `"600"` or `"700"`.
     Weight,
@@ -107,7 +107,7 @@ impl ThemeFieldKind {
             Self::Colour => ColourError::Format.to_string(),
             Self::Corner => "A corner takes 0 to 32 px, or a pill.".to_owned(),
             Self::Size => "A text size takes 10 to 72 px.".to_owned(),
-            Self::Line => "A line height takes 1 to 2, to two places.".to_owned(),
+            Self::Line => "A line height takes 1 to 2 (to two places), or 10 to 120 px.".to_owned(),
             Self::Weight => "A weight is 400, 500, 600 or 700.".to_owned(),
             Self::Tracking => "Tracking takes -0.06 to 0.1 em, to three places.".to_owned(),
             Self::Face => "A face is text, display or mono.".to_owned(),
@@ -247,7 +247,7 @@ mod tests {
             }
             ThemeFieldKind::Corner => text(&["0px", "32px", "pill"]),
             ThemeFieldKind::Size => text(&["10px", "72px"]),
-            ThemeFieldKind::Line => text(&["1", "2", "1.25"]),
+            ThemeFieldKind::Line => text(&["1", "2", "1.25", "10px", "120px"]),
             ThemeFieldKind::Weight => text(&["400", "500", "600", "700"]),
             ThemeFieldKind::Tracking => text(&["-0.06em", "0.1em", "0em"]),
             ThemeFieldKind::Face => text(&["text", "display", "mono"]),

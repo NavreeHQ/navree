@@ -218,8 +218,39 @@ impl Row {
     }
 }
 
+/// One column track of a [`Grid::tracks`] grid: a share of remaining width (`Fr`) or a
+/// fixed width in pixels (`Px`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Track {
+    /// Share of remaining width, clamped to `1..=12` (`1fr`..`12fr`).
+    Fr(u8),
+    /// Fixed width in pixels, snapped to the nearest supported step
+    /// (`240`, `300`, `320`, `368`).
+    Px(u16),
+}
+
+/// The fixed track widths `styles/extra/app-blocks.css` provides.
+const TRACK_PX_STEPS: [u16; 4] = [240, 300, 320, 368];
+
+impl Track {
+    fn attr(self) -> String {
+        match self {
+            Self::Fr(part) => part.clamp(1, 12).to_string(),
+            Self::Px(px) => {
+                let nearest = TRACK_PX_STEPS
+                    .into_iter()
+                    .min_by_key(|step| step.abs_diff(px))
+                    .unwrap_or(320);
+                format!("{nearest}px")
+            }
+        }
+    }
+}
+
 /// A grid of columns, one column on phones: equal ([`cols`](Self::cols)), as many as fit
-/// ([`fit`](Self::fit)) or in a ratio ([`ratio`](Self::ratio)).
+/// ([`fit`](Self::fit)), in a ratio ([`ratio`](Self::ratio)) or with mixed fixed and fluid
+/// tracks ([`tracks`](Self::tracks)).
 #[derive(Clone, Debug)]
 #[must_use]
 pub struct Grid {
@@ -296,6 +327,37 @@ impl Grid {
         for (at, part) in parts.iter().enumerate() {
             let name = ["data-c1", "data-c2", "data-c3", "data-c4"][at];
             el = el.attr(name, part.to_string());
+        }
+        Self { el }
+    }
+
+    /// A grid of mixed fluid and fixed-width columns: `[Track::Fr(1), Track::Px(320)]` for a
+    /// fluid main column beside a 320 px rail. Two to four columns; one column under 768 px,
+    /// in the order given.
+    ///
+    /// ```
+    /// use navree_ui::{Grid, Text, Track, render};
+    ///
+    /// let grid = Grid::tracks([Track::Fr(1), Track::Px(320)])
+    ///     .children((Text::new("Main"), Text::new("Aside")));
+    /// let html = render(&grid.into());
+    /// assert!(html.contains(r#"data-ratio="2" data-c1="1" data-c2="320px""#));
+    /// ```
+    pub fn tracks(tracks: impl IntoIterator<Item = Track>) -> Self {
+        let tracks: Vec<Track> = tracks.into_iter().take(4).collect();
+        let mut el = el("div")
+            .slot("grid")
+            .attr("data-gap", "4")
+            .uses(Uses::APP_BLOCKS);
+        if tracks.len() < 2 {
+            return Self {
+                el: el.attr("data-cols", "1"),
+            };
+        }
+        el = el.attr("data-ratio", tracks.len().to_string());
+        for (at, track) in tracks.iter().enumerate() {
+            let name = ["data-c1", "data-c2", "data-c3", "data-c4"][at];
+            el = el.attr(name, track.attr());
         }
         Self { el }
     }
@@ -467,5 +529,28 @@ mod ratio_tests {
         );
         let plain = render(&Grid::cols(2).children(("a", "b")).into());
         assert!(!plain.contains("data-align"));
+    }
+
+    #[test]
+    fn a_tracks_grid_mixes_fluid_and_fixed_px_columns_with_css_rules() {
+        let html = render(&Grid::tracks([Track::Fr(1), Track::Px(320)]).into());
+        assert!(
+            html.starts_with(
+                r#"<div data-slot="grid" data-gap="4" data-ratio="2" data-c1="1" data-c2="320px">"#
+            ),
+            "{html}"
+        );
+        let snapped = render(&Grid::tracks([Track::Px(241), Track::Fr(2), Track::Px(367)]).into());
+        assert!(
+            snapped.contains(r#"data-ratio="3" data-c1="240px" data-c2="2" data-c3="368px""#),
+            "{snapped}"
+        );
+        let css = include_str!("../../styles/extra/app-blocks.css");
+        for column in 1..=4 {
+            for px in TRACK_PX_STEPS {
+                let rule = format!(r#"[data-c{column}="{px}px"]{{--c{column}:{px}px}}"#);
+                assert!(css.contains(&rule), "{rule}");
+            }
+        }
     }
 }
