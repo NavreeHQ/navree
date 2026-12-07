@@ -149,6 +149,7 @@ button[data-slot=switcher-heading]{display:inline-flex;align-items:center;paddin
 @media (min-width:768px){
   [data-collapsed] > [data-slot=sidebar]{
     & [data-slot=sidebar-head]{justify-content:center;padding:0}
+    & [data-slot=sidebar-head] [data-ui-sidebar-trigger] > [data-slot=icon]{transform:scaleX(-1)}
     & [data-slot=sidebar-head-title],& [data-slot=sidebar-chevron]{display:none}
     & [data-slot=sidebar-group-rule]{margin-inline:.25rem}
     & [data-slot=sidebar-foot-groups]::before{inset-inline:.25rem}
