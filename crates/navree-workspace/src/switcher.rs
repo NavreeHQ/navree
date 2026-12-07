@@ -48,6 +48,11 @@ pub enum SwitcherVariant {
     /// the end, in the theme's `card` colour and `field` corner. Made for
     /// the sidebar's header slot, whose rows it lines up with.
     Card,
+    /// The workspace's name as a bold 16 px title for
+    /// [`Shell::head`](navree_ui::Shell::head): clicking opens the switch
+    /// menu when the user has more than one workspace; with one workspace
+    /// (or none) it renders as plain text with no menu.
+    Heading,
 }
 
 /// A button showing the current workspace, and a menu of the user's
@@ -157,9 +162,40 @@ impl WorkspaceSwitcher {
     }
 
     /// Sets how the button is drawn: [`SwitcherVariant::Button`] by default,
-    /// or [`SwitcherVariant::Card`].
+    /// [`SwitcherVariant::Card`], or [`SwitcherVariant::Heading`].
     pub fn variant(mut self, variant: SwitcherVariant) -> Self {
         self.variant = variant;
+        self
+    }
+
+    /// Draws the current workspace's name as a bold 16 px sidebar head title
+    /// ([`SwitcherVariant::Heading`]), opening the existing switch menu on click
+    /// when the user has more than one workspace; with one workspace it renders
+    /// as plain text with no menu.
+    ///
+    /// ```
+    /// use navree_ui::{Node, render};
+    /// use navree_workspace::WorkspaceSwitcher;
+    ///
+    /// let multi = WorkspaceSwitcher::new("Northwind")
+    ///     .workspace("nw", "Northwind", true)
+    ///     .workspace("kesar", "Kesar", false)
+    ///     .heading();
+    /// let html = render(&Node::from(multi));
+    /// assert!(html.contains(r#"<button data-slot="switcher-heading""#));
+    /// assert!(html.contains(r#"popovertarget="ui-workspace-switcher""#));
+    ///
+    /// let single = WorkspaceSwitcher::new("Northwind")
+    ///     .workspace("nw", "Northwind", true)
+    ///     .heading();
+    /// let html = render(&Node::from(single));
+    /// assert_eq!(
+    ///     html,
+    ///     r#"<span data-slot="switcher-heading" title="Northwind">Northwind</span>"#
+    /// );
+    /// ```
+    pub fn heading(mut self) -> Self {
+        self.variant = SwitcherVariant::Heading;
         self
     }
 
@@ -258,6 +294,7 @@ impl WorkspaceSwitcher {
         let button = match self.variant {
             SwitcherVariant::Button => button.slot("button").attr("data-variant", "outline"),
             SwitcherVariant::Card => button.slot("switcher-card").uses(Uses::SHELL_PARTS),
+            SwitcherVariant::Heading => button.slot("switcher-heading").uses(Uses::SHELL_PARTS),
         };
         let button = button
             .attr("type", "button")
@@ -278,6 +315,7 @@ impl WorkspaceSwitcher {
                     icon(icons::CHEVRONS_UP_DOWN),
                 ))
                 .into(),
+            SwitcherVariant::Heading => button.child(el("span").child(self.current.clone())).into(),
             SwitcherVariant::Button => button
                 .children((
                     el("span").child(self.current.clone()),
@@ -300,6 +338,14 @@ fn decorative(media: Node) -> Node {
 
 impl From<WorkspaceSwitcher> for Node {
     fn from(switcher: WorkspaceSwitcher) -> Self {
+        if switcher.variant == SwitcherVariant::Heading && switcher.choices.len() <= 1 {
+            return el("span")
+                .slot("switcher-heading")
+                .attr("title", switcher.current.clone())
+                .uses(Uses::SHELL_PARTS)
+                .child(switcher.current)
+                .into();
+        }
         let trigger = switcher.trigger();
         let items: Vec<Node> = if switcher.choices.is_empty() {
             vec![
@@ -591,5 +637,39 @@ mod tests {
         ));
         assert!(!html.contains("_csrf"), "{html}");
         assert!(!html.contains(r#"name="next""#), "{html}");
+    }
+
+    // As a heading: a button opening the existing switch menu when there are
+    // several workspaces, and plain text with no menu when there is only one.
+    #[test]
+    fn heading_switches_when_multiple_and_is_plain_text_when_single() {
+        let multi = Node::from(agra().heading());
+        assert!(navree_ui::measure(&multi).uses.has(Uses::SHELL_PARTS));
+        assert!(navree_ui::measure(&multi).uses.has(Uses::OVERLAY));
+        let html = render(&multi);
+        let (trigger, menu) = halves(&html);
+        assert_eq!(
+            trigger,
+            r#"<button data-slot="switcher-heading" type="button" id="ui-workspace-switcher-trigger" popovertarget="ui-workspace-switcher" aria-haspopup="dialog" title="Agra Traders"><span>Agra Traders</span></button>"#
+        );
+        assert_eq!(menu, halves(&render(&Node::from(agra()))).1);
+
+        let single = Node::from(
+            WorkspaceSwitcher::new("Agra Traders")
+                .workspace("agra", "Agra Traders", true)
+                .heading(),
+        );
+        assert!(navree_ui::measure(&single).uses.has(Uses::SHELL_PARTS));
+        assert!(!navree_ui::measure(&single).uses.has(Uses::OVERLAY));
+        assert_eq!(
+            render(&single),
+            r#"<span data-slot="switcher-heading" title="Agra Traders">Agra Traders</span>"#
+        );
+
+        let none = Node::from(WorkspaceSwitcher::new("Agra Traders").heading());
+        assert_eq!(
+            render(&none),
+            r#"<span data-slot="switcher-heading" title="Agra Traders">Agra Traders</span>"#
+        );
     }
 }

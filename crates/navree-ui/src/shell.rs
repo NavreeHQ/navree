@@ -45,6 +45,8 @@ pub(crate) use native::{PageNote, contributed as native_contributed, routes as n
 struct Slots<'a> {
     /// The person at the foot.
     user: Option<&'a UserMenu>,
+    /// What stands in the head row, in place of the brand row.
+    head: Option<&'a Node>,
     /// What stands under the brand.
     header: Option<&'a Node>,
     /// The badge at the end of the brand row.
@@ -213,6 +215,7 @@ pub struct NavItem {
     sub: Vec<NavItem>,
     prefetch: Prefetch,
     current: Option<bool>,
+    flyout: bool,
 }
 
 /// When a sidebar link is fetched ahead of a click.
@@ -238,6 +241,7 @@ impl NavItem {
             sub: Vec::new(),
             prefetch: Prefetch::No,
             current: None,
+            flyout: false,
         }
     }
 
@@ -298,6 +302,29 @@ impl NavItem {
         self
     }
 
+    /// Draws a chevron (`›`) at the end of the item, signalling a submenu or section
+    /// reached through it. The link itself works as before.
+    ///
+    /// ```
+    /// use navree_ui::{NavGroup, NavItem, Shell, icons};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .group(
+    ///         NavGroup::plain()
+    ///             .item(NavItem::new("Settings", "/settings").icon(icons::SETTINGS).flyout()),
+    ///     )
+    ///     .page("Home", "/")
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"href="/settings""#));
+    /// assert!(html.contains(r#"<span data-slot="sidebar-chevron" aria-hidden="true">"#));
+    /// ```
+    #[must_use]
+    pub fn flyout(mut self) -> Self {
+        self.flyout = true;
+        self
+    }
+
     /// How well this item's link matches `path`: longer is better.
     fn score(&self, path: &str, home: &str) -> usize {
         let href = self.href.as_str();
@@ -340,12 +367,23 @@ impl NavItem {
                 "data-ui-prefetch",
                 (self.prefetch == Prefetch::Eager).then_some("eager"),
             )
+            .uses(if self.flyout {
+                Uses::SHELL_PARTS
+            } else {
+                Uses::NONE
+            })
             .children((
                 self.glyph.map(icon),
                 el("span").slot("sidebar-label").child(self.label.clone()),
                 self.count
                     .clone()
                     .map(|count| el("span").slot("sidebar-count").child(count)),
+                self.flyout.then(|| {
+                    el("span")
+                        .slot("sidebar-chevron")
+                        .attr("aria-hidden", "true")
+                        .child(icon(icons::CHEVRON_RIGHT))
+                }),
             ));
         let sub = (!self.sub.is_empty()).then(|| {
             el("ul").slot("sidebar-sub").child(
@@ -365,6 +403,8 @@ pub struct NavGroup {
     label: Option<Cow<'static, str>>,
     items: Vec<NavItem>,
     live: Option<GroupLive>,
+    ruled: bool,
+    foot: bool,
 }
 
 /// Where a live group fetches itself again, and the stream that tells it to; or where a
@@ -385,6 +425,8 @@ impl NavGroup {
             label: Some(label.into()),
             items: Vec::new(),
             live: None,
+            ruled: false,
+            foot: false,
         }
     }
 
@@ -394,7 +436,52 @@ impl NavGroup {
             label: None,
             items: Vec::new(),
             live: None,
+            ruled: false,
+            foot: false,
         }
+    }
+
+    /// Draws a dotted rule above an unlabelled group's items, matching the rule beside
+    /// labelled groups. Labelled groups keep their label and rule unchanged.
+    ///
+    /// ```
+    /// use navree_ui::{NavGroup, NavItem, Shell};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .group(NavGroup::plain().ruled().item(NavItem::new("Reports", "/reports")))
+    ///     .page("Home", "/")
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"<div data-slot="sidebar-group-rule" aria-hidden="true"></div>"#));
+    /// ```
+    #[must_use]
+    pub fn ruled(mut self) -> Self {
+        self.ruled = true;
+        self
+    }
+
+    /// Pins this group to the foot of the sidebar, above the person row, with a dotted rule
+    /// above the foot groups. Multiple foot groups stack in the order they are added.
+    ///
+    /// ```
+    /// use navree_ui::{NavGroup, NavItem, Shell, UserMenu};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .group(NavGroup::plain().item(NavItem::new("Home", "/")))
+    ///     .group(NavGroup::plain().foot().item(NavItem::new("Helpdesk", "/help")))
+    ///     .user(UserMenu::new("Meera Nair", "meera@kesar.example"))
+    ///     .page("Home", "/")
+    ///     .to_view()
+    ///     .to_html();
+    /// let foot = html.find(r#"data-slot="sidebar-foot-groups""#).unwrap();
+    /// let user = html.find(r#"data-slot="sidebar-user""#).unwrap();
+    /// assert!(foot < user);
+    /// assert!(html[foot..user].contains("Helpdesk"));
+    /// ```
+    #[must_use]
+    pub fn foot(mut self) -> Self {
+        self.foot = true;
+        self
     }
 
     /// Adds a link.
@@ -476,6 +563,7 @@ pub struct UserMenu {
     links: Vec<MenuEntry>,
     avatar: Option<Avatar>,
     chevron: bool,
+    sign_out: Option<Href>,
 }
 
 /// One line of a [`UserMenu`].
@@ -494,6 +582,7 @@ impl UserMenu {
             links: Vec::new(),
             avatar: None,
             chevron: true,
+            sign_out: None,
         }
     }
 
@@ -547,6 +636,35 @@ impl UserMenu {
         self
     }
 
+    /// Draws a power icon button at the end of the person row that posts to `href` with the
+    /// session's CSRF token when present, named `"Sign out"`.
+    ///
+    /// ```
+    /// use http::HeaderMap;
+    /// use navree_ui::{Shell, UserMenu};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .for_request("/", &HeaderMap::new())
+    ///     .csrf("tok-1")
+    ///     .user_menu(
+    ///         UserMenu::new("Meera Nair", "meera@kesar.example")
+    ///             .chevron(false)
+    ///             .sign_out("/sign-out"),
+    ///     )
+    ///     .page("Home")
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"data-slot="sidebar-user-row""#));
+    /// assert!(html.contains(r#"data-slot="sidebar-sign-out" method="post" action="/sign-out""#));
+    /// assert!(html.contains(r#"aria-label="Sign out""#));
+    /// assert!(html.contains(r#"name="_csrf""#));
+    /// ```
+    #[must_use]
+    pub fn sign_out(mut self, href: impl Into<Href>) -> Self {
+        self.sign_out = Some(href.into());
+        self
+    }
+
     fn to_node(&self, csrf: Option<&str>, side: &'static str) -> Node {
         let trigger = el("button")
             .slot("sidebar-user")
@@ -569,6 +687,30 @@ impl UserMenu {
                 )),
                 self.chevron.then(|| icon(icons::CHEVRONS_UP_DOWN)),
             ));
+        let row: Node = match &self.sign_out {
+            Some(href) => el("div")
+                .slot("sidebar-user-row")
+                .uses(Uses::SHELL_PARTS)
+                .children((
+                    trigger,
+                    el("form")
+                        .slot("sidebar-sign-out")
+                        .attr("method", "post")
+                        .attr("action", href.clone())
+                        .flag("data-ui-form", true)
+                        .uses(Uses::CORE.with(Uses::SHELL_PARTS))
+                        .children((
+                            csrf.map(|token| csrf_field(token.to_owned())),
+                            Button::icon_only(icons::POWER, "Sign out")
+                                .variant(ButtonVariant::Ghost)
+                                .size(Size::Sm)
+                                .submit()
+                                .attr("title", "Sign out"),
+                        )),
+                ))
+                .into(),
+            None => trigger.into(),
+        };
         let links: Vec<Element> = self
             .links
             .iter()
@@ -604,7 +746,7 @@ impl UserMenu {
             .attr_opt("data-align", (side == "bottom").then_some("end"))
             .uses(Uses::OVERLAY)
             .child(links);
-        Node::list((trigger, menu))
+        Node::list((row, menu))
     }
 }
 
@@ -628,6 +770,7 @@ pub struct Shell {
     logo_dark: Option<Href>,
     logo_style: LogoStyle,
     badge: Option<Node>,
+    head: Option<Node>,
     header_slot: Option<Node>,
     footer_slot: Option<Node>,
     home: Href,
@@ -658,6 +801,7 @@ impl Shell {
             logo_dark: None,
             logo_style: LogoStyle::Tile,
             badge: None,
+            head: None,
             header_slot: None,
             footer_slot: None,
             home: Href::from("/"),
@@ -879,6 +1023,32 @@ impl Shell {
         self
     }
 
+    /// Puts `node` as the sidebar head's title in place of the brand row (logo and app name),
+    /// with the collapse toggle at its end when [`Collapse`] allows folding. When set, the top
+    /// bar drops its own fold button and divider, and is omitted altogether on pages that have
+    /// no crumbs, top-bar content or top-bar actions. [`AppShell::head`] sets one for a request,
+    /// in place of this one.
+    ///
+    /// ```
+    /// use navree_ui::Shell;
+    ///
+    /// let html = Shell::new("Northwind")
+    ///     .head("Northwind HQ")
+    ///     .page("Orders", "/orders")
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"data-slot="sidebar-head""#));
+    /// assert!(html.contains("Northwind HQ"));
+    /// assert!(!html.contains(r#"data-slot="sidebar-brand""#));
+    /// // Nothing in the page's bar: it is drawn for phones only, for the fold button.
+    /// assert!(html.contains(r#"<header data-slot="topbar" data-head data-phone-only>"#));
+    /// ```
+    #[must_use]
+    pub fn head(mut self, node: impl Into<Node>) -> Self {
+        self.head = Some(node.into());
+        self
+    }
+
     /// Puts `slot` in the sidebar's header, under the app's name: a workspace switcher.
     /// [`AppShell::header_slot`] sets one for a request, in place of this one. It hides
     /// with the names when the sidebar folds to its icons.
@@ -1085,11 +1255,18 @@ impl Shell {
                     Uses::CORE
                 });
         }
+        let label = match &group.label {
+            Some(label) => Some(el("p").slot("sidebar-group-label").child(label.clone())),
+            None if group.ruled => Some(
+                el("div")
+                    .slot("sidebar-group-rule")
+                    .attr("aria-hidden", "true")
+                    .uses(Uses::SHELL_PARTS),
+            ),
+            None => None,
+        };
         div.children((
-            group
-                .label
-                .clone()
-                .map(|label| el("p").slot("sidebar-group-label").child(label)),
+            label,
             el("ul").slot("sidebar-menu").child(
                 group
                     .items
@@ -1131,20 +1308,44 @@ impl Shell {
         path: &str,
         csrf: Option<&str>,
         footer: bool,
+        collapsed: bool,
         mode: Mode,
         slots: Slots<'_>,
     ) -> Element {
         let Slots {
             user,
+            head,
             header: slot,
             badge,
             footer: foot,
         } = slots;
-        let header = self.brand(mode, badge);
+        let header = match head {
+            Some(node) => el("div")
+                .slot("sidebar-head")
+                .uses(Uses::SHELL_PARTS)
+                .children((
+                    el("div").slot("sidebar-head-title").child(node.clone()),
+                    (self.collapse != Collapse::Never).then(|| {
+                        Button::icon_only(icons::PANEL_LEFT_CLOSE, "Toggle sidebar")
+                            .variant(ButtonVariant::Ghost)
+                            .size(Size::Sm)
+                            .attr("data-ui-sidebar-trigger", "")
+                            .attr("aria-expanded", if collapsed { "false" } else { "true" })
+                    }),
+                )),
+            None => self.brand(mode, badge),
+        };
         let best = self.best(path);
         let groups: Vec<Element> = self
             .groups
             .iter()
+            .filter(|group| !group.foot)
+            .map(|group| self.group_node(group, path, best))
+            .collect();
+        let foot_groups: Vec<Element> = self
+            .groups
+            .iter()
+            .filter(|group| group.foot)
             .map(|group| self.group_node(group, path, best))
             .collect();
         el("aside")
@@ -1162,8 +1363,15 @@ impl Shell {
                     .child(groups),
                 {
                     let user = user.filter(|_| footer);
-                    (user.is_some() || foot.is_some()).then(|| {
+                    (user.is_some() || foot.is_some() || !foot_groups.is_empty()).then(|| {
                         el("div").slot("sidebar-footer").children((
+                            (!foot_groups.is_empty()).then(|| {
+                                el("nav")
+                                    .slot("sidebar-foot-groups")
+                                    .attr("aria-label", "Secondary")
+                                    .uses(Uses::SHELL_PARTS)
+                                    .child(foot_groups)
+                            }),
                             foot.cloned().map(|foot| {
                                 el("div")
                                     .slot("sidebar-footer-slot")
@@ -1304,6 +1512,8 @@ pub struct AppPage {
     status: StatusCode,
     /// The request's user menu, in place of the shell's.
     user: Option<UserMenu>,
+    /// The request's sidebar head, in place of the shell's.
+    head: Option<Node>,
     /// The request's header slot, in place of the shell's.
     header_slot: Option<Node>,
     /// The request's badge in the brand row, in place of the shell's.
@@ -1342,6 +1552,8 @@ pub struct AppPage {
     presence: Option<Node>,
     /// Where the record stands in its list, at the end of the top bar.
     pager: Option<Node>,
+    /// Nodes at the end of the page header's title row, after its actions.
+    header_end: Vec<Node>,
 }
 
 impl AppPage {
@@ -1371,6 +1583,7 @@ impl AppPage {
             theme_locked: false,
             status: StatusCode::OK,
             user: None,
+            head: None,
             header_slot: None,
             badge: None,
             footer_slot: None,
@@ -1391,6 +1604,7 @@ impl AppPage {
             steps: None,
             presence: None,
             pager: None,
+            header_end: Vec::new(),
             shell,
         }
     }
@@ -1730,6 +1944,31 @@ impl AppPage {
         self
     }
 
+    /// Puts `nodes` at the end of the page header's title row, after [`actions`](Self::actions):
+    /// for controls that sit at the far edge of the heading row, such as presence and a
+    /// [`Bell`](crate::components::Bell).
+    ///
+    /// ```
+    /// use navree_ui::components::Bell;
+    /// use navree_ui::{Button, Shell};
+    ///
+    /// let html = Shell::new("Kesar")
+    ///     .head("Kesar HQ")
+    ///     .page("Orders", "/orders")
+    ///     .actions(Button::primary("New order"))
+    ///     .header_end(Bell::new("alerts").unread(2))
+    ///     .to_view()
+    ///     .to_html();
+    /// let actions = html.find(r#"data-slot="page-actions""#).unwrap();
+    /// let end = html.find(r#"data-slot="page-header-end""#).unwrap();
+    /// assert!(actions < end);
+    /// assert!(html[end..].contains(r#"data-slot="bell""#));
+    /// ```
+    pub fn header_end(mut self, nodes: impl IntoNodes) -> Self {
+        nodes.push_into(&mut self.header_end);
+        self
+    }
+
     /// Adds to the page.
     pub fn body(mut self, body: impl IntoNodes) -> Self {
         body.push_into(&mut self.body);
@@ -1778,6 +2017,7 @@ impl AppPage {
     fn in_shell(mut self) -> View {
         let shell = self.shell.clone();
         let crumbs_empty = self.crumbs.is_empty();
+        let has_crumbs = !crumbs_empty || self.current_crumb.is_some();
         let mut crumbs = Breadcrumb::new();
         for crumb in std::mem::take(&mut self.crumbs) {
             crumbs = crumbs.crumb(crumb);
@@ -1819,16 +2059,33 @@ impl AppPage {
         let user = self.user.as_ref().or(shell.user.as_ref());
         let mode = self.appearance.mode();
         let badge = self.badge.as_ref().or(shell.badge.as_ref());
+        let head = self.head.as_ref().or(shell.head.as_ref());
+        let has_head = head.is_some() && !header;
+        let show_topbar = !has_head
+            || has_crumbs
+            || self.topbar.is_some()
+            || !self.topbar_actions.is_empty()
+            || self.presence.is_some()
+            || self.pager.is_some()
+            || shell.search.is_some()
+            || menu.is_some();
+        // With a head, the fold button is the head's: the bar keeps its own on phones only,
+        // where the sidebar is a sheet the head's button cannot open.
+        let trigger = if has_head {
+            trigger.attr("data-phone-only", crate::node::AttrValue::Flag)
+        } else {
+            trigger
+        };
         let start = Node::list((
             trigger,
-            (!header).then(Separator::vertical),
+            (!header && !has_head).then(Separator::vertical),
             header.then(|| {
                 el("div")
                     .slot("topbar-brand")
                     .child(shell.brand(mode, badge))
             }),
             header.then(|| shell.topnav(&self.path)),
-            (!header).then(|| crumbs.clone()),
+            (!header && (!has_head || has_crumbs)).then(|| crumbs.clone()),
         ));
         let actions = std::mem::take(&mut self.topbar_actions);
         let actions = (!actions.is_empty()).then(|| {
@@ -1881,6 +2138,11 @@ impl AppPage {
                     .children((start, el("div").slot("topbar-spacer"), end))
             }
         };
+        // A page with nothing in its bar draws it on phones only, for the fold button.
+        // `data-head`: the bar of a shell whose sidebar has a head (its crumbs drawn borderless).
+        let topbar = topbar
+            .flag("data-head", has_head)
+            .flag("data-phone-only", !show_topbar);
         let had_flash = self.flash.is_some();
         let mut toaster = Toaster::new().position(shell.toasts);
         if let Some((tone, text)) = self.flash {
@@ -1958,6 +2220,12 @@ impl AppPage {
                         .slot("page-actions")
                         .child(std::mem::take(&mut self.actions))
                 }),
+                (!self.header_end.is_empty()).then(|| {
+                    el("div")
+                        .slot("page-header-end")
+                        .uses(Uses::SHELL_PARTS)
+                        .child(std::mem::take(&mut self.header_end))
+                }),
                 self.steps.take(),
             ));
         let main = el("main")
@@ -1988,9 +2256,11 @@ impl AppPage {
                     &self.path,
                     self.csrf.as_deref(),
                     !header,
+                    collapsed,
                     mode,
                     Slots {
                         user,
+                        head,
                         header: self.header_slot.as_ref().or(shell.header_slot.as_ref()),
                         badge,
                         footer: self.footer_slot.as_ref().or(shell.footer_slot.as_ref()),
@@ -2060,6 +2330,7 @@ pub struct AppShell {
     workspace: ThemeSetting,
     user_theme: Option<ThemeSetting>,
     user_menu: Option<UserMenu>,
+    head: Option<Node>,
     header_slot: Option<Node>,
     /// The links other modules add that this request's reader may open, drawn after the
     /// shell's own groups.
@@ -2089,6 +2360,7 @@ impl AppShell {
         });
         page.theme_locked = self.workspace.locked;
         page.user = self.user_menu.clone();
+        page.head = self.head.clone();
         page.header_slot = self.header_slot.clone();
         page.badge = self.badge.clone();
         page.footer_slot = self.footer_slot.clone();
@@ -2168,6 +2440,28 @@ impl AppShell {
             shell.context = Some(context.clone());
         }
         Arc::new(shell)
+    }
+
+    /// Puts `node` in the sidebar's head for this request, in place of the shell's
+    /// [`head`](Shell::head) and of the brand row: the current workspace's title.
+    ///
+    /// ```
+    /// use http::HeaderMap;
+    /// use navree_ui::Shell;
+    ///
+    /// let html = Shell::new("Northwind")
+    ///     .for_request("/orders", &HeaderMap::new())
+    ///     .head("Northwind West")
+    ///     .page("Orders")
+    ///     .to_view()
+    ///     .to_html();
+    /// assert!(html.contains(r#"data-slot="sidebar-head""#));
+    /// assert!(html.contains("Northwind West"));
+    /// ```
+    #[must_use]
+    pub fn head(mut self, node: impl Into<Node>) -> Self {
+        self.head = Some(node.into());
+        self
     }
 
     /// Puts `slot` in the sidebar's header for this request, in place of the shell's
@@ -2308,6 +2602,7 @@ impl AppShell {
             workspace: ThemeSetting::none(),
             user_theme: None,
             user_menu: None,
+            head: None,
             header_slot: None,
             links: Vec::new(),
             context: None,

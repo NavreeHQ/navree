@@ -4,6 +4,8 @@
 
 use serde_json::{Value, json};
 
+use crate::components::{Button, Kbd};
+use crate::node::{Attr, AttrValue, Element, Node, Uses, el};
 use crate::op::ToastTone;
 
 /// One browser-side command.
@@ -330,6 +332,88 @@ impl Trigger {
             Self::Click => "data-ui-click",
             Self::Change => "data-ui-change",
             Self::Input => "data-ui-input",
+        }
+    }
+}
+
+impl Button {
+    /// Draws a [`Command::trigger`](crate::Command::trigger) as a search field: bordered,
+    /// muted label, and its keyboard shortcut split into separate keys joined by `+`
+    /// (`Ctrl` `+` `K`).
+    ///
+    /// ```
+    /// use navree_ui::{Command, render};
+    ///
+    /// let html = render(&Command::trigger("search", "Search").field().into());
+    /// assert!(html.contains(r#"data-slot="command-field""#));
+    /// assert!(html.contains(r#"commandfor="search""#));
+    /// assert!(html.contains(r#"<kbd data-slot="kbd">Ctrl</kbd>"#));
+    /// assert!(html.contains(r#"<span data-slot="command-plus" aria-hidden="true">+</span>"#));
+    /// assert!(html.contains(r#"<kbd data-slot="kbd">K</kbd>"#));
+    /// ```
+    #[must_use]
+    pub fn field(self) -> Element {
+        let mut root = Node::from(self)
+            .into_element()
+            .unwrap_or_else(|| el("button"));
+        let mut has_slot = false;
+        for attr in &mut root.attrs {
+            if attr.name == "data-slot" {
+                attr.value = AttrValue::Static("command-field");
+                has_slot = true;
+            }
+        }
+        if !has_slot {
+            root.attrs.insert(
+                0,
+                Attr {
+                    name: "data-slot",
+                    value: AttrValue::Static("command-field"),
+                },
+            );
+        }
+        root.attrs.retain(|attr| attr.name != "data-variant");
+        split_shortcut_keys(&mut root.children);
+        root.uses(Uses::SHELL_PARTS)
+    }
+}
+
+/// Replaces `<kbd data-hint="keyboard">Ctrl K</kbd>` with two `<kbd>` chips joined by `+`.
+fn split_shortcut_keys(nodes: &mut [Node]) {
+    for node in nodes {
+        match node {
+            Node::Fragment(children) => split_shortcut_keys(children),
+            Node::Element(element) => {
+                let is_hint_kbd = element.tag == "kbd"
+                    && element.attrs.iter().any(|attr| {
+                        attr.name == "data-hint"
+                            && attr.value.as_text().as_deref() == Some("keyboard")
+                    });
+                if is_hint_kbd {
+                    let text: String = element.children.iter().map(Node::text_content).collect();
+                    let parts: Vec<&str> = text.split_whitespace().collect();
+                    if parts.len() >= 2 {
+                        let mut keys = el("span")
+                            .slot("command-keys")
+                            .attr("data-hint", "keyboard");
+                        for (index, part) in parts.into_iter().enumerate() {
+                            if index > 0 {
+                                keys = keys.child(
+                                    el("span")
+                                        .slot("command-plus")
+                                        .attr("aria-hidden", "true")
+                                        .child("+"),
+                                );
+                            }
+                            keys = keys.child(Kbd::new(part.to_owned()));
+                        }
+                        *node = keys.into();
+                        continue;
+                    }
+                }
+                split_shortcut_keys(&mut element.children);
+            }
+            _ => {}
         }
     }
 }
