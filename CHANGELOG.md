@@ -20,8 +20,8 @@ every `@navree/*` package carries the same version.
     16 px bold head title, opening the switch menu on click when the user has more than one
     workspace and rendering plain text with one.
   - `Button::field` (for `Command::trigger(..).field()`, `navree-ui`) renders the command
-    palette trigger as a bordered search field with the shortcut split into separate keys joined
-    by `+` (`Ctrl` `+` `K`).
+    palette trigger as a compact (`--field-sm`) bordered search field in secondary text ink
+    (`--fg-2`) with the shortcut split into separate keys joined by `+` (`Ctrl` `+` `K`).
   - `NavGroup::ruled` draws a dotted rule above an unlabelled group's items (labelled groups
     keep their label and rule), `NavGroup::foot` pins groups in order to the sidebar's foot above
     the person row under a dotted rule, `NavItem::flyout` adds a trailing `›` chevron while

@@ -100,15 +100,16 @@ button[data-slot=switcher-heading]{display:inline-flex;align-items:center;paddin
 
 /* Command palette trigger drawn as a search field with separated shortcut keys. */
 [data-slot=sidebar-header-slot]:has([data-slot=command-field]){padding-inline:0}
-[data-slot=command-field]{display:inline-flex;align-items:center;gap:.5rem;width:100%;height:var(--field-md,var(--control-md,2rem));padding:0 .25rem 0 .625rem;border:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius));background:var(--field,var(--ink-1));color:var(--placeholder,var(--fg-3));font-size:var(--text-input-size,14px);font-weight:var(--text-input-weight,400);line-height:var(--text-input-line,1.4);text-align:start;cursor:pointer;transition:border-color .1s;
+[data-slot=command-field]{display:inline-flex;align-items:center;gap:.5rem;width:100%;height:var(--field-sm,var(--control-sm,1.75rem));padding:0 .375rem 0 var(--field-px,.625rem);border:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius));background:var(--field,var(--ink-1));color:var(--fg-2);font-size:13px;font-weight:500;line-height:1.38;text-align:start;cursor:pointer;transition:border-color .1s;
+  &[data-size=lg]{height:var(--field-md,var(--control-md,2rem));font-size:var(--text-input-size,14px)}
   &:hover{border-color:var(--line-3)}
   &:focus-visible{outline:var(--field-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,-1px);border-color:var(--field-focus-line,var(--field-focus-border,var(--line-2)));box-shadow:var(--field-focus-shadow)}
-  & > [data-slot=icon]{flex:none;color:var(--shell-muted,var(--fg-3))}
+  & > [data-slot=icon]{flex:none;width:14px;height:14px;color:var(--shell-muted,var(--fg-3))}
   & > span:not([data-slot]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 [data-slot=topbar] [data-slot=command-field]{width:14rem;max-width:100%}
 [data-slot=command-keys]{display:inline-flex;flex:none;align-items:center;gap:.25rem;
-  & > [data-slot=kbd]{min-width:1.25rem;height:1.25rem;padding:0 .3125rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--ink-2);color:var(--fg-2);font-size:11px;font-weight:600;line-height:1}
+  & > [data-slot=kbd]{min-width:var(--sidebar-count-h,1rem);height:var(--sidebar-count-h,1rem);padding:0 .25rem;border:1px solid var(--line);border-radius:var(--radius-count,var(--radius));background:var(--ink-2);color:var(--fg-2);font-size:11px;font-weight:600;line-height:1}
 }
 [data-slot=command-plus]{color:var(--shell-muted,var(--fg-3));font-size:11px;line-height:1}
 
