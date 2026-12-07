@@ -81,6 +81,8 @@ pub enum ThemeFieldKind {
     /// is drawn inside the part's edge, and a `dark-geometry` (`x`, `y`, `blur`, `spread` and
     /// `inset`) when dark mode draws it elsewhere.
     Shadow,
+    /// A backdrop scrim: `{"light": {"colour": "#…", "alpha": 0..100}, "dark": {…}}`.
+    Scrim,
     /// A look: one of its choices.
     Look {
         /// The choices, as a stored theme writes them, the toolkit's own first.
@@ -115,6 +117,7 @@ impl ThemeFieldKind {
             Self::Stroke => "A stroke takes 1 to 3 px, to two places.".to_owned(),
             Self::Elevation => "An elevation is flat or soft.".to_owned(),
             Self::Shadow => "Give one or two shadow layers as an array.".to_owned(),
+            Self::Scrim => "Give a light and a dark scrim colour and alpha (0 to 100).".to_owned(),
             Self::Look { choices } => one_of(choices),
             Self::ColourPair => "Give a light and a dark colour.".to_owned(),
             Self::Hue => one_of(&Hue::ALL.map(Hue::name)),
@@ -266,6 +269,11 @@ mod tests {
                     "dark": {"colour": "#ffffff", "alpha": 3}, "inset": true,
                     "dark-geometry": {"x": 32, "y": -32, "blur": 0, "spread": -32, "inset": true}}]),
             ],
+            ThemeFieldKind::Scrim => vec![
+                json!({"light": {"colour": "#000000", "alpha": 55},
+                    "dark": {"colour": "#050409", "alpha": 64}}),
+                own.clone(),
+            ],
             ThemeFieldKind::Look { choices } => text(choices),
             ThemeFieldKind::ColourPair => vec![own.clone()],
             ThemeFieldKind::Hue => text(&Hue::ALL.map(Hue::name)),
@@ -293,6 +301,7 @@ mod tests {
             // A theme says flat by leaving the field out.
             ThemeFieldKind::Elevation => json!("flat"),
             ThemeFieldKind::Shadow => json!("soft"),
+            ThemeFieldKind::Scrim => json!("dark"),
             ThemeFieldKind::Look { .. } => json!("none"),
             ThemeFieldKind::ColourPair => json!("#000000"),
             ThemeFieldKind::Hue => json!("teal"),

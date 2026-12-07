@@ -1088,7 +1088,11 @@ pub(crate) mod tests {
                     .dark_inset_geometry(32, 64, 96, 32)
                     .layer(32, -32, 0, -32, (Rgb::BLACK, 0), (Rgb::WHITE, 50))
                     .dark_geometry(-32, -32, 0, -32);
-                Shadows::new().raised(two).floating(two).card(two)
+                Shadows::new()
+                    .raised(two)
+                    .floating(two)
+                    .card(two)
+                    .scrim((Rgb::BLACK, 55), (Rgb::BLACK, 72))
             })
             .looks(
                 Looks::new()
