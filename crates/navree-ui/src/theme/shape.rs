@@ -3256,7 +3256,14 @@ pub struct Shadows {
     raised: Shadow,
     floating: Shadow,
     card: Shadow,
+    scrim: Option<((Rgb, u8), (Rgb, u8))>,
 }
+
+/// Short-form length of a scrim entry: 6 hex + 2 base-36 alpha for each mode.
+const SCRIM_FORM: usize = 16;
+
+/// Short-form key for the backdrop scrim inside `-w`.
+const SCRIM_KEY: char = 'd';
 
 /// Each shadow slot: its custom property name, its short-form key and its builder method.
 const SHADOW_TABLE: [(&str, char, &str); 3] = [
@@ -3272,6 +3279,7 @@ impl Shadows {
             raised: Shadow::new(),
             floating: Shadow::new(),
             card: Shadow::new(),
+            scrim: None,
         }
     }
 
@@ -3294,12 +3302,24 @@ impl Shadows {
         self
     }
 
-    /// The longest short-form segment this group can write (`-w...`).
-    pub(crate) const FORM_MOST: usize = 2 + 3 * (2 + 2 * SHADOW_LAYER_MOST);
+    /// The backdrop scrim behind modal dialogs and sheets (`--scrim`).
+    /// Each mode takes an [`Rgb`] colour and an opacity percentage from 0 to 100.
+    pub const fn scrim(mut self, light: (Rgb, u8), dark: (Rgb, u8)) -> Self {
+        self.scrim = Some((light, dark));
+        self
+    }
 
-    /// Whether no shadow is set.
+    /// The longest short-form segment this group can write (`-w...`).
+    pub(crate) const FORM_MOST: usize = 2 + 3 * (2 + 2 * SHADOW_LAYER_MOST) + (1 + SCRIM_FORM);
+
+    /// Whether any box-shadow slot is set.
+    fn has_shadows(&self) -> bool {
+        !self.raised.is_empty() || !self.floating.is_empty() || !self.card.is_empty()
+    }
+
+    /// Whether no shadow or scrim is set.
     pub fn is_empty(&self) -> bool {
-        self.raised.is_empty() && self.floating.is_empty() && self.card.is_empty()
+        !self.has_shadows() && self.scrim.is_none()
     }
 
     fn slot(&self, at: usize) -> &Shadow {
@@ -3322,6 +3342,14 @@ impl Shadows {
         for (at, (name, _, _)) in SHADOW_TABLE.iter().enumerate() {
             self.slot(at).check(name, out);
         }
+        if let Some(((_, la), (_, da))) = self.scrim
+            && (la > SHADOW_ALPHA_MAX || da > SHADOW_ALPHA_MAX)
+        {
+            out.push((
+                "scrim".to_owned(),
+                format!("A scrim's alpha takes 0 to {SHADOW_ALPHA_MAX}."),
+            ));
+        }
     }
 
     fn css(&self, out: &mut String) {
@@ -3332,15 +3360,35 @@ impl Shadows {
                 shadow.css(out);
             }
         }
+        if let Some((light, dark)) = self.scrim {
+            out.push_str(";--scrim:");
+            if light == dark {
+                let _ = write!(
+                    out,
+                    "rgb({} {} {}/{}%)",
+                    light.0.r, light.0.g, light.0.b, light.1
+                );
+            } else {
+                let _ = write!(
+                    out,
+                    "light-dark(rgb({} {} {}/{}%),rgb({} {} {}/{}%))",
+                    light.0.r, light.0.g, light.0.b, light.1, dark.0.r, dark.0.g, dark.0.b, dark.1
+                );
+            }
+        }
     }
 
     fn names(&self) -> Vec<String> {
-        SHADOW_TABLE
+        let mut names: Vec<String> = SHADOW_TABLE
             .iter()
             .enumerate()
             .filter(|(at, _)| !self.slot(*at).is_empty())
             .map(|(_, (name, _, _))| (*name).to_owned())
-            .collect()
+            .collect();
+        if self.scrim.is_some() {
+            names.push("scrim".to_owned());
+        }
+        names
     }
 
     fn form(&self, out: &mut String) {
@@ -3354,6 +3402,17 @@ impl Shadows {
                 out.push(*key);
                 shadow.encode(out);
             }
+        }
+        if let Some((light, dark)) = self.scrim {
+            let two = |n: u32, out: &mut String| {
+                out.push(char::from_digit((n / 36) % 36, 36).unwrap_or(UNSET));
+                out.push(char::from_digit(n % 36, 36).unwrap_or(UNSET));
+            };
+            out.push(SCRIM_KEY);
+            light.0.write_digits(out);
+            two(u32::from(light.1), out);
+            dark.0.write_digits(out);
+            two(u32::from(dark.1), out);
         }
     }
 
@@ -3369,6 +3428,37 @@ impl Shadows {
             }
             last = Some(key);
             rest = &rest[key.len_utf8()..];
+            if key == SCRIM_KEY {
+                let piece = rest.get(..SCRIM_FORM)?;
+                rest = &rest[SCRIM_FORM..];
+                let hex = |part: &str| -> Option<Rgb> {
+                    if !part
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                    {
+                        return None;
+                    }
+                    Some(Rgb::hex(u32::from_str_radix(part, 16).ok()?))
+                };
+                let b36 = |part: &str| -> Option<u8> {
+                    if !part
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
+                    {
+                        return None;
+                    }
+                    u8::try_from(u32::from_str_radix(part, 36).ok()?).ok()
+                };
+                let lr = hex(&piece[0..6])?;
+                let la = b36(&piece[6..8])?;
+                let dr = hex(&piece[8..14])?;
+                let da = b36(&piece[14..16])?;
+                if la > SHADOW_ALPHA_MAX || da > SHADOW_ALPHA_MAX {
+                    return None;
+                }
+                self.scrim = Some(((lr, la), (dr, da)));
+                continue;
+            }
             let at = SHADOW_TABLE.iter().position(|(_, k, _)| *k == key)?;
             let (count, more) = match rest.chars().next()? {
                 '1' => (1, false),
@@ -3423,6 +3513,18 @@ impl Shadows {
                 map.insert((*name).to_owned(), shadow.json());
             }
         }
+        if let Some((light, dark)) = self.scrim {
+            let side = |(colour, alpha): (Rgb, u8)| {
+                let mut obj = Map::new();
+                obj.insert("colour".to_owned(), Value::String(colour.to_hex()));
+                obj.insert("alpha".to_owned(), Value::from(alpha));
+                Value::Object(obj)
+            };
+            let mut obj = Map::new();
+            obj.insert("light".to_owned(), side(light));
+            obj.insert("dark".to_owned(), side(dark));
+            map.insert("scrim".to_owned(), Value::Object(obj));
+        }
     }
 
     fn parse_json_field(
@@ -3431,6 +3533,73 @@ impl Shadows {
         value: &Value,
         errors: &mut Vec<(String, String)>,
     ) -> bool {
+        if name == "scrim" {
+            let at = "shape.scrim";
+            let Value::Object(map) = value else {
+                errors.push((at.to_owned(), ThemeFieldKind::Scrim.rule()));
+                return true;
+            };
+            for key in map.keys() {
+                if !matches!(key.as_str(), "light" | "dark") {
+                    errors.push((
+                        format!("{at}.{}", super::codec::clip(key)),
+                        "This field is not part of a scrim.".to_owned(),
+                    ));
+                }
+            }
+            let mut parse_side = |key: &str| -> Option<(Rgb, u8)> {
+                let side_at = format!("{at}.{key}");
+                let Some(Value::Object(obj)) = map.get(key) else {
+                    errors.push((
+                        side_at,
+                        "Give a colour and an alpha from 0 to 100.".to_owned(),
+                    ));
+                    return None;
+                };
+                for field in obj.keys() {
+                    if !matches!(field.as_str(), "colour" | "alpha") {
+                        errors.push((
+                            format!("{side_at}.{}", super::codec::clip(field)),
+                            "This field is not part of a scrim colour.".to_owned(),
+                        ));
+                    }
+                }
+                let colour = match obj.get("colour").and_then(Value::as_str) {
+                    Some(text) => match Rgb::parse(text) {
+                        Ok(c) => Some(c),
+                        Err(why) => {
+                            errors.push((format!("{side_at}.colour"), why.to_string()));
+                            None
+                        }
+                    },
+                    None => {
+                        errors.push((
+                            format!("{side_at}.colour"),
+                            "Give a hex colour such as #000000.".to_owned(),
+                        ));
+                        None
+                    }
+                };
+                let alpha = obj
+                    .get("alpha")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u8::try_from(n).ok())
+                    .filter(|n| *n <= SHADOW_ALPHA_MAX);
+                if alpha.is_none() {
+                    errors.push((
+                        format!("{side_at}.alpha"),
+                        format!("A scrim's alpha takes 0 to {SHADOW_ALPHA_MAX}."),
+                    ));
+                }
+                Some((colour?, alpha?))
+            };
+            let light = parse_side("light");
+            let dark = parse_side("dark");
+            if let (Some(light), Some(dark)) = (light, dark) {
+                self.scrim = Some((light, dark));
+            }
+            return true;
+        }
         let Some(at) = SHADOW_TABLE.iter().position(|(n, _, _)| *n == name) else {
             return false;
         };
@@ -3451,6 +3620,16 @@ impl Shadows {
                 shadow.rust(out);
                 out.push(')');
             }
+        }
+        if let Some((light, dark)) = self.scrim {
+            let _ = write!(
+                out,
+                "\n                .scrim((rgb(0x{:06x}), {}), (rgb(0x{:06x}), {}))",
+                light.0.to_u32(),
+                light.1,
+                dark.0.to_u32(),
+                dark.1
+            );
         }
         out.push_str(",\n        )");
     }
@@ -4873,6 +5052,11 @@ impl Shape {
                 ThemeFieldKind::Shadow,
             ));
         }
+        out.push((
+            ThemeFieldGroup::Shadow,
+            format!("{at}.scrim"),
+            ThemeFieldKind::Scrim,
+        ));
         for (name, _, choices) in LOOK_TABLE {
             out.push((
                 ThemeFieldGroup::Look,
@@ -5054,8 +5238,11 @@ impl Shape {
         if self.elevation != Elevation::Flat {
             names.push("Elevation");
         }
+        if self.shadows.has_shadows() {
+            names.push("Shadow");
+        }
         if !self.shadows.is_empty() {
-            names.extend(["Shadow", "Shadows"]);
+            names.push("Shadows");
         }
         self.looks.rust_names(&mut names);
         if !self.is_default() {
@@ -5078,7 +5265,7 @@ mod tests {
                 .count()
         };
         assert_eq!(count(ThemeFieldGroup::Shape), SLOT_COUNT);
-        assert_eq!(count(ThemeFieldGroup::Shadow), SHADOW_TABLE.len());
+        assert_eq!(count(ThemeFieldGroup::Shadow), SHADOW_TABLE.len() + 1);
         assert_eq!(count(ThemeFieldGroup::Look), LOOK_COUNT);
     }
 
@@ -5677,6 +5864,7 @@ mod tests {
             .raised(two)
             .floating(two)
             .card(two)
+            .scrim((Rgb::BLACK, 55), (Rgb::WHITE, 64))
             .form(&mut max_shadows);
         assert_eq!(max_shadows.len(), Shadows::FORM_MOST);
 
@@ -5707,7 +5895,10 @@ mod tests {
             ('w', ""),
             ('w', "a0"),
             ('w', "a3"),
-            ('w', "d1000000000000000000000000"),
+            ('w', "e1000000000000000000000000"),
+            ('w', "d000000000000000"),
+            ('w', "d0000002t00000000"),
+            ('w', "d0000000000000000a10w0w000w0000000000000000"),
             ('w', "a11t0w000w0000000000000000"),
             ('w', "a10w0w2p0w0000000000000000"),
             ('w', "a10w0w000w0000002t00000000"),
@@ -5791,6 +5982,54 @@ mod tests {
         assert!(
             !Shape::new()
                 .type_scale(TypeScale::new().body(TextStyle::px(14).line_px(121)))
+                .errors()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn scrim_round_trips_through_css_json_short_form_and_rust() {
+        let shape =
+            Shape::new().shadows(Shadows::new().scrim((Rgb::BLACK, 55), (Rgb::hex(0x050409), 64)));
+        assert!(shape.errors().is_empty(), "{:?}", shape.errors());
+
+        let mut css = String::new();
+        shape.css(crate::theme::Theme::NAVREE.spec(), &mut css);
+        assert!(
+            css.contains("--scrim:light-dark(rgb(0 0 0/55%),rgb(5 4 9/64%))"),
+            "{css}"
+        );
+
+        let rust = shape.rust();
+        assert!(
+            rust.contains(".scrim((rgb(0x000000), 55), (rgb(0x050409), 64))"),
+            "{rust}"
+        );
+
+        let json = shape.json();
+        assert_eq!(json["scrim"]["light"]["colour"], "#000000");
+        assert_eq!(json["scrim"]["light"]["alpha"], 55);
+        assert_eq!(json["scrim"]["dark"]["colour"], "#050409");
+        assert_eq!(json["scrim"]["dark"]["alpha"], 64);
+
+        let mut errors = Vec::new();
+        assert_eq!(Shape::from_json(&json, &mut errors), shape);
+        assert!(errors.is_empty(), "{errors:?}");
+
+        let mut form = String::new();
+        shape.form(&mut form);
+        let mut from_form = Shape::new();
+        for group in form[1..].split('-') {
+            from_form
+                .read_group(group.chars().next().unwrap(), &group[1..])
+                .unwrap();
+        }
+        assert_eq!(from_form, shape);
+
+        // Alpha > 100 is refused.
+        assert!(
+            !Shape::new()
+                .shadows(Shadows::new().scrim((Rgb::BLACK, 101), (Rgb::BLACK, 64)))
                 .errors()
                 .is_empty()
         );
