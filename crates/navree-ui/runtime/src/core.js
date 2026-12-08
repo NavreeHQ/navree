@@ -5,7 +5,7 @@ import { startForms } from "./forms.js";
 import { applyEnvelope } from "./ops.js";
 import { pageSwaps, startNav, startRegions, whileWriting } from "./nav.js";
 import { announce, startToasts } from "./ui.js";
-import { on, root } from "./dom.js";
+import { on, root, set } from "./dom.js";
 
 startCommands();
 startForms();
@@ -19,4 +19,4 @@ on(document, "ui:core", (e) => {
   if (d && typeof d === "object" && !d.apply) Object.assign(d, { apply: applyEnvelope, writing: whileWriting, say: announce, swaps: pageSwaps });
 });
 // What needs a script to work is shown only when this has run.
-root().setAttribute("data-ui-js", "");
+set(root(), "data-ui-js", "");

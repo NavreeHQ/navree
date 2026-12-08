@@ -1129,8 +1129,9 @@ pub(crate) mod tests {
             FORM_MOST,
             "short form length must match FORM_MOST"
         );
-        // The cookie holds the form plus the mode, and must stay inside 3800 bytes.
-        const { assert!(FORM_MOST + 16 < 3800) };
+        // The cookie holds the form plus the mode, and the whole Set-Cookie header (~81 bytes of
+        // framing with `; Secure`) must stay inside RFC 6265's 4096-byte cookie limit.
+        const { assert!(FORM_MOST + 16 < 4000) };
 
         let url = theme.stylesheet().unwrap();
         let file = url.strip_prefix(&format!("{}/", css::SHEET_ROOT)).unwrap();
@@ -1139,7 +1140,11 @@ pub(crate) mod tests {
 
         let appearance = Appearance::new(theme.clone(), Mode::System);
         let value = appearance.to_value();
-        assert!(value.len() < 3800, "{}", value.len());
+        assert!(value.len() < 4000, "{}", value.len());
+        assert!(
+            crate::theme::appearance_cookie(&appearance).len() + "; Secure".len() < 4096,
+            "Set-Cookie exceeds 4096 bytes"
+        );
         let parsed = Appearance::parse(&value).expect("Appearance::parse reads back every-knob");
         assert_eq!(parsed.mode(), Mode::System);
         assert_eq!(parsed.theme().key(), theme.key());

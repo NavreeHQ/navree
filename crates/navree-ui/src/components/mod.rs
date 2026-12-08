@@ -32,6 +32,7 @@ mod navigation_menu;
 mod option_cards;
 mod overlays;
 mod picture;
+mod qr_code;
 mod questionnaire;
 mod spacing;
 mod split;
@@ -104,6 +105,7 @@ pub use overlays::{
     ScrollArea, ScrollHeight, Sheet, SheetBackdrop, SheetSide, SheetWidth, Side, Tooltip,
 };
 pub use picture::Picture;
+pub use qr_code::{QrCode, QrSize};
 pub use questionnaire::{Question, Questionnaire, QuestionnaireLabels, QuestionnaireMove};
 pub use spacing::Spacing;
 pub use split::{Pane, SplitHeight, SplitPane, SplitSave, SplitSizes, SplitWidth};

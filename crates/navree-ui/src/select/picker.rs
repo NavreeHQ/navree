@@ -79,6 +79,7 @@ pub(crate) struct Picker {
     pub(crate) invalid: bool,
     pub(crate) clearable: bool,
     pub(crate) aria_label: Option<String>,
+    pub(crate) form: Option<String>,
     pub(crate) labels: SelectLabels,
     pub(crate) side: Side,
     pub(crate) align: PopupAlign,
@@ -110,6 +111,7 @@ impl Picker {
             invalid: false,
             clearable: false,
             aria_label: None,
+            form: None,
             labels: SelectLabels::default(),
             side: Side::Bottom,
             align: PopupAlign::Start,
@@ -385,6 +387,7 @@ impl Picker {
         el("select")
             .slot("select-native")
             .attr("name", self.name.clone())
+            .attr_opt("form", self.form.clone())
             .flag("multiple", multi)
             .flag("required", self.required)
             .flag("disabled", self.disabled)
@@ -577,6 +580,12 @@ macro_rules! picker_methods {
             /// Names the control for assistive technology, when no `Field` label does.
             pub fn aria_label(mut self, label: impl Into<String>) -> Self {
                 self.picker.aria_label = Some(label.into());
+                self
+            }
+
+            /// Associates the posted `<select>` with a form by id when the picker sits outside `<form>`.
+            pub fn form(mut self, form: impl Into<String>) -> Self {
+                self.picker.form = Some(form.into());
                 self
             }
 

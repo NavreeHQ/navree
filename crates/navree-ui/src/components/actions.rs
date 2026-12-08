@@ -220,6 +220,13 @@ impl Button {
         self
     }
 
+    /// Associates this button with the `<form>` whose `id` is `form_id`, so a submit button in a
+    /// sheet or dialog footer submits a form inside its body.
+    pub fn form(mut self, form_id: impl Into<String>) -> Self {
+        self.el = self.el.attr("form", form_id.into());
+        self
+    }
+
     /// The button as a form's submit button: it submits, and a link it had is dropped.
     pub(crate) fn into_submit(mut self) -> Self {
         self.href = None;

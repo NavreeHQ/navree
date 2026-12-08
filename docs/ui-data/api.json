@@ -602,6 +602,12 @@
     "constructors": [],
     "methods": [
       {
+        "name": "subnav",
+        "generics": "",
+        "args": "subnav: SubNav",
+        "doc": "Draws a secondary navigation column beside the page, between the app's sidebar and the page's top bar and content."
+      },
+      {
         "name": "steps",
         "generics": "",
         "args": "steps: Steps",
@@ -758,6 +764,12 @@
         "doc": "Adds actions beside the page's heading."
       },
       {
+        "name": "header_end",
+        "generics": "",
+        "args": "nodes: impl IntoNodes",
+        "doc": "Puts `nodes` at the end of the page header's title row, after `actions`: for controls that sit at the far edge of the heading row, such as presence and a `Bell`."
+      },
+      {
         "name": "body",
         "generics": "",
         "args": "body: impl IntoNodes",
@@ -863,6 +875,12 @@
         "generics": "",
         "args": "context: impl Into<Cow<'static, str>>",
         "doc": "Sets the line below the app's name for this request (a workspace, a plan), in place of the shell's `context`. The app's one shell stays as it is."
+      },
+      {
+        "name": "head",
+        "generics": "",
+        "args": "node: impl Into<Node>",
+        "doc": "Puts `node` in the sidebar's head for this request, in place of the shell's `head` and of the brand row: the current workspace's title."
       },
       {
         "name": "header_slot",
@@ -2124,6 +2142,12 @@
         "doc": "Makes this submit its form."
       },
       {
+        "name": "form",
+        "generics": "",
+        "args": "form_id: impl Into<String>",
+        "doc": "Associates this button with the `<form>` whose `id` is `form_id`, so a submit button in a sheet or dialog footer submits a form inside its body."
+      },
+      {
         "name": "kind",
         "generics": "",
         "args": "kind: ButtonKind",
@@ -2218,6 +2242,12 @@
         "generics": "",
         "args": "call: crate::NativeCall",
         "doc": "Says what a tap on the button starts on the device of a native app, in place of what it does in a browser: see `Element::native_call`. The call is written only for a native client whose app says it has the call's feature. A browser's page does not change."
+      },
+      {
+        "name": "field",
+        "generics": "",
+        "args": "",
+        "doc": "Draws a `Command::trigger` as a search field: bordered, muted label, and its keyboard shortcut split into separate keys joined by `+` (`Ctrl` `+` `K`)."
       }
     ],
     "variants": [],
@@ -4937,6 +4967,12 @@
         "doc": "Names the control for assistive technology, when no `Field` label does."
       },
       {
+        "name": "form",
+        "generics": "",
+        "args": "form: impl Into<String>",
+        "doc": "Associates the posted `<select>` with a form by id when the picker sits outside `<form>`."
+      },
+      {
         "name": "labels",
         "generics": "",
         "args": "labels: &SelectLabels",
@@ -5199,6 +5235,12 @@
         "generics": "",
         "args": "size: ContainerSize",
         "doc": "Sets the maximum width."
+      },
+      {
+        "name": "start",
+        "generics": "",
+        "args": "",
+        "doc": "Aligns the container to the inline start instead of centering it."
       },
       {
         "name": "children",
@@ -5670,6 +5712,30 @@
     "variants": [],
     "shared": []
   },
+  "Crumb": {
+    "name": "Crumb",
+    "kind": "struct",
+    "file": "crates/navree-ui/src/components/display.rs",
+    "summary": "One step of a trail before the current page: its name and where it links, with any attributes for its link. `AppPage::crumbs` and `Breadcrumb::crumb` take it.",
+    "constructors": [
+      {
+        "name": "new",
+        "generics": "",
+        "args": "label: impl Into<Cow<'static, str>>, href: impl Into<Href>",
+        "doc": "A step named `label` that links to `href`."
+      }
+    ],
+    "methods": [
+      {
+        "name": "attr",
+        "generics": "",
+        "args": "name: &'static str, value: impl Into<AttrValue>",
+        "doc": "Sets an attribute on the step's link, and on nothing else of the trail: a mark an app measures the step by. A step drawn without one is drawn as it always was."
+      }
+    ],
+    "variants": [],
+    "shared": []
+  },
   "CtaBand": {
     "name": "CtaBand",
     "kind": "struct",
@@ -5737,6 +5803,12 @@
         "generics": "<N: Into<Node>>",
         "args": "name: &'static str, draw: impl Fn(&R) -> N + 'a",
         "doc": "Draws column `name` from the whole row, into anything that becomes a `Node`: a badge, an avatar, a list of tags, an `EditCell`. Files and labels still read the field's plain text. `#[col(cell = path)]` is the same in the definition; this form can use what the page knows, such as permissions."
+      },
+      {
+        "name": "rich_controls",
+        "generics": "",
+        "args": "",
+        "doc": "Draws date-range filters with `DatePicker` and single-choice filters and the rows-per-page control with `Select`."
       },
       {
         "name": "live",
@@ -6241,6 +6313,12 @@
         "generics": "",
         "args": "label: impl Into<String>",
         "doc": "Names the picker for assistive technology, when no label points at it."
+      },
+      {
+        "name": "form",
+        "generics": "",
+        "args": "form: impl Into<String>",
+        "doc": "Associates the posted input with a form by id when the picker sits outside `<form>`."
       },
       {
         "name": "attr",
@@ -7198,6 +7276,12 @@
       }
     ],
     "methods": [
+      {
+        "name": "confirm_match",
+        "generics": "",
+        "args": "phrase: impl Into<String>, placeholder: impl Into<String>",
+        "doc": "Requires the person to type `phrase` before the dialog's primary submit button unlocks."
+      },
       {
         "name": "description",
         "generics": "",
@@ -8909,6 +8993,12 @@
         "doc": "Posts to `action`."
       },
       {
+        "name": "get",
+        "generics": "",
+        "args": "action: impl Into<Href>",
+        "doc": "Submits as a `GET` query to `action` (omits CSRF token; ideal for filter/search bars)."
+      },
+      {
         "name": "csrf",
         "generics": "",
         "args": "token: impl Into<String>",
@@ -9568,7 +9658,7 @@
     "name": "Grid",
     "kind": "struct",
     "file": "crates/navree-ui/src/components/layout.rs",
-    "summary": "A grid of columns, one column on phones: equal (`cols`), as many as fit (`fit`) or in a ratio (`ratio`).",
+    "summary": "A grid of columns, one column on phones: equal (`cols`), as many as fit (`fit`), in a ratio (`ratio`) or with mixed fixed and fluid tracks (`tracks`).",
     "constructors": [
       {
         "name": "cols",
@@ -9587,6 +9677,12 @@
         "generics": "",
         "args": "parts: impl IntoIterator<Item = u8>",
         "doc": "A grid of unequal columns, their widths in the ratio of `parts`: `[7, 5]` for a wide column beside a narrower one, `[3, 2]`, `[1, 2, 1]`. Two to four columns, each part 1 to 12 (others are taken to the nearest). One column under 768 px, in the order given."
+      },
+      {
+        "name": "tracks",
+        "generics": "",
+        "args": "tracks: impl IntoIterator<Item = Track>",
+        "doc": "A grid of mixed fluid and fixed-width columns: `[Track::Fr(1), Track::Px(320)]` for a fluid main column beside a 320 px rail. Two to four columns; one column under 768 px, in the order given."
       }
     ],
     "methods": [
@@ -13118,6 +13214,12 @@
         "doc": "Names the control for assistive technology, when no `Field` label does."
       },
       {
+        "name": "form",
+        "generics": "",
+        "args": "form: impl Into<String>",
+        "doc": "Associates the posted `<select>` with a form by id when the picker sits outside `<form>`."
+      },
+      {
         "name": "labels",
         "generics": "",
         "args": "labels: &SelectLabels",
@@ -13262,6 +13364,18 @@
     ],
     "methods": [
       {
+        "name": "ruled",
+        "generics": "",
+        "args": "",
+        "doc": "Draws a dotted rule above an unlabelled group's items, matching the rule beside labelled groups. Labelled groups keep their label and rule unchanged."
+      },
+      {
+        "name": "foot",
+        "generics": "",
+        "args": "",
+        "doc": "Pins this group to the foot of the sidebar, above the person row, with a dotted rule above the foot groups. Multiple foot groups stack in the order they are added."
+      },
+      {
         "name": "item",
         "generics": "",
         "args": "item: NavItem",
@@ -13344,6 +13458,12 @@
         "generics": "",
         "args": "item: NavItem",
         "doc": "Adds an item below this one."
+      },
+      {
+        "name": "flyout",
+        "generics": "",
+        "args": "",
+        "doc": "Draws a chevron (`›`) at the end of the item, signalling a submenu or section reached through it. The link itself works as before."
       }
     ],
     "variants": [],
@@ -17211,6 +17331,12 @@
         "doc": "Link text: the link button's text, a hovered table link, a link-style toast action and a selected filter chip's count (`--link`). Without it, `fg`."
       },
       {
+        "name": "nav_icon",
+        "generics": "",
+        "args": "light: Rgb, dark: Rgb",
+        "doc": "The icon of a sidebar link at rest and on hover (`--nav-icon`), checked at 3:1 against the sidebar surface and its hover. Without it, the link's own colour (`nav-fg`, then `fg-2` at rest, and `fg` on hover)."
+      },
+      {
         "name": "inverse",
         "generics": "",
         "args": "inverse: Inverse",
@@ -18051,6 +18177,12 @@
         "doc": "Names the control for assistive technology, when no `Field` label does."
       },
       {
+        "name": "form",
+        "generics": "",
+        "args": "form: impl Into<String>",
+        "doc": "Associates the posted `<select>` with a form by id when the picker sits outside `<form>`."
+      },
+      {
         "name": "labels",
         "generics": "",
         "args": "labels: &SelectLabels",
@@ -18534,17 +18666,32 @@
     "variants": [
       {
         "name": "Md",
-        "doc": "24 rem: a form or a list of filters. The default.",
+        "doc": "24 rem (`384 px`): default compact drawer.",
         "default": true
       },
       {
         "name": "Lg",
-        "doc": "40 rem: a record's details, with room for cards side by side and tabs.",
+        "doc": "740 px (`46.25 rem`): guided setup, QR preview, or record detail sheet.",
         "default": false
       },
       {
         "name": "Xl",
-        "doc": "60% of the screen and never less than `Lg`: a record with a table in it, such as an order and its lines, while the page behind stays in view.",
+        "doc": "920 px (`57.5 rem`): wide tables or field-mapping sheets.",
+        "default": false
+      },
+      {
+        "name": "Sm",
+        "doc": "440 px (`27.5 rem`): filter panel or compact single-column form.",
+        "default": false
+      },
+      {
+        "name": "Wide",
+        "doc": "540 px (`33.75 rem`): standard structured form drawer.",
+        "default": false
+      },
+      {
+        "name": "Studio",
+        "doc": "Up to `88 vw` (`1280 px`): split-pane live preview studio.",
         "default": false
       }
     ],
@@ -18564,6 +18711,18 @@
       }
     ],
     "methods": [
+      {
+        "name": "skin",
+        "generics": "",
+        "args": "skin: &'static str",
+        "doc": "Applies a semantic shell skin (`portal`, `hub`, `student`, `admin`)."
+      },
+      {
+        "name": "inverse_sidebar",
+        "generics": "",
+        "args": "",
+        "doc": "Draws the sidebar using the theme's inverse dark-ink tokens (`data-inverse`)."
+      },
       {
         "name": "title_template",
         "generics": "",
@@ -18689,6 +18848,18 @@
         "generics": "",
         "args": "badge: Badge",
         "doc": "Puts `badge` at the end of the brand row, in place of the context line: a marker such as \"Internal\" or \"Staging\" (`Badge::new(\"Internal\").variant(BadgeVariant::Solid)`). It hides with the app's name when the sidebar folds to its icons. `AppShell::badge` sets one for a request, in place of this one."
+      },
+      {
+        "name": "head",
+        "generics": "",
+        "args": "node: impl Into<Node>",
+        "doc": "Puts `node` as the sidebar head's title in place of the brand row (logo and app name), with the collapse toggle at its end when `Collapse` allows folding. When set, the top bar drops its own fold button and divider, and is omitted altogether on pages that have no crumbs, top-bar content or top-bar actions. `AppShell::head` sets one for a request, in place of this one."
+      },
+      {
+        "name": "fold_icon",
+        "generics": "",
+        "args": "glyph: Icon",
+        "doc": "Sets the icon drawn on the sidebar head's collapse toggle (`arrow-left-from-line` by default, mirrored horizontally when folded to its icon rail)."
       },
       {
         "name": "header_slot",
@@ -22200,6 +22371,52 @@
     "variants": [],
     "shared": []
   },
+  "TextStep": {
+    "name": "TextStep",
+    "kind": "enum",
+    "file": "crates/navree-ui/src/components/display.rs",
+    "summary": "A step of the theme's type scale a run of `Text` can be set in, with `Text::step`. Each draws the step's size, weight, line height, tracking and face as the theme sets them, and the toolkit's own for that step where it sets none.",
+    "constructors": [],
+    "methods": [],
+    "variants": [
+      {
+        "name": "Body",
+        "doc": "Body text (`text-body`): 14px, 400, line 1.5.",
+        "default": false
+      },
+      {
+        "name": "Label",
+        "doc": "A label (`text-label`): 13px, 500, line 1.25.",
+        "default": false
+      },
+      {
+        "name": "Small",
+        "doc": "Small text (`text-small`): 13px.",
+        "default": false
+      },
+      {
+        "name": "Caption",
+        "doc": "A caption (`text-caption`): 12px, line 1.33.",
+        "default": false
+      },
+      {
+        "name": "CardTitle",
+        "doc": "A card's title (`text-card-title`): 14px, 600.",
+        "default": false
+      },
+      {
+        "name": "ItemTitle",
+        "doc": "An item's title (`text-item-title`): 500.",
+        "default": false
+      },
+      {
+        "name": "ItemDescription",
+        "doc": "An item's description (`text-item-description`): 13px.",
+        "default": false
+      }
+    ],
+    "shared": []
+  },
   "TextStyle": {
     "name": "TextStyle",
     "kind": "struct",
@@ -22225,6 +22442,12 @@
         "generics": "",
         "args": "line: f64",
         "doc": "Its line height, as a multiple of its size: from 1 to 2, to two places."
+      },
+      {
+        "name": "line_px",
+        "generics": "",
+        "args": "px: u16",
+        "doc": "Its line height in whole pixels: from 10 to 120 px."
       },
       {
         "name": "weight",
@@ -25732,6 +25955,12 @@
         "generics": "",
         "args": "label: impl Into<Cow<'static, str>>, href: impl Into<Href>",
         "doc": "Adds a button that posts to `href`: signing out, switching workspace. It works with JavaScript off, carrying the session's token as a field when there is one."
+      },
+      {
+        "name": "sign_out",
+        "generics": "",
+        "args": "href: impl Into<Href>",
+        "doc": "Draws a power icon button at the end of the person row that posts to `href` with the session's CSRF token when present, named `\"Sign out\"`."
       }
     ],
     "variants": [],

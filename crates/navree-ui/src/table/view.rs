@@ -684,6 +684,8 @@ pub struct DataTable<'a, R, F = NoFilter> {
     prefetch: bool,
     /// The columns this page sorts in the browser, by index (see `local_columns`).
     local: Vec<bool>,
+    /// Draws date-range filters with `DatePicker` and select/page-size controls with `Select`.
+    rich_controls: bool,
     cell_uses: Cell<Uses>,
 }
 
@@ -745,6 +747,7 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
             debounce: None,
             prefetch: false,
             local: Vec::new(),
+            rich_controls: false,
             cell_uses: Cell::new(Uses::NONE),
         }
     }
@@ -756,6 +759,13 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
     pub fn cell<N: Into<Node>>(mut self, name: &'static str, draw: impl Fn(&R) -> N + 'a) -> Self {
         self.cells
             .push((name, Box::new(move |row| draw(row).into())));
+        self
+    }
+
+    /// Draws date-range filters with [`DatePicker`](crate::dates::DatePicker) and single-choice
+    /// filters and the rows-per-page control with [`Select`](crate::select::Select).
+    pub fn rich_controls(mut self) -> Self {
+        self.rich_controls = true;
         self
     }
 
@@ -1436,6 +1446,24 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
                 } else {
                     (&labels.min, &labels.max)
                 };
+                if date && self.rich_controls {
+                    let picker = |op: Op, value: Option<&str>, word: &Cow<'static, str>| {
+                        let mut dp = crate::dates::DatePicker::new(name(op))
+                            .form(self.form_id())
+                            .clearable()
+                            .label(format!("{} {word}", column.label));
+                        if let Some(val) = value {
+                            dp = dp.value_text(val);
+                        }
+                        el("div")
+                            .slot("filter-field")
+                            .children((el("span").child(word.to_string()), dp))
+                    };
+                    return el("div")
+                        .slot("filter-range")
+                        .children((picker(Op::Gte, min, low), picker(Op::Lte, max, high)))
+                        .into();
+                }
                 let step = (kind == "number" && column.kind != ValueKind::Int).then_some("any");
                 let inputmode = (kind == "text").then_some("decimal");
                 let input = |op: Op, value, word: &Cow<'static, str>| {
@@ -1471,17 +1499,33 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
                     Some(FilterValue::Bool(flag)) => Some(flag.to_string()),
                     _ => None,
                 };
-                let mut select = NativeSelect::new(name(Op::Eq))
-                    .prompt(labels.any.to_string())
-                    .attr("form", self.form_id())
-                    .attr("aria-label", column.label);
-                for choice in &choices {
-                    select = select.option(choice.value.clone(), choice.label.clone());
+                if self.rich_controls {
+                    let mut select = crate::select::Combobox::new(name(Op::Eq))
+                        .placeholder(labels.any.to_string())
+                        .size(Size::Sm)
+                        .clearable()
+                        .form(self.form_id())
+                        .aria_label(column.label);
+                    for choice in &choices {
+                        select = select.option(choice.value.clone(), choice.label.clone());
+                    }
+                    if let Some(selected) = selected {
+                        select = select.selected(selected);
+                    }
+                    select.into()
+                } else {
+                    let mut select = NativeSelect::new(name(Op::Eq))
+                        .prompt(labels.any.to_string())
+                        .attr("form", self.form_id())
+                        .attr("aria-label", column.label);
+                    for choice in &choices {
+                        select = select.option(choice.value.clone(), choice.label.clone());
+                    }
+                    if let Some(selected) = selected {
+                        select = select.selected(selected);
+                    }
+                    select.into()
                 }
-                if let Some(selected) = selected {
-                    select = select.selected(selected);
-                }
-                select.into()
             }
             FilterKind::Multi | FilterKind::Relation => {
                 let choices = self.choices(column);
@@ -3052,19 +3096,35 @@ impl<'a, R: TableRow, F: FilterBar + Default + DeserializeOwned> DataTable<'a, R
         if config.per_pages.len() < 2 {
             return None;
         }
-        let mut select = NativeSelect::new(size_param(config.cursor))
-            .attr("form", self.form_id())
-            .attr("data-size", "sm")
-            .attr("aria-label", labels.rows_per_page.to_string());
-        for per in config.per_pages {
-            select = select.option(per.to_string(), per.to_string());
+        if self.rich_controls {
+            let mut select = crate::select::Combobox::new(size_param(config.cursor))
+                .form(self.form_id())
+                .size(Size::Sm)
+                .aria_label(labels.rows_per_page.to_string());
+            for per in config.per_pages {
+                select = select.option(per.to_string(), per.to_string());
+            }
+            select = select.selected(state.per.to_string());
+            Some(
+                el("div")
+                    .slot("page-size")
+                    .children((el("span").child(labels.rows_per_page.to_string()), select)),
+            )
+        } else {
+            let mut select = NativeSelect::new(size_param(config.cursor))
+                .attr("form", self.form_id())
+                .attr("data-size", "sm")
+                .attr("aria-label", labels.rows_per_page.to_string());
+            for per in config.per_pages {
+                select = select.option(per.to_string(), per.to_string());
+            }
+            select = select.selected(state.per.to_string());
+            Some(
+                el("label")
+                    .slot("page-size")
+                    .children((el("span").child(labels.rows_per_page.to_string()), select)),
+            )
         }
-        select = select.selected(state.per.to_string());
-        Some(
-            el("label")
-                .slot("page-size")
-                .children((el("span").child(labels.rows_per_page.to_string()), select)),
-        )
     }
 
     fn nav_link(

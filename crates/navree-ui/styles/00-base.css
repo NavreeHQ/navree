@@ -37,8 +37,8 @@ main:focus,main:focus-visible{outline:0;box-shadow:none}
 /* Layout */
 [data-slot=stack]{display:flex;flex-direction:column}
 [data-slot=row]{display:flex;align-items:center}
-[data-slot=grid]{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
-[data-slot=container]{width:100%;max-width:80rem;margin-inline:auto;&[data-size=sm]{max-width:40rem}&[data-size=md]{max-width:64rem}&[data-size=full]{max-width:none}}
+[data-slot=grid]{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));&>*{min-width:0}}
+[data-slot=container]{width:100%;max-width:80rem;margin-inline:auto;&[data-start]{margin-inline:0}&[data-size=sm]{max-width:40rem}&[data-size=md]{max-width:64rem}&[data-size=full]{max-width:none}}
 [data-gap="0"]{gap:0}[data-gap="1"]{gap:.25rem}[data-gap="2"]{gap:.5rem}[data-gap="3"]{gap:.75rem}[data-gap="4"]{gap:1rem}[data-gap="5"]{gap:1.25rem}[data-gap="6"]{gap:1.5rem}[data-gap="8"]{gap:2rem}[data-gap="10"]{gap:2.5rem}[data-gap="12"]{gap:3rem}[data-gap="16"]{gap:4rem}
 [data-wrap]{flex-wrap:wrap}
 /* On a phone: a row of actions on one line that scrolls sideways, and no hints of keys a phone hasn't got. */
