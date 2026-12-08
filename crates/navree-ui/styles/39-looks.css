@@ -99,7 +99,7 @@
 :where([data-slot=stat][data-variant=tinted]){--tone:var(--fg-3)}
 [data-slot=stat][data-variant=tinted]{border-color:var(--tone-fill,color-mix(in oklab,var(--tone) 28%,transparent));background:var(--tone-fill,color-mix(in srgb,var(--tone) 13%,var(--ink-1)));color:var(--tone-ink,color-mix(in oklab,var(--tone) 78%,var(--fg)));
   &[data-tone=success]{--tone:var(--success)}&[data-tone=warning]{--tone:var(--amber)}&[data-tone=danger]{--tone:var(--danger)}&[data-tone=info]{--tone:var(--info)}
-  & [data-slot=stat-value]{color:inherit}& [data-slot=stat-label],& [data-slot=stat-trend]{color:var(--fg-1)}
+  & :is([data-slot=stat-label],[data-slot=stat-value],[data-slot=stat-trend],[data-slot=stat-caption],[data-slot=stat-unit]){color:inherit}
 }
 [data-slot=stat][data-hero] [data-slot=stat-value]{font-size:var(--text-stat-hero-size,2rem);font-weight:var(--text-stat-hero-weight,var(--text-stat-value-weight,600));line-height:var(--text-stat-hero-line,1.1);letter-spacing:var(--text-stat-hero-tracking,var(--text-stat-value-tracking));font-family:var(--text-stat-hero-face,var(--text-stat-value-face))}
 

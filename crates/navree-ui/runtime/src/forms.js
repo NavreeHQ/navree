@@ -136,7 +136,7 @@ async function send(form, submitter) {
     // page's path) and, after a 307 or 308, the body, if that origin answered the browser's
     // preflight. Navree's page policy (`connect-src 'self'`) stops that hop in the browser;
     // a page served without it, with a same-origin action that redirects off the site, does not.
-    if (response.redirected && !sameOrigin(response.url)) throw new Error("redirected off this site");
+    if (response.redirected && !sameOrigin(response.url)) throw 0;
     status = response.status;
     const type = response.headers.get("content-type") || "";
     pending(form, submitter, false);
@@ -196,9 +196,6 @@ export function startForms() {
   // server marks the buttons it draws for it `data-ui-post`.
   // A page that doesn't have it (the item came in with a fragment) gets it now, ahead of the
   // click's own submit: the runtime posts it with the session's token in the header.
-  const nv = () => { for (const f of every("form[data-ui-form]")) set(f, "novalidate", ""); };
-  nv();
-  on(document, "ui:swap", nv);
   on(document, "click", (e) => {
     if (!closest(e.target, "button[form=ui-post][data-ui-post]") || byId("ui-post")) return;
     const form = make("form");

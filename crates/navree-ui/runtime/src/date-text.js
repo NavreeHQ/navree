@@ -164,7 +164,7 @@ on(document, "keydown", (e) => {
   if (e.key === "Enter") textDate(h);
   else if (e.key === "ArrowDown" && open && !open.disabled) {
     e.preventDefault();
-    try { q(h, "[popover]")?.showPopover(); } catch {}
+    try { const pop = q(h, "[popover]"); pop?.showPopover(); pop?.dispatchEvent(new Event("ui:place")); } catch {}
   }
 });
 // A box that was changed and left. What is typed belongs to the box until it is a date: the page hears the field.

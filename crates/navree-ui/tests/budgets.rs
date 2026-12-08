@@ -917,14 +917,14 @@ fn the_auth_layout_sheet_is_at_most_1_kb_gzip_and_only_a_layout_with_options_lin
 
 /// The looks a component takes only when a page asks for one (a segmented button group, and
 /// the others beside it) share a sheet of their own, linked by a page that draws one of them
-/// and by no other. It is at most 3,445 bytes gzip, its measured size once a text's type steps,
+/// and by no other. It is at most 3,460 bytes gzip, its measured size once a text's type steps,
 /// strong text's theme values, a stack's padding, tinted stat cards and inline form field spans
 /// joined it.
 #[test]
-fn the_looks_sheet_is_at_most_3445_bytes_gzip_and_comes_only_with_a_look() {
+fn the_looks_sheet_is_at_most_3460_bytes_gzip_and_comes_only_with_a_look() {
     use navree_ui::ButtonGroup;
 
-    assert!(size("looks") <= 3445, "{}", size("looks"));
+    assert!(size("looks") <= 3460, "{}", size("looks"));
     let page = |body: Node| linked(&View::new("x").body(body).to_html());
     let segmented = ButtonGroup::new("Mode").segmented().children((
         Button::new("Mine").href("/m").current(true),
@@ -1237,11 +1237,12 @@ fn no_two_modules_share_a_bit() {
 /// The stylesheet every page loads: the tokens, the base, controls, display, states,
 /// overlays, toasts and the shell. A module's own parts are styled in its own sheet. Every
 /// value a part draws is a theme parameter read with its old value as the fallback (1.9 added
-/// the part roles, sizes and looks: about 1.4 KB), so a theme changes any of it without a
-/// stylesheet of its own.
+/// the part roles, sizes and looks: about 1.4 KB; discrete `@starting-style` / `allow-discrete`
+/// enter-and-exit motion choreography across dialogs, sheets, backdrops, popovers, accordions
+/// and the shell added about 0.4 KB), so a theme changes any of it without a stylesheet of its own.
 #[test]
-fn the_stylesheet_is_at_most_18_kb_gzip() {
-    assert!(size("navree-ui") <= 18 * 1024, "{}", size("navree-ui"));
+fn the_stylesheet_is_at_most_19_kb_gzip() {
+    assert!(size("navree-ui") <= 19 * 1024, "{}", size("navree-ui"));
 }
 
 #[test]
@@ -1256,7 +1257,7 @@ fn a_typical_crud_page_loads_at_most_30_kb_gzip_of_script() {
 /// The typical CRUD page above, built: the shell and a table whose rows have menus. It
 /// loads the files the budget counts, and those styles.
 #[test]
-fn a_typical_crud_page_loads_its_scripts_and_at_most_24_kb_gzip_of_styles() {
+fn a_typical_crud_page_loads_its_scripts_and_at_most_25_kb_gzip_of_styles() {
     use navree_ui::{DataTable, RowAction, TableQuery, TableRow};
 
     #[derive(Clone, TableRow)]
@@ -1286,7 +1287,7 @@ fn a_typical_crud_page_loads_its_scripts_and_at_most_24_kb_gzip_of_styles() {
     assert_eq!(scripts, ["core", "sidebar", "overlay", "table", "menus"]);
     assert_eq!(sheets, ["navree-ui", "table-styles", "menus-styles"]);
     let total = weight(&sheets);
-    assert!(total <= 24 * 1024, "{total}");
+    assert!(total <= 25 * 1024, "{total}");
 }
 
 /// The heaviest screen of the example apps, as its parts load: the inbox's conversation.
@@ -1351,9 +1352,10 @@ fn the_heaviest_page_loads_at_most_52_kb_gzip_of_script() {
 
 /// The styles of the heaviest page: the sheet every page loads and its modules' own. It was 26
 /// KB until tabs read the theme for their height, padding, gaps, type, colours and counts and a
-/// card could carry a count: measured at 26,794 bytes then (the menus' styles 2,235 -> 2,443).
+/// card could carry a count (26,794 bytes), and 27 KB until overlays gained discrete enter/exit
+/// motion choreography (measured around 27.7 KB).
 #[test]
-fn the_heaviest_page_loads_at_most_27_kb_gzip_of_styles() {
+fn the_heaviest_page_loads_at_most_28_kb_gzip_of_styles() {
     let (_, sheets) = linked(&conversation_page());
     assert_eq!(
         sheets,
@@ -1367,7 +1369,7 @@ fn the_heaviest_page_loads_at_most_27_kb_gzip_of_styles() {
         ]
     );
     let total = weight(&sheets);
-    assert!(total <= 27 * 1024, "{total}");
+    assert!(total <= 28 * 1024, "{total}");
 }
 
 #[test]

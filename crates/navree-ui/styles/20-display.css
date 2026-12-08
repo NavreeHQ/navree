@@ -95,6 +95,10 @@ h1[data-slot=heading]{font-size:var(--text-h1-size,1.5rem);font-weight:var(--tex
   &[data-variant=separator]{&::before,&::after{content:"";flex:1;height:1px;background:var(--line)}}
   &[data-variant=border]{padding-bottom:.5rem;border-bottom:1px solid var(--line)}
 }
+[data-genui=composer],[data-genui=approval] form,[data-genui=surface-body],[data-genui=threads]{display:flex;flex-direction:column;gap:.75rem}
+[data-genui=thread-group]{display:flex;flex-direction:column;gap:.375rem}
+[data-genui=surface-actions]{display:flex;flex-wrap:wrap;gap:.5rem}
+[data-genui=approval] [data-slot=row]{align-items:flex-end}
 
 /* Tables */
 [data-slot=table-container]{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-card,var(--radius-lg));background:var(--card,var(--ink-1));box-shadow:var(--card-shadow);&:focus-visible{outline:var(--btn-focus-outline,2px solid var(--ring));outline-offset:1px;box-shadow:var(--btn-focus-shadow,var(--card-shadow))}}

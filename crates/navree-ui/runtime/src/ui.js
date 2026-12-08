@@ -28,8 +28,7 @@ let live;
 /** Says `text` to assistive technology. @param {string} text */
 export function announce(text) {
   if (!live?.isConnected) {
-    live = make("div");
-    set(live, "data-slot", "announcer");
+    live = part("div", "announcer");
     set(live, "aria-live", "polite");
     persistent.add(live);
     body().append(live);
@@ -118,8 +117,7 @@ function toaster() {
     // Only the page's own, a direct child of the body: stored markup can't stand in for it.
     host = /** @type {HTMLElement | undefined} */ ([...body().children].find((el) => attr(el, "data-slot") === "toaster"));
     if (!host) {
-      host = make("section");
-      set(host, "data-slot", "toaster");
+      host = part("section", "toaster");
       set(host, "aria-label", "Notifications");
       set(host, "data-position", "bottom-end");
       set(host, "data-close", "Dismiss");

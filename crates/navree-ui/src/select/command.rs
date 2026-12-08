@@ -455,6 +455,10 @@ impl Command {
                             .attr("spellcheck", "false")
                             .attr("dir", "auto")
                             .attr("placeholder", self.placeholder),
+                        el("span")
+                            .slot("command-esc")
+                            .attr("aria-hidden", "true")
+                            .child(el("kbd").slot("kbd").child("Esc")),
                     )),
                     el("div")
                         .slot("command-list")
@@ -473,6 +477,20 @@ impl Command {
                         .slot("select-note")
                         .attr("aria-hidden", "true")
                         .flag("hidden", true),
+                    el("div")
+                        .slot("command-footer")
+                        .attr("aria-hidden", "true")
+                        .children((
+                            el("span")
+                                .slot("command-hint")
+                                .children((el("kbd").slot("kbd").child("↑↓"), " Navigate")),
+                            el("span")
+                                .slot("command-hint")
+                                .children((el("kbd").slot("kbd").child("↵"), " Open")),
+                            el("span")
+                                .slot("command-hint")
+                                .children((el("kbd").slot("kbd").child("Esc"), " Close")),
+                        )),
                 )),
                 el("form")
                     .attr("id", form)

@@ -1114,6 +1114,7 @@ on(document, "click", (e) => {
   const root = rootOf(e);
   if (!root) return;
   if (root.hasAttribute("data-ui-palette")) {
+    if (t.closest("[data-slot=command-esc]")) { /** @type {HTMLDialogElement} */ (root).close(); return; }
     const item = /** @type {HTMLElement | null} */ (t.closest("[data-slot=command-item]"));
     if (item) {
       if (item.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }

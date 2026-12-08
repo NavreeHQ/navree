@@ -500,6 +500,8 @@ fn a_palette_is_a_modal_dialog_with_a_combobox_and_a_listbox() {
     let out = html(palette());
     assert!(out.contains("<dialog"), "{out}");
     assert!(out.contains(r#"data-slot="command""#));
+    assert!(out.contains(r#"data-slot="command-esc""#), "{out}");
+    assert!(out.contains(r#"data-slot="command-footer""#), "{out}");
     assert!(out.contains(r#"role="combobox""#));
     assert!(out.contains(r#"role="listbox""#));
     assert!(out.contains(r#"aria-label="Navigate""#));
