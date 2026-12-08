@@ -2,26 +2,11 @@
 // `data-ui-form`, a fetch whose answer is ops or a page.
 import { applyEnvelope } from "./ops.js";
 import { forget, go, pageSwaps, showPage, startRegions, whileWriting } from "./nav.js";
-import { active, all, attr, body, byId, closest, cookies, emit, every, has, make, on, sameOrigin, set, stored, unset, toggle } from "./dom.js";
+import { active, all, attr, body, byId, closest, cookie, emit, every, has, make, on, sameOrigin, set, stored, unset, toggle } from "./dom.js";
 import { toast } from "./ui.js";
 
 const OPS = "application/vnd.navree.ops+json";
-
-/**
- * The cookie called `name`, decoded. Another site on the same domain can set one
- * that doesn't decode, or that no header can carry: those are passed over.
- * @param {string} name
- */
-function cookie(name) {
-  for (const part of cookies().split("; ")) {
-    if (!part.startsWith(name + "=")) continue;
-    try {
-      const value = decodeURIComponent(part.slice(name.length + 1));
-      if (/^[\x21-\x7e]+$/.test(value)) return value;
-    } catch {}
-  }
-  return "";
-}
+const FAIL = "That didn't work. Try again.";
 
 /** @param {HTMLFormElement} form @param {Element | null} submitter @param {boolean} on */
 function pending(form, submitter, on) {
@@ -31,9 +16,11 @@ function pending(form, submitter, on) {
   else unset(form, "aria-busy");
 }
 
+/** The lower-case HTTP method of a submit. @param {HTMLFormElement} form @param {HTMLElement | null} submitter */
+const methodOf = (form, submitter) => ((submitter && attr(submitter, "formmethod")) || attr(form, "method") || "get").toLowerCase();
+
 /** Where and how a submit posts: the method and the whole address. @param {HTMLFormElement} form @param {HTMLElement | null} submitter */
-const targetOf = (form, submitter) =>
-  ((submitter && attr(submitter, "formmethod")) || attr(form, "method") || "get").toLowerCase() + " " + new URL((submitter && attr(submitter, "formaction")) || attr(form, "action") || location.href, location.href).href;
+const targetOf = (form, submitter) => methodOf(form, submitter) + " " + new URL(actionOf(form, submitter), location.href).href;
 
 /**
  * What a submit would send: where, how, and every field. Two submits that say the same
@@ -124,11 +111,11 @@ async function send(form, submitter) {
     // matter (below): fetch follows it before the runtime sees it.
     if (!sameOrigin(action)) {
       pending(form, submitter, false);
-      if (over(false)) toast("danger", "That didn't work. Try again.");
+      if (over(false)) toast("danger", FAIL);
       told = true;
       return;
     }
-    const method = ((submitter && attr(submitter, "formmethod")) || attr(form, "method") || "get").toUpperCase();
+    const method = methodOf(form, submitter).toUpperCase();
     const data = fieldsOf(form, submitter);
     /** @type {Record<string, string>} */
     const headers = { "x-navree-ui": "1", "x-navree-from": location.pathname + location.search };
@@ -160,12 +147,12 @@ async function send(form, submitter) {
     // A post that was not redirected is told so: an answer of another build, or of none, is shown where the form was,
     // for the address of the post answers a GET with a 405 and a reload or Back to it must not meet that.
     else if (type.startsWith("text/html")) await showPage(response, { keep: response.url === location.href, post: init.body && !response.redirected });
-    else if (!response.ok && mine) toast("danger", "That didn't work. Try again.");
+    else if (!response.ok && mine) toast("danger", FAIL);
     startRegions();
   } catch {
     pending(form, submitter, false);
     if (!ended) mine = over(false);
-    if (mine) toast("danger", answered ? "That didn't work. Try again." : "No connection. Try again.");
+    if (mine) toast("danger", answered ? FAIL : "No connection. Try again.");
     told = true;
   } finally {
     sending.delete(one);
@@ -177,11 +164,11 @@ async function send(form, submitter) {
     // place and record, for the same user. A redirect, a page, a swap, a new action, a
     // form drawn again for another record or a sign-out drops it, and the user is told.
     if (next && kept && form.isConnected && next.page === pageSwaps() && next.href === location.href && next.target === targetOf(form, by) && next.token === cookie("XSRF-TOKEN") && next.record === recordOf(form)) {
-      // Through the prototype: a field named `requestSubmit` can't stand in for it.
+      const rs = HTMLFormElement.prototype.requestSubmit;
       try {
-        HTMLFormElement.prototype.requestSubmit.call(form, /** @type {HTMLButtonElement | null} */ (by));
+        rs.call(form, /** @type {HTMLButtonElement | null} */ (by));
       } catch {
-        HTMLFormElement.prototype.requestSubmit.call(form);
+        rs.call(form);
       }
     } else if (next && !told) toast("warning", "Your latest change wasn't saved. Check it and save again.");
   }
@@ -209,12 +196,14 @@ export function startForms() {
   // server marks the buttons it draws for it `data-ui-post`.
   // A page that doesn't have it (the item came in with a fragment) gets it now, ahead of the
   // click's own submit: the runtime posts it with the session's token in the header.
+  const nv = () => { for (const f of every("form[data-ui-form]")) set(f, "novalidate", ""); };
+  nv();
+  on(document, "ui:swap", nv);
   on(document, "click", (e) => {
     if (!closest(e.target, "button[form=ui-post][data-ui-post]") || byId("ui-post")) return;
     const form = make("form");
     set(form, "id", "ui-post");
     set(form, "method", "post");
-    // Not validated: a field elsewhere that names it, and isn't valid, must not hold back a post.
     set(form, "novalidate", "");
     set(form, "hidden", "");
     set(form, "data-ui-form", "");
@@ -263,7 +252,7 @@ export function startForms() {
       else waiting.delete(one);
       return;
     }
-    const method = ((submitter && attr(submitter, "formmethod")) || attr(form, "method") || "get").toLowerCase();
+    const method = methodOf(form, submitter);
     if (method !== "dialog") pending(form, submitter, true);
     if (has(form, "data-ui-form")) {
       e.preventDefault();
@@ -275,7 +264,7 @@ export function startForms() {
   on(document, "input", (e) => {
     const input = /** @type {HTMLInputElement} */ (e.target);
     const form = input.form;
-    if (!form || !has(form, "data-ui-target") || /** @type {InputEvent} */ (e).isComposing) return;
+    if (!form || !input.name || !has(form, "data-ui-target") || /** @type {InputEvent} */ (e).isComposing) return;
     clearTimeout(timers.get(form));
     // A select says so again in `change`, below.
     if (input.nodeName === "SELECT") return;
@@ -287,6 +276,6 @@ export function startForms() {
   on(document, "change", (e) => {
     const input = /** @type {HTMLInputElement} */ (e.target);
     const owner = input.form;
-    if (owner && has(owner, "data-ui-target") && input.nodeName === "SELECT") filter(owner);
+    if (owner && has(owner, "data-ui-target") && (input.nodeName === "SELECT" || input.type === "date")) filter(owner);
   });
 }

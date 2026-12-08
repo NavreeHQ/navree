@@ -148,3 +148,25 @@ on(document, "keydown", (e) => {
     try { byId(id)?.hidePopover(); } catch {}
   }
 });
+
+/** Syncs L3 typed-phrase confirmation buttons inside any dialog with `[data-ui-confirm-match]`. */
+function syncConfirmDialog(dlg) {
+  const input = /** @type {HTMLInputElement | null} */ (dlg?.querySelector?.("[data-ui-confirm-match]"));
+  if (!input) return;
+  const want = (input.getAttribute("data-ui-confirm-match") || "").trim();
+  const matched = input.value.trim() === want;
+  for (const btn of dlg.querySelectorAll("[data-ui-confirm-submit], [data-slot=dialog-footer] button[type=submit]")) {
+    /** @type {HTMLButtonElement} */ (btn).disabled = !matched;
+  }
+}
+for (const dlg of document.querySelectorAll("dialog[data-ui-confirm-dialog]")) syncConfirmDialog(dlg);
+on(document, "input", (e) => {
+  const target = /** @type {Element | null} */ (e.target);
+  const dlg = target && closest(target, "dialog[data-ui-confirm-dialog]");
+  if (dlg) syncConfirmDialog(dlg);
+});
+on(document, "click", () => {
+  requestAnimationFrame(() => {
+    for (const dlg of document.querySelectorAll("dialog[data-ui-confirm-dialog][open]")) syncConfirmDialog(dlg);
+  });
+});

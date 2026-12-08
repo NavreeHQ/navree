@@ -1,6 +1,6 @@
 // The command interpreter: closed verbs from `data-ui-click`, `data-ui-change`
 // and `data-ui-input`. Commands need no network and no expression language.
-import { all, attr, byId, closest, has, on } from "./dom.js";
+import { all, attr, byId, closest, has, on, set, toggle, unset } from "./dom.js";
 import { openTarget, closeTarget, announce, toast } from "./ui.js";
 
 // What a command may touch: state, never where a thing points or what it runs. The
@@ -73,19 +73,19 @@ function run(cmd, from) {
   const [verb, a, b, c] = cmd;
   const target = typeof a === "string" ? byId(a) : null;
   switch (verb) {
-    case "toggle": target?.toggleAttribute("hidden"); break;
-    case "show": target?.removeAttribute("hidden"); break;
-    case "hide": target?.setAttribute("hidden", ""); break;
+    case "toggle": if (target) toggle(target, "hidden"); break;
+    case "show": if (target) unset(target, "hidden"); break;
+    case "hide": if (target) set(target, "hidden", ""); break;
     case "open": if (target) openTarget(target); break;
     case "close": if (target) closeTarget(target); break;
     case "copy":
       navigator.clipboard?.writeText(a).then(() => announce("Copied"));
-      from.setAttribute("data-copied", "");
-      setTimeout(() => from.removeAttribute("data-copied"), 1500);
+      set(from, "data-copied", "");
+      setTimeout(() => unset(from, "data-copied"), 1500);
       break;
-    case "set_attr": if (STATE.test(b)) target?.setAttribute(b, c); break;
-    case "remove_attr": if (STATE.test(b)) target?.removeAttribute(b); break;
-    case "toggle_attr": if (STATE.test(b)) target?.toggleAttribute(b); break;
+    case "set_attr": if (STATE.test(b) && target) set(target, b, c); break;
+    case "remove_attr": if (STATE.test(b) && target) unset(target, b); break;
+    case "toggle_attr": if (STATE.test(b) && target) toggle(target, b); break;
     case "dispatch": from.dispatchEvent(new CustomEvent(a, { bubbles: true })); break;
     case "focus": target?.focus(); break;
     // Through the prototype: a field named `requestSubmit` can't stand in for the method.

@@ -3,23 +3,23 @@
 // A toast lives in a CSS animation (`ui-toast-life`, as long as its `data-duration`)
 // and ends on `animationend`; pausing under the pointer or focus is
 // `animation-play-state`, so there is no timer to lose and nothing that can stick.
-import { active, attr, body, byId, closest, every, has, hidden, holds, keeping, make, on, one, persistent, root, set, who } from "./dom.js";
+import { active, all, attr, body, byId, closest, every, has, hidden, holds, keeping, make, on, one, persistent, root, set, toggle, unset, who } from "./dom.js";
 
 /** @param {Element} el */
 export function openTarget(el) {
   if (el.nodeName === "DIALOG") {
     if (!/** @type {HTMLDialogElement} */ (el).open) /** @type {HTMLDialogElement} */ (el).showModal();
-  } else if (el.hasAttribute("popover")) {
+  } else if (has(el, "popover")) {
     try { /** @type {HTMLElement} */ (el).showPopover(); } catch {}
-  } else el.setAttribute("open", "");
+  } else set(el, "open", "");
 }
 
 /** @param {Element} el */
 export function closeTarget(el) {
   if (el.nodeName === "DIALOG") /** @type {HTMLDialogElement} */ (el).close();
-  else if (el.hasAttribute("popover")) {
+  else if (has(el, "popover")) {
     try { /** @type {HTMLElement} */ (el).hidePopover(); } catch {}
-  } else el.removeAttribute("open");
+  } else unset(el, "open");
 }
 
 /** @type {HTMLElement | undefined} */
@@ -29,8 +29,8 @@ let live;
 export function announce(text) {
   if (!live?.isConnected) {
     live = make("div");
-    live.setAttribute("data-slot", "announcer");
-    live.setAttribute("aria-live", "polite");
+    set(live, "data-slot", "announcer");
+    set(live, "aria-live", "polite");
     persistent.add(live);
     body().append(live);
   }
@@ -45,11 +45,14 @@ const KEY = "navree-ui-toasts";
 /** Who what the tab keeps is for. */
 const KEPT_FOR = "navree-ui-who";
 const LIFE = "ui-toast-life";
+const TOAST = "[data-slot=toast]";
 /** How long a toast waits in the tab for the next page: the flash cookie's life. */
 const KEPT_MS = 30000;
 
 /** @type {HTMLElement | undefined} */
 let host;
+/** @param {Element | undefined} [el] */
+const toasts = (el = host) => (el ? [...all(el, TOAST)] : []);
 /** Where focus was before a hotkey took it into the toasts. @type {Element | null} */
 let returnTo = null;
 /** The user the toasts on show were raised for: a short hash of the session's token. @type {string | null} */
@@ -100,10 +103,10 @@ export function sameUser(strict = false) {
   user = now;
   keptFor(now);
   const cutoff = !strict && performance.now() - wrote.end < 3000 ? wrote.start : Infinity;
-  for (const t of host?.querySelectorAll("[data-slot=toast]") || []) {
+  for (const t of toasts()) {
     if ((placedAt.get(t) ?? 0) < cutoff) t.remove();
   }
-  if (!host?.querySelector("[data-slot=toast]")) {
+  if (!toasts().length) {
     try { host?.hidePopover(); } catch {}
   }
   return false;
@@ -116,19 +119,19 @@ function toaster() {
     host = /** @type {HTMLElement | undefined} */ ([...body().children].find((el) => attr(el, "data-slot") === "toaster"));
     if (!host) {
       host = make("section");
-      host.setAttribute("data-slot", "toaster");
-      host.setAttribute("aria-label", "Notifications");
-      host.setAttribute("data-position", "bottom-end");
-      host.setAttribute("data-close", "Dismiss");
+      set(host, "data-slot", "toaster");
+      set(host, "aria-label", "Notifications");
+      set(host, "data-position", "bottom-end");
+      set(host, "data-close", "Dismiss");
     }
-    if (!has(host, "id") && !byId("ui-toaster")) host.setAttribute("id", "ui-toaster");
+    if (!has(host, "id") && !byId("ui-toaster")) set(host, "id", "ui-toaster");
     if (!host.parentNode) body().append(host);
     persistent.add(host);
     keeping.add(host);
   }
   // A popover is in the top layer, so a toast shows above an open dialog. Without the
   // runtime the same element is a fixed box. Every use sees it is still one.
-  if (!host.hasAttribute("popover")) host.setAttribute("popover", "manual");
+  if (!has(host, "popover")) set(host, "popover", "manual");
   return host;
 }
 
@@ -143,6 +146,14 @@ function safe(href, post) {
   }
 }
 
+/** @param {string} t @param {string} s @param {unknown} [v] */
+const part = (t, s, v) => {
+  const n = make(t);
+  set(n, "data-slot", s);
+  if (v !== undefined) n.textContent = String(v);
+  return n;
+};
+
 /** The element for `spec`: the same markup the server draws for a `Toast`. @param {ToastSpec} spec */
 function build(spec) {
   const tone = TONES.includes(/** @type {string} */ (spec.tone)) ? /** @type {string} */ (spec.tone) : "info";
@@ -151,53 +162,38 @@ function build(spec) {
   const duration = DURATIONS.includes(/** @type {string} */ (spec.duration))
     ? /** @type {string} */ (spec.duration)
     : (action && href) || tone === "warning" || tone === "danger" ? "long" : "normal";
-  const el = make("div");
-  el.setAttribute("data-slot", "toast");
-  el.setAttribute("data-tone", tone);
-  el.setAttribute("data-duration", duration);
-  el.setAttribute("role", tone === "danger" ? "alert" : "status");
-  if (typeof spec.id === "string" && spec.id) el.setAttribute("data-toast-id", spec.id);
-  const text = make("div");
-  text.setAttribute("data-slot", "toast-body");
-  if (spec.title) {
-    const title = make("p");
-    title.setAttribute("data-slot", "toast-title");
-    title.textContent = String(spec.title);
-    text.append(title);
-  }
-  const line = make("p");
-  line.setAttribute("data-slot", "toast-text");
-  line.textContent = String(spec.text ?? "");
-  text.append(line);
+  const el = part("div", "toast");
+  set(el, "data-tone", tone);
+  set(el, "data-duration", duration);
+  set(el, "role", tone === "danger" ? "alert" : "status");
+  if (typeof spec.id === "string" && spec.id) set(el, "data-toast-id", spec.id);
+  const text = part("div", "toast-body");
+  if (spec.title) text.append(part("p", "toast-title", spec.title));
+  text.append(part("p", "toast-text", spec.text ?? ""));
   el.append(text);
   if (action && href) {
     const label = String(action.label);
     if (action.post) {
       const form = make("form");
-      form.setAttribute("method", "post");
-      form.setAttribute("action", href);
-      form.setAttribute("data-ui-form", "");
-      const button = make("button");
-      button.setAttribute("data-slot", "toast-action");
-      button.setAttribute("type", "submit");
-      button.textContent = label;
+      set(form, "method", "post");
+      set(form, "action", href);
+      set(form, "data-ui-form", "");
+      const button = part("button", "toast-action", label);
+      set(button, "type", "submit");
       form.append(button);
       el.append(form);
     } else {
-      const link = make("a");
-      link.setAttribute("data-slot", "toast-action");
-      link.setAttribute("href", href);
-      link.textContent = label;
+      const link = part("a", "toast-action", label);
+      set(link, "href", href);
       el.append(link);
     }
   }
   // A toast that stays has to be able to go: the close button is not optional for a sticky one.
   if (spec.closable !== false || duration === "sticky") {
-    const close = make("a");
-    close.setAttribute("data-slot", "toast-close");
-    close.setAttribute("role", "button");
-    close.setAttribute("href", "#");
-    close.setAttribute("aria-label", attr(toaster(), "data-close") || "Dismiss");
+    const close = part("a", "toast-close");
+    set(close, "role", "button");
+    set(close, "href", "#");
+    set(close, "aria-label", attr(toaster(), "data-close") || "Dismiss");
     el.append(close);
   }
   return el;
@@ -271,9 +267,9 @@ function topModal() {
  */
 function reseat() {
   if (!host?.isConnected) return;
-  const toasts = [...host.querySelectorAll("[data-slot=toast]")];
+  const list = toasts();
   let want;
-  if (toasts.length) want = topModal() || body();
+  if (list.length) want = topModal() || body();
   else {
     // With nothing to show it stays where it is while that is a modal still open, and goes home otherwise.
     const inside = closest(host, "dialog");
@@ -281,14 +277,14 @@ function reseat() {
   }
   try {
     if (host.parentNode !== want) {
-      const times = toasts.map((t) => Number(lifeOf(t)?.currentTime) || 0);
+      const times = list.map((t) => Number(lifeOf(t)?.currentTime) || 0);
       want.append(host);
-      toasts.forEach((t, i) => {
+      list.forEach((t, i) => {
         const life = times[i] ? lifeOf(t) : undefined;
         if (life) life.currentTime = times[i];
       });
     }
-    if (toasts.length && !host.matches(":popover-open")) host.showPopover();
+    if (list.length && !host.matches(":popover-open")) host.showPopover();
   } catch {}
 }
 
@@ -297,7 +293,7 @@ function dismiss(t) {
   const held = holds(t, active());
   t.remove();
   if (held && returnTo?.isConnected) /** @type {HTMLElement} */ (returnTo).focus({ preventScroll: true });
-  if (host && !host.querySelector("[data-slot=toast]")) {
+  if (host && !toasts().length) {
     try { host.hidePopover(); } catch {}
   }
 }
@@ -324,7 +320,7 @@ export function adoptToasts(doc) {
   // What the page says about the region itself: where it stands, and its words, in the page's language.
   for (const field of ["data-position", "data-close", "aria-label"]) {
     const value = attr(from, field);
-    if (value) box.setAttribute(field, value);
+    if (value) set(box, field, value);
   }
   const kids = [...from.children].filter((t) => attr(t, "data-slot") === "toast");
   from.remove();
@@ -359,7 +355,7 @@ function handOff() {
   // A real page load follows: nothing its answer did was raised in this page, so no grace.
   sameUser(true);
   const list = [];
-  for (const t of host.querySelectorAll("[data-slot=toast]")) {
+  for (const t of toasts()) {
     list.push({ ...specOf(t), elapsed: Number(lifeOf(t)?.currentTime) || 0 });
   }
   try {
@@ -376,7 +372,7 @@ export function startToasts() {
   // The address is read, not `:target`: some engines have not picked the target yet when this runs.
   let target = "";
   try { target = decodeURIComponent(location.hash.slice(1)); } catch {}
-  for (const t of box.querySelectorAll("[data-slot=toast]")) {
+  for (const t of toasts(box)) {
     if (target && attr(t, "id") === target) t.remove();
     else name(t);
   }
@@ -410,7 +406,7 @@ export function startToasts() {
     if (e.animationName === LIFE && t instanceof Element && attr(t, "data-slot") === "toast" && holds(host, t)) dismiss(t);
   });
   on(document, "click", (e) => {
-    const t = closest(e.target, "[data-slot=toast]");
+    const t = closest(e.target, TOAST);
     if (!t || !holds(host, t)) return;
     const close = closest(e.target, "[data-slot=toast-close]");
     // The close link would go to its toast's address; here the runtime takes the toast away.
@@ -420,7 +416,7 @@ export function startToasts() {
   // A post action is over when the server has answered; the answer may be a new toast.
   on(document, "ui:sent", (e) => {
     sameUser();
-    const t = e.detail?.form instanceof Element ? Element.prototype.closest.call(e.detail.form, "[data-slot=toast]") : null;
+    const t = e.detail?.form instanceof Element ? Element.prototype.closest.call(e.detail.form, TOAST) : null;
     if (t && holds(host, t)) dismiss(t);
   });
   // A module's own toast, as words: `{tone, text}` in the event's detail.
@@ -429,7 +425,7 @@ export function startToasts() {
     if (spec && typeof spec.text === "string") toast(String(spec.tone), spec.text);
   });
   on(document, "visibilitychange", () => {
-    host?.toggleAttribute("data-paused", hidden());
+    if (host) toggle(host, "data-paused", hidden());
     if (!hidden()) sameUser();
   });
   // A dialog that closes takes the toaster with it, so it goes back to the page.
@@ -444,16 +440,9 @@ export function startToasts() {
       e.preventDefault();
       if (!holds(host, active())) returnTo = active();
       first.focus();
-    } else if (e.key === " " && closest(e.target, "a[data-slot=toast-close]")) {
-      // It says it is a button: Space does what Enter does, and doesn't scroll the page.
-      const t = closest(e.target, "[data-slot=toast]");
-      if (t && holds(host, t)) {
-        e.preventDefault();
-        dismiss(t);
-      }
-    } else if (e.key === "Escape") {
-      const t = closest(e.target, "[data-slot=toast]");
-      // Inside a dialog the same key would close the dialog too: it has done its work here.
+    } else if (e.key === "Escape" || (e.key === " " && closest(e.target, "a[data-slot=toast-close]"))) {
+      // Space on the close link does what Enter does; Escape inside a dialog closes only the toast.
+      const t = closest(e.target, TOAST);
       if (t && holds(host, t)) {
         e.preventDefault();
         dismiss(t);
@@ -469,10 +458,10 @@ function swipe() {
   let drag = null;
   on(document, "pointerdown", (e) => {
     if (e.pointerType === "mouse" || !e.isPrimary) return;
-    const t = /** @type {HTMLElement | null} */ (closest(e.target, "[data-slot=toast]"));
+    const t = /** @type {HTMLElement | null} */ (closest(e.target, TOAST));
     if (!t || !holds(host, t)) return;
     drag = { t, x: e.clientX, dx: 0, at: e.timeStamp, id: e.pointerId };
-    t.setAttribute("data-dragging", "");
+    set(t, "data-dragging", "");
   });
   on(document, "pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -484,9 +473,9 @@ function swipe() {
     if (!drag || e.pointerId !== drag.id) return;
     const { t, dx, at } = drag;
     drag = null;
-    t.removeAttribute("data-dragging");
+    unset(t, "data-dragging");
     const fast = Math.abs(dx) / Math.max(1, e.timeStamp - at) > 0.5;
-    t.setAttribute("data-swipe", "");
+    set(t, "data-swipe", "");
     if (e.type === "pointerup" && (Math.abs(dx) > 80 || (Math.abs(dx) > 30 && fast))) {
       t.style.translate = (dx > 0 ? "" : "-") + "110%";
       t.style.opacity = "0";
@@ -494,7 +483,7 @@ function swipe() {
     } else {
       t.style.translate = "";
       t.style.opacity = "";
-      setTimeout(() => t.removeAttribute("data-swipe"), 200);
+      setTimeout(() => unset(t, "data-swipe"), 200);
     }
   };
   on(document, "pointerup", end);

@@ -35,7 +35,7 @@ use crate::components::{
     Alert, AlertTone, Button, ButtonVariant, Checkbox, Field, Input, InputGroup, InputKind,
     NativeSelect, RadioGroup, Size, Switch, Textarea,
 };
-use crate::dates::{DateLocale, DatePicker, DateRules, TimePicker, TimeRules};
+use crate::dates::{DateLocale, DatePicker, DateTimePicker, TimePicker};
 use crate::html::Href;
 use crate::localize::ReaderWords;
 use crate::node::{Element, Node, Uses, el};
@@ -111,6 +111,10 @@ pub enum Widget {
     /// A time of day typed or chosen from a list; a native time field with
     /// JavaScript off.
     TimePicker,
+    /// A date and time of day together ([`DateTimePicker`]): a
+    /// date box with its calendar and a time box with its list; a native
+    /// `datetime-local` field with JavaScript off.
+    DateTimePicker,
     /// A phone number with a country picker (a [`PhoneInput`](crate::PhoneInput)
     /// with the `phone` feature, else a `tel` input). It posts the number as
     /// typed and the country as `{name}_country`, and the server reads the
@@ -570,6 +574,14 @@ pub struct FormField {
     pub autofocus: bool,
     /// Takes the whole width of the form.
     pub wide: bool,
+    /// Columns to span in a 12-column form grid (`2`, `3`, `4`, `6`, `8`, `9` or `12`).
+    /// `None` defaults to half width (`6` columns, two-up), matching the form's two-column layout.
+    pub span: Option<u8>,
+    /// Server-backed search endpoint for [`Widget::Combobox`] or [`Widget::Multi`]
+    /// (`#[form(search = "/options/leads")]`).
+    pub search: Option<&'static str>,
+    /// Show a clear button on [`Widget::Combobox`] when a value is selected.
+    pub clearable: bool,
     /// A select's or radio group's choices: `(value, label)`.
     pub options: &'static [(&'static str, &'static str)],
     /// What each of an option cards field's cards says beyond its title.
@@ -636,6 +648,9 @@ impl FormField {
             addon: None,
             autofocus: false,
             wide: false,
+            span: None,
+            search: None,
+            clearable: false,
             options: &[],
             cards: &[],
             max: None,
@@ -699,6 +714,25 @@ impl FormField {
     /// Sets whether it takes the whole width of the form.
     pub const fn wide(mut self, wide: bool) -> Self {
         self.wide = wide;
+        self
+    }
+
+    /// Sets how many of a 12-column form grid's columns the field spans (`2`, `3`, `4`, `6`,
+    /// `8`, `9` or `12`).
+    pub const fn span(mut self, span: Option<u8>) -> Self {
+        self.span = span;
+        self
+    }
+
+    /// Sets the server-backed search URL for a combobox or multi-select field.
+    pub const fn search(mut self, search: Option<&'static str>) -> Self {
+        self.search = search;
+        self
+    }
+
+    /// Shows a clear button on a combobox when a value is selected.
+    pub const fn clearable(mut self) -> Self {
+        self.clearable = true;
         self
     }
 
@@ -1479,6 +1513,13 @@ impl<T: Form> FormView<T> {
         self
     }
 
+    /// Submits as a `GET` query to `action` (omits CSRF token; ideal for filter/search bars).
+    pub fn get(mut self, action: impl Into<Href>) -> Self {
+        self.action = Some(action.into());
+        self.method = "get";
+        self
+    }
+
     /// Puts the session's CSRF token in the form as the field `_csrf`, which is
     /// how a plain form with JavaScript off proves it came from this site. The
     /// runtime sends the token as a header itself, so this costs nothing with
@@ -2165,6 +2206,30 @@ impl<T: Form> FormView<T> {
                 }
                 picker.into()
             }
+            Widget::DateTimePicker => {
+                let mut picker = DateTimePicker::new(field.name)
+                    .locale(self.date_locale.clone())
+                    .invalid(invalid);
+                if self.id_scope.is_some() {
+                    picker = picker.id(self.picker_id(field));
+                }
+                if let Some(today) = self.today {
+                    picker = picker.today(today);
+                }
+                if let Some(text) = value {
+                    picker = picker.value_text(text);
+                }
+                if let Some(date_rules) = field.date_rules {
+                    picker = picker.date_rules(date_rules());
+                }
+                if let Some(time_rules) = field.time_rules {
+                    picker = picker.time_rules(time_rules());
+                }
+                if rules.required {
+                    picker = picker.required();
+                }
+                picker.into()
+            }
             Widget::Money => self
                 .finish_input(
                     Input::text(field.name)
@@ -2212,11 +2277,16 @@ impl<T: Form> FormView<T> {
                     .required_if(rules.required)
                     .invalid(invalid)
                     .size(field.size);
+                if field.clearable {
+                    combo = combo.clearable();
+                }
                 if let Some(prompt) = field.placeholder.or(field.prompt) {
                     combo = combo.placeholder(prompt);
                 }
                 if let Some(url) = self.searches.get(field.name) {
                     combo = combo.search(url.clone());
+                } else if let Some(url) = field.search {
+                    combo = combo.search(url);
                 }
                 if let Some(value) = value {
                     combo = combo.selected(value.to_owned());
@@ -2241,6 +2311,8 @@ impl<T: Form> FormView<T> {
                 }
                 if let Some(url) = self.searches.get(field.name) {
                     multi = multi.search(url.clone());
+                } else if let Some(url) = field.search {
+                    multi = multi.search(url);
                 }
                 if let Some(max) = field.max {
                     multi = multi.max(max);
@@ -2673,7 +2745,11 @@ impl<T: Form> FormView<T> {
                 boxed
             }
         };
-        Some(holder.flag("data-wide", field.wide))
+        Some(
+            holder
+                .flag("data-wide", field.wide)
+                .attr_opt("data-span", field.span.map(|n| n.to_string())),
+        )
     }
 
     /// The fields of the form and the errors no field can show, without the `<form>`
@@ -3658,7 +3734,11 @@ fn is_hour_minute(bytes: &[u8]) -> bool {
 /// Whether the field holds a date and time: a `NaiveDateTime` on the browser's field, or
 /// an instant.
 fn is_moment(field: &FormField) -> bool {
-    field.instant || field.widget == Widget::Input(InputKind::DateTime)
+    field.instant
+        || matches!(
+            field.widget,
+            Widget::Input(InputKind::DateTime) | Widget::DateTimePicker
+        )
 }
 
 /// What a browser posts, put the way the type reads it. A time is posted as hours and
@@ -3771,12 +3851,14 @@ fn refused_by_pickers<T: Form>(
             // time of day are the same: a year outside 1 to 9999, a leap second and a
             // fraction of a second are refused.
             _ if is_moment(field) => moments(field, value).iter().find_map(|at| {
-                DateRules::default()
+                let date_rules = field.date_rules.map(|rules| rules()).unwrap_or_default();
+                let time_rules = field.time_rules.map(|rules| rules()).unwrap_or_default();
+                date_rules
                     .check(at.date())
                     .err()
                     .map(|error| error.message(dates))
                     .or_else(|| {
-                        TimeRules::default()
+                        time_rules
                             .check(at.time())
                             .err()
                             .map(|error| error.message(dates))
@@ -4175,6 +4257,7 @@ where
             | Widget::Chips
             | Widget::DatePicker
             | Widget::TimePicker
+            | Widget::DateTimePicker
             | Widget::Money
             | Widget::Phone
             | Widget::PhoneText
@@ -4192,11 +4275,22 @@ where
     // of the wrong type: reported first, with the rest of those.
     #[cfg(feature = "phone")]
     wrong.extend(phone_errors);
+    let mut stripped = false;
     let value: T = loop {
         let encoded = encode(&kept);
         match serde_path_to_error::deserialize(urlencoded::Deserializer::new(encoded.as_bytes())) {
             Ok(value) if wrong.is_empty() => break value,
-            Ok(_) => return Err(wrong),
+            Ok(value) => {
+                if !stripped && let Err(violations) = value.validate() {
+                    for (name, text) in value.values() {
+                        secret_pairs.push((name.to_owned(), text));
+                    }
+                    for (name, texts) in rule_errors::<T>(&violations, words) {
+                        wrong.entry(name).or_insert(texts);
+                    }
+                }
+                return Err(wrong);
+            }
             Err(error) => {
                 let more = type_error::<T>(&error, &kept, words, cx, refused);
                 let before = kept.len();
@@ -4206,6 +4300,9 @@ where
                     kept.retain(|(kept_name, _)| kept_name != name);
                 }
                 let progressed = kept.len() < before;
+                if progressed {
+                    stripped = true;
+                }
                 if !known && !wrong.is_empty() {
                     // Only a field taken out above can be missing now.
                     return Err(wrong);
@@ -4290,7 +4387,7 @@ fn type_error_key(field: &FormField) -> &'static str {
         Widget::Input(InputKind::Number) => "form.number",
         Widget::Input(InputKind::Date) | Widget::DatePicker => "form.date",
         Widget::Input(InputKind::Time) | Widget::TimePicker => "form.time",
-        Widget::Input(InputKind::DateTime) => "form.moment",
+        Widget::Input(InputKind::DateTime) | Widget::DateTimePicker => "form.moment",
         _ if field.instant => "form.moment",
         Widget::Select
         | Widget::Listbox

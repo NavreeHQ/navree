@@ -32,6 +32,8 @@ struct FieldHints {
     slider: Option<syn::Path>,
     autofocus: bool,
     wide: bool,
+    span: Option<u8>,
+    search: Option<LitStr>,
     mono: bool,
     /// A number drawn as a stepper.
     stepper: bool,
@@ -68,6 +70,18 @@ fn hints(attrs: &[syn::Attribute]) -> syn::Result<FieldHints> {
                 "slider" => out.slider = Some(meta.value()?.parse()?),
                 "autofocus" => out.autofocus = true,
                 "wide" => out.wide = true,
+                "span" => {
+                    let lit: syn::LitInt = meta.value()?.parse()?;
+                    let cols: u8 = lit.base10_parse()?;
+                    if !matches!(cols, 2 | 3 | 4 | 6 | 8 | 9 | 12) {
+                        return Err(syn::Error::new_spanned(
+                            lit,
+                            "`span` must be one of 2, 3, 4, 6, 8, 9 or 12",
+                        ));
+                    }
+                    out.span = Some(cols);
+                }
+                "search" => out.search = Some(meta.value()?.parse()?),
                 "mono" => out.mono = true,
                 "stepper" => out.stepper = true,
                 "type_past_max" => out.type_past_max = true,
@@ -77,7 +91,7 @@ fn hints(attrs: &[syn::Attribute]) -> syn::Result<FieldHints> {
                 "section_help" => out.section_help = Some(meta.value()?.parse()?),
                 _ => {
                     return Err(meta.error(format!(
-                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, mono, stepper, type_past_max, size, section, section_help or skip"
+                        "unknown `form` option `{key}`: expected label, placeholder, help, prompt, error, addon, rows, max, widget, control, date_rules, time_rules, slider, autofocus, wide, span, search, mono, stepper, type_past_max, size, section, section_help or skip"
                     )));
                 }
             }
@@ -106,6 +120,9 @@ fn named_widget(ui: &TokenStream, widget: &Ident, rows: u32) -> syn::Result<Toke
         "datetime" => input("DateTime"),
         "date_picker" | "datepicker" => quote!(#ui::form::Widget::DatePicker),
         "time_picker" | "timepicker" => quote!(#ui::form::Widget::TimePicker),
+        "datetime_picker" | "date_time_picker" | "datetimepicker" => {
+            quote!(#ui::form::Widget::DateTimePicker)
+        }
         "hidden" => input("Hidden"),
         "textarea" => quote!(#ui::form::Widget::Textarea { rows: #rows }),
         "select" => quote!(#ui::form::Widget::Select),
@@ -127,7 +144,7 @@ fn named_widget(ui: &TokenStream, widget: &Ident, rows: u32) -> syn::Result<Toke
             return Err(syn::Error::new(
                 widget.span(),
                 format!(
-                    "unknown widget `{other}`: expected text, email, url, tel, password, search, number, date, time, datetime, date_picker, time_picker, hidden, textarea, select, listbox, combobox, multiselect, radio, option_cards, option_rows, segmented, chips, checkbox, switch, money, phone, slider or file"
+                    "unknown widget `{other}`: expected text, email, url, tel, password, search, number, date, time, datetime, date_picker, time_picker, datetime_picker, hidden, textarea, select, listbox, combobox, multiselect, radio, option_cards, option_rows, segmented, chips, checkbox, switch, money, phone, slider or file"
                 ),
             ));
         }
@@ -449,6 +466,19 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
             opt(hint.addon),
         );
         let (autofocus, wide) = (hint.autofocus, hint.wide);
+        if hint.wide && hint.span.is_some() {
+            return Err(syn::Error::new_spanned(
+                ident,
+                "`wide` and `span` cannot be combined on the same field (use `span = 12` or `wide`)",
+            ));
+        }
+        let span = hint
+            .span
+            .map(|cols| quote!(.span(::core::option::Option::Some(#cols))));
+        let search = hint
+            .search
+            .as_ref()
+            .map(|url| quote!(.search(::core::option::Option::Some(#url))));
         // A control draws the field itself, so the mono face is the control's to choose.
         if hint.mono
             && (hint.control.is_some()
@@ -526,6 +556,8 @@ pub(crate) fn form(input: DeriveInput) -> syn::Result<TokenStream> {
                 .addon(#addon)
                 .autofocus(#autofocus)
                 .wide(#wide)
+                #span
+                #search
                 .options(#options)
                 .cards(#cards)
                 .max(#max)

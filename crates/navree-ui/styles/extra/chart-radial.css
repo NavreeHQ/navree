@@ -5,12 +5,12 @@
    from tokens by data-color and data-tone (the paint sheet). */
 [data-slot=radial]{position:relative;display:grid;justify-items:center;width:max-content;max-width:100%;margin-inline:auto;color:var(--fg)}
 [data-slot=radial-inline]{display:inline-flex;vertical-align:middle;& [data-slot=radial]{margin:0}}
-[data-slot=radial-size]{display:block;max-width:100%;height:auto}
+[data-slot=radial-size]{grid-area:1/1;display:block;max-width:100%;height:auto}
 [data-slot=radial-size][data-at]{display:none}
 @media (min-width:640px){[data-slot=radial-size][data-at=sm]{display:block}[data-slot=radial-size][data-to=sm]{display:none}}
 @media (min-width:768px){[data-slot=radial-size][data-at=md]{display:block}[data-slot=radial-size][data-to=md]{display:none}}
 @media (min-width:1024px){[data-slot=radial-size][data-at=lg]{display:block}[data-slot=radial-size][data-to=lg]{display:none}}
-[data-slot=radial-plot]{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+[data-slot=radial-plot]{grid-area:1/1;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 
 /* The track, the arc to the value, a second lap past the goal, a halo. */
 :is([data-slot=radial-track],[data-slot=radial-arc],[data-slot=radial-lap],[data-slot=radial-halo]){fill:none}
@@ -26,7 +26,7 @@
 [data-slot=radial-halo]:not([stroke]){stroke:var(--c)}
 
 /* The middle: the value, its unit, small capitals and a quieter line, inside the ring. */
-[data-slot=radial-center]{position:absolute;inset:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;pointer-events:none;--v:color-mix(in oklab,var(--c,var(--fg)) 78%,var(--fg))}
+[data-slot=radial-center]{grid-area:1/1;position:absolute;inset:0;width:100%;height:100%;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;pointer-events:none;--v:color-mix(in oklab,var(--c,var(--fg)) 78%,var(--fg))}
 [data-slot=radial-center][data-place=square]{inset:0 0 auto;aspect-ratio:1}
 [data-slot=radial-center][data-place=low]{justify-content:flex-end;padding-bottom:3%}
 [data-slot=radial-center] > *{max-width:72cqi}

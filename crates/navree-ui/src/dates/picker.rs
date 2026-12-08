@@ -107,6 +107,7 @@ pub struct DatePicker {
     week_numbers: bool,
     fixed_weeks: bool,
     label: Option<String>,
+    form: Option<String>,
     /// Drawn as the date half of a [`DateTimePicker`](super::DateTimePicker): its native
     /// field neither posts nor carries limits, and the joint field does both.
     part: bool,
@@ -137,6 +138,7 @@ impl DatePicker {
             week_numbers: false,
             fixed_weeks: false,
             label: None,
+            form: None,
             part: false,
             el: el("div").slot("date-picker"),
         }
@@ -296,6 +298,12 @@ impl DatePicker {
         self
     }
 
+    /// Associates the posted input with a form by id when the picker sits outside `<form>`.
+    pub fn form(mut self, form: impl Into<String>) -> Self {
+        self.form = Some(form.into());
+        self
+    }
+
     /// Sets an attribute on the root element.
     pub fn attr(mut self, name: &'static str, value: impl Into<AttrValue>) -> Self {
         self.el = self.el.attr(name, value);
@@ -320,6 +328,7 @@ impl DatePicker {
             .slot("input")
             .attr("type", "date")
             .attr_opt("name", whole.then(|| self.name.clone()))
+            .attr_opt("form", whole.then(|| self.form.clone()).flatten())
             .attr_opt("value", iso.clone())
             .attr_opt(
                 "min",

@@ -100,6 +100,24 @@ impl FieldSpec {
         self
     }
 
+    /// Spans `cols` columns of a 12-column form grid (`2`, `3`, `4`, `6`, `8`, `9` or `12`).
+    pub fn span(mut self, cols: u8) -> Self {
+        self.field.span = Some(cols);
+        self
+    }
+
+    /// Server-backed search URL for a [`Widget::Combobox`] or [`Widget::Multi`] field.
+    pub fn search(mut self, url: &str) -> Self {
+        self.field.search = Some(keep_str(url));
+        self
+    }
+
+    /// Shows a clear button on a [`Widget::Combobox`] when a value is selected.
+    pub fn clearable(mut self) -> Self {
+        self.field.clearable = true;
+        self
+    }
+
     /// A select's or radio group's fixed choices: `(value, label)`. Choices the page
     /// looks up go to [`FormView::options`].
     pub fn options<I, V, L>(mut self, options: I) -> Self

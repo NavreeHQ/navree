@@ -231,7 +231,7 @@ pub enum Track {
 }
 
 /// The fixed track widths `styles/extra/app-blocks.css` provides.
-const TRACK_PX_STEPS: [u16; 4] = [240, 300, 320, 368];
+const TRACK_PX_STEPS: [u16; 8] = [220, 240, 248, 300, 320, 352, 368, 400];
 
 impl Track {
     fn attr(self) -> String {
@@ -357,7 +357,11 @@ impl Grid {
         el = el.attr("data-ratio", tracks.len().to_string());
         for (at, track) in tracks.iter().enumerate() {
             let name = ["data-c1", "data-c2", "data-c3", "data-c4"][at];
-            el = el.attr(name, track.attr());
+            let val = track.attr();
+            if matches!(val.as_str(), "220px" | "248px" | "352px" | "400px") {
+                el = el.uses(Uses::SIDE_PARTS);
+            }
+            el = el.attr(name, val);
         }
         Self { el }
     }
@@ -426,6 +430,12 @@ impl Container {
             ContainerSize::Full => "full",
         };
         self.el = self.el.attr("data-size", name);
+        self
+    }
+
+    /// Aligns the container to the inline start instead of centering it.
+    pub fn start(mut self) -> Self {
+        self.el = self.el.flag("data-start", true);
         self
     }
 
@@ -546,10 +556,11 @@ mod ratio_tests {
             "{snapped}"
         );
         let css = include_str!("../../styles/extra/app-blocks.css");
+        let ext = include_str!("../../styles/extra/side-parts.css");
         for column in 1..=4 {
             for px in TRACK_PX_STEPS {
                 let rule = format!(r#"[data-c{column}="{px}px"]{{--c{column}:{px}px}}"#);
-                assert!(css.contains(&rule), "{rule}");
+                assert!(css.contains(&rule) || ext.contains(&rule), "{rule}");
             }
         }
     }

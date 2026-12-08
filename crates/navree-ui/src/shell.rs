@@ -1093,6 +1093,10 @@ pub struct Shell {
     title_template: Option<Cow<'static, str>>,
     /// Whether the [`AppShell`] extractor draws the links modules add.
     contributed: bool,
+    /// Optional visual skin name (`portal`, `hub`, `student`, `admin`).
+    skin: Option<&'static str>,
+    /// Draws the sidebar on the theme's inverse (dark-ink) surface (e.g. super-admin console).
+    inverse_sidebar: bool,
 }
 
 impl Shell {
@@ -1124,7 +1128,23 @@ impl Shell {
             app_fonts: Vec::new(),
             title_template: None,
             contributed: false,
+            skin: None,
+            inverse_sidebar: false,
         }
+    }
+
+    /// Applies a semantic shell skin (`portal`, `hub`, `student`, `admin`).
+    #[must_use]
+    pub fn skin(mut self, skin: &'static str) -> Self {
+        self.skin = Some(skin);
+        self
+    }
+
+    /// Draws the sidebar using the theme's inverse dark-ink tokens (`data-inverse`).
+    #[must_use]
+    pub fn inverse_sidebar(mut self) -> Self {
+        self.inverse_sidebar = true;
+        self
     }
 
     /// Sets how a page's title reads in the browser's tab, `{}` standing for the page's
@@ -1675,6 +1695,7 @@ impl Shell {
             .collect();
         el("aside")
             .slot("sidebar")
+            .flag("data-inverse", self.inverse_sidebar)
             .attr("aria-label", "Sidebar")
             .children((
                 el("div").slot("sidebar-header").children((
@@ -2577,6 +2598,7 @@ impl AppPage {
         let subnav = self.subnav.take().map(|nav| nav.to_node(subnav_path));
         let wrapper = el("div")
             .slot("sidebar-wrapper")
+            .attr_opt("data-shell-skin", self.shell.skin)
             .attr("data-ui-keep-attrs", "data-collapsed data-mobile-open")
             .attr_opt(
                 "data-layout",

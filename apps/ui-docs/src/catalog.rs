@@ -537,7 +537,7 @@ pub const COMPONENTS: &[Component] = &[
     component(
         "typography",
         "Heading and Text",
-        &["Heading", "Text", "TextVariant", "Tone"],
+        &["Heading", "Text", "TextVariant", "TextStep", "Tone"],
         "thumb",
     ),
     component("kbd", "Kbd", &["Kbd"], "default").parts("default"),
@@ -731,7 +731,13 @@ pub const COMPONENTS: &[Component] = &[
         "thumb",
     )
     .parts("default"),
-    component("breadcrumb", "Breadcrumb", &["Breadcrumb"], "default").parts("default"),
+    component(
+        "breadcrumb",
+        "Breadcrumb",
+        &["Breadcrumb", "Crumb"],
+        "default",
+    )
+    .parts("default"),
     component("pagination", "Pagination", &["Pagination"], "default").parts("default"),
     component(
         "command",

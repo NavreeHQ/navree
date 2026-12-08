@@ -58,6 +58,7 @@ pub struct Dialog {
     description: Option<Node>,
     body: Vec<Node>,
     footer: Vec<Node>,
+    confirm_match: Option<(String, String)>,
 }
 
 impl Dialog {
@@ -78,7 +79,18 @@ impl Dialog {
             description: None,
             body: Vec::new(),
             footer: Vec::new(),
+            confirm_match: None,
         }
+    }
+
+    /// Requires the person to type `phrase` before the dialog's primary submit button unlocks.
+    pub fn confirm_match(
+        mut self,
+        phrase: impl Into<String>,
+        placeholder: impl Into<String>,
+    ) -> Self {
+        self.confirm_match = Some((phrase.into(), placeholder.into()));
+        self
     }
 
     /// Sets the description.
@@ -106,19 +118,46 @@ impl Dialog {
             .then(|| format!("{}-description", self.dialog_id));
         let (title, description, close) =
             dialog_parts(&self.dialog_id, self.title, self.description, true);
-        self.el
+        let confirm_box = self.confirm_match.map(|(phrase, placeholder)| {
+            let input_id = format!("{}-confirm-match", self.dialog_id);
+            el("div")
+                .slot("field")
+                .attr("data-confirm-match-box", "")
+                .children((
+                    el("label")
+                        .slot("label")
+                        .attr("for", input_id.clone())
+                        .child(format!("Type \"{phrase}\" to confirm")),
+                    el("input")
+                        .slot("input")
+                        .attr("id", input_id)
+                        .attr("type", "text")
+                        .attr("name", "_confirm_match")
+                        .attr("autocomplete", "off")
+                        .attr("placeholder", placeholder)
+                        .attr("data-ui-confirm-match", phrase),
+                ))
+        });
+        let has_confirm_match = confirm_box.is_some();
+        let mut root = self
+            .el
             .attr_opt("aria-describedby", described)
-            .children((
-                el("div")
-                    .slot("dialog-header")
-                    .children((title, description)),
-                el("div").slot("dialog-body").child(self.body),
-                (!self.footer.is_empty())
-                    .then(|| el("div").slot("dialog-footer").child(self.footer)),
-                // Last, so the first thing to focus is the dialog's own content.
-                close,
-            ))
-            .into()
+            .flag("data-ui-confirm-dialog", has_confirm_match);
+        if has_confirm_match {
+            root = root.uses(Uses::OVERLAY);
+        }
+        root.children((
+            el("div")
+                .slot("dialog-header")
+                .children((title, description)),
+            el("div")
+                .slot("dialog-body")
+                .children((self.body, confirm_box)),
+            (!self.footer.is_empty()).then(|| el("div").slot("dialog-footer").child(self.footer)),
+            // Last, so the first thing to focus is the dialog's own content.
+            close,
+        ))
+        .into()
     }
 }
 
@@ -222,22 +261,30 @@ impl SheetSide {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum SheetWidth {
-    /// 24 rem: a form or a list of filters. The default.
+    /// 24 rem (`384 px`): default compact drawer.
     #[default]
     Md,
-    /// 40 rem: a record's details, with room for cards side by side and tabs.
+    /// 740 px (`46.25 rem`): guided setup, QR preview, or record detail sheet.
     Lg,
-    /// 60% of the screen and never less than `Lg`: a record with a table in it,
-    /// such as an order and its lines, while the page behind stays in view.
+    /// 920 px (`57.5 rem`): wide tables or field-mapping sheets.
     Xl,
+    /// 440 px (`27.5 rem`): filter panel or compact single-column form.
+    Sm,
+    /// 540 px (`33.75 rem`): standard structured form drawer.
+    Wide,
+    /// Up to `88 vw` (`1280 px`): split-pane live preview studio.
+    Studio,
 }
 
 impl SheetWidth {
     const fn value(self) -> Option<&'static str> {
         match self {
+            Self::Sm => Some("sm"),
             Self::Md => None,
+            Self::Wide => Some("wide"),
             Self::Lg => Some("lg"),
             Self::Xl => Some("xl"),
+            Self::Studio => Some("studio"),
         }
     }
 }

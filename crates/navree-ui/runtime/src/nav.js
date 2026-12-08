@@ -1,6 +1,6 @@
 // Link boosting and regions: fetch a page, morph what changed, keep the shell
 // alive. A failed fetch falls back to a real navigation.
-import { E, active, all, attr, body, byId, clean, closest, cookies, emit, every, fetchHere, fresh, head, hidden, holds, make, on, one, ownModule, root, sameOrigin, set, setTitle, titleOf, unset, who } from "./dom.js";
+import { E, active, all, attr, body, byId, clean, closest, cookies, emit, every, fetchHere, fresh, has, head, hidden, holds, make, on, one, ownModule, root, sameOrigin, set, setTitle, titleOf, toggle, unset, who } from "./dom.js";
 import { morph, pieces } from "./morph.js";
 import { adoptToasts, announce, noteWrite, sameUser } from "./ui.js";
 
@@ -154,7 +154,7 @@ function mergeHead(doc) {
     if (el.nodeName === "LINK") {
       const done = new Promise((settle) => {
         on(el, "load", settle, { once: true });
-        on(el, "error", settle, { once: true });
+        on(el, "error", () => location.reload(), { once: true });
       });
       pendingSheets.set(url, done);
       done.then(() => pendingSheets.get(url) === done && pendingSheets.delete(url));
@@ -292,12 +292,13 @@ function tableFailed(table, url, status) {
   if (!alert) return;
   let words = {};
   try {
-    words = JSON.parse(table.getAttribute("data-l") || "{}");
+    words = JSON.parse(attr(table, "data-l") || "{}");
   } catch {}
   const text = alert.querySelector("[data-slot=alert-text]");
   if (text) text.textContent = (status === 401 || status === 403 ? /** @type {any} */ (words).lost : /** @type {any} */ (words).failed) || "";
-  alert.querySelector("[data-ui-retry]")?.setAttribute("href", url);
-  alert.removeAttribute("hidden");
+  const retry = alert.querySelector("[data-ui-retry]");
+  if (retry) set(retry, "href", url);
+  unset(alert, "hidden");
 }
 
 /**
@@ -306,10 +307,10 @@ function tableFailed(table, url, status) {
  * @param {Element | null} table @param {boolean} on
  */
 function tablePending(table, on) {
-  if (on && table?.hasAttribute("data-ui-confirm")) return;
-  table?.toggleAttribute("data-pending", on);
-  if (on) table?.setAttribute("aria-busy", "true");
-  else table?.removeAttribute("aria-busy");
+  if (!table || (on && has(table, "data-ui-confirm"))) return;
+  toggle(table, "data-pending", on);
+  if (on) set(table, "aria-busy", "true");
+  else unset(table, "aria-busy");
 }
 
 /** The fetches that show the page as loading, each as its `stale` test: it shows so while one is still current. @type {Set<() => boolean>} */
@@ -337,11 +338,11 @@ export async function go(url, how = {}, tried = 0) {
   const stale = () => (id ? paged > mine || regions.get(id) !== turn : mine !== generation);
   const html = root();
   const region = id ? byId(id) : null;
-  const table = region?.hasAttribute("data-ui-table") ? region : null;
+  const table = region && has(region, "data-ui-table") ? region : null;
   // A table sorted here already shows the answer: the request only confirms it.
-  if (!table?.hasAttribute("data-ui-confirm")) {
+  if (!table || !has(table, "data-ui-confirm")) {
     loads.add(stale);
-    html.setAttribute("data-ui-loading", "");
+    set(html, "data-ui-loading", "");
   }
   tablePending(table, true);
   // As a region's refresh: an answer fetched before a write, a sign-out or another tab's change is from
@@ -370,7 +371,7 @@ export async function go(url, how = {}, tried = 0) {
   } finally {
     loads.delete(stale);
     for (const load of loads) if (load()) loads.delete(load);
-    if (!loads.size) html.removeAttribute("data-ui-loading");
+    if (!loads.size) unset(html, "data-ui-loading");
     // The table's own newest fetch is over: it is no longer busy, whatever else is on its way.
     if (regions.get(id) === turn) tablePending(table, false);
   }

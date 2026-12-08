@@ -107,3 +107,8 @@
 @media (min-width:768px){[data-phone-only]{display:none}}
 /* A pane of a page with two: on wide screens it stays in view and scrolls on its own. */
 @media (min-width:768px){[data-pane]{position:sticky;top:calc(var(--topbar-h) + var(--page-pad));align-self:start;max-height:calc(100dvh - var(--topbar-h) - 2 * var(--page-pad));overflow:auto;scrollbar-width:thin}}
+
+/* Semantic shell skins (always-dark inverse sidebar and mobile bottom-dock clearance) */
+[data-slot=sidebar][data-inverse]{color-scheme:dark;background:var(--ink-0);color:var(--fg-1);border-inline-end-color:var(--line)}
+[data-mode=dark] [data-slot=sidebar][data-inverse]{background:var(--ink-1)}
+[data-shell-skin=student]{@media (max-width:767px){& [data-slot=page]{padding-bottom:5.5rem}& [data-ui-sidebar-trigger]{display:none}}}
