@@ -1424,7 +1424,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1835,7 +1835,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3784,6 +3784,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "metrics"
+version = "0.25.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb1b882a87a42420c952fbb7173ff4fa5d380b51eb26c95bf77435811201db7a"
+dependencies = [
+ "portable-atomic",
+ "rapidhash",
+]
+
+[[package]]
 name = "metrics-exporter-prometheus"
 version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3792,7 +3802,7 @@ dependencies = [
  "base64 0.22.1",
  "evmap",
  "indexmap",
- "metrics",
+ "metrics 0.24.6",
  "metrics-util",
  "quanta",
  "thiserror",
@@ -3807,7 +3817,7 @@ dependencies = [
  "crossbeam-epoch",
  "crossbeam-utils",
  "hashbrown 0.16.1",
- "metrics",
+ "metrics 0.24.6",
  "quanta",
  "rand 0.9.5",
  "rand_xoshiro",
@@ -4037,7 +4047,7 @@ dependencies = [
  "criterion",
  "http",
  "http-body-util",
- "metrics",
+ "metrics 0.25.1",
  "navree-access",
  "navree-ai",
  "navree-api",
@@ -4161,7 +4171,7 @@ dependencies = [
  "http",
  "http-body-util",
  "infer",
- "metrics",
+ "metrics 0.25.1",
  "navree-access",
  "navree-ai",
  "navree-auth",
@@ -4702,7 +4712,7 @@ version = "1.8.1"
 dependencies = [
  "http",
  "memory-stats",
- "metrics",
+ "metrics 0.25.1",
  "navree-access",
  "navree-auth",
  "navree-browser",
@@ -4784,7 +4794,7 @@ dependencies = [
  "http",
  "http-body",
  "http-body-util",
- "metrics",
+ "metrics 0.25.1",
  "navree-access",
  "navree-config",
  "navree-contracts",
@@ -4907,7 +4917,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "memchr",
- "metrics",
+ "metrics 0.25.1",
  "mime",
  "navree-config",
  "navree-contracts",
@@ -5077,7 +5087,7 @@ dependencies = [
  "hex",
  "hmac 0.13.0",
  "http",
- "metrics",
+ "metrics 0.25.1",
  "navree-access",
  "navree-auth",
  "navree-browser",
@@ -5267,7 +5277,7 @@ dependencies = [
  "futures",
  "http",
  "http-body-util",
- "metrics",
+ "metrics 0.25.1",
  "navree-access",
  "navree-auth",
  "navree-cache",
@@ -5539,7 +5549,7 @@ dependencies = [
  "http",
  "http-body-util",
  "hyper",
- "metrics",
+ "metrics 0.25.1",
  "metrics-exporter-prometheus",
  "navree-config",
  "navree-contracts",
@@ -7928,7 +7938,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7999,7 +8009,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9189,10 +9199,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10301,7 +10311,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -235,7 +235,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 tracing-appender = "0.2.5"
 # `log` records into tracing (navree-log installs the bridge with its subscriber).
 tracing-log = { version = "0.2.0", default-features = false, features = ["log-tracer", "std"] }
-metrics = "0.24.6"
+metrics = "0.25.1"
 metrics-exporter-prometheus = { version = "0.18.3", default-features = false }
 # OTLP export of spans (navree-observe's optional `otel` feature): gRPC on
 # tonic with rustls + ring, HTTP/protobuf on reqwest. Never `tls-aws-lc`.
