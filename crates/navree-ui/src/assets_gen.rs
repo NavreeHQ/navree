@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "b2ff09014dde";
+pub const BUILD: &str = "b6a8e3d707c0";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-73158d5f1899.js";
@@ -33,7 +33,7 @@ pub const DATE_TEXT_URL: &str = "/_navree/ui/date-text-fd7f0c79110f.js";
 pub const TIME_URL: &str = "/_navree/ui/time-23947bec4ec6.js";
 
 /// The URL of `menus.js`.
-pub const MENUS_URL: &str = "/_navree/ui/menus-a3553608f59a.js";
+pub const MENUS_URL: &str = "/_navree/ui/menus-52dc2d6f625e.js";
 
 /// The URL of `slider.js`.
 pub const SLIDER_URL: &str = "/_navree/ui/slider-6880e79e9c0d.js";
@@ -185,10 +185,10 @@ pub const ACTIVITY_STYLES_URL: &str = "/_navree/ui/activity-styles-ffa4b6eed722.
 pub const MARKETING_URL: &str = "/_navree/ui/marketing-0aa8f6ab64e9.css";
 
 /// The URL of `table-styles.css`.
-pub const TABLE_STYLES_URL: &str = "/_navree/ui/table-styles-0c269c1c617e.css";
+pub const TABLE_STYLES_URL: &str = "/_navree/ui/table-styles-d8582661a3d3.css";
 
 /// The URL of `select-styles.css`.
-pub const SELECT_STYLES_URL: &str = "/_navree/ui/select-styles-36d8d79e5e37.css";
+pub const SELECT_STYLES_URL: &str = "/_navree/ui/select-styles-b05f008299dd.css";
 
 /// The URL of `phone-styles.css`.
 #[cfg(feature = "phone")]
@@ -319,7 +319,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "menus",
         ext: "js",
-        hash: "a3553608f59a",
+        hash: "52dc2d6f625e",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/menus.js"),
         gzip: Some(include_bytes!("../dist/menus.js.gz")),
@@ -771,7 +771,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "table-styles",
         ext: "css",
-        hash: "0c269c1c617e",
+        hash: "d8582661a3d3",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/table-styles.css"),
         gzip: Some(include_bytes!("../dist/table-styles.css.gz")),
@@ -780,7 +780,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "select-styles",
         ext: "css",
-        hash: "36d8d79e5e37",
+        hash: "b05f008299dd",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/select-styles.css"),
         gzip: Some(include_bytes!("../dist/select-styles.css.gz")),

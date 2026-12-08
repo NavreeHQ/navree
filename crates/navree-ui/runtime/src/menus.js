@@ -148,7 +148,7 @@ let here = pageKey();
 on(document, "click", (e) => {
   const tab = closest(e.target, "[role=tab]");
   const root = tab && closest(tab, "[data-ui-tabs]");
-  if (!tab || !root || e.defaultPrevented || !plain(e)) return;
+  if (!tab || !root || !panelOf(tab) || e.defaultPrevented || !plain(e)) return;
   e.preventDefault();
   select(root, /** @type {HTMLElement} */ (tab), "push");
 });
@@ -158,6 +158,13 @@ on(document, "keydown", (e) => {
   const root = tab && closest(tab, "[data-ui-tabs]");
   if (!tab || !root || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Enter" || e.key === " ") {
+    if (!panelOf(tab)) {
+      if (e.key === " ") {
+        e.preventDefault();
+        tab.click();
+      }
+      return;
+    }
     e.preventDefault();
     select(root, tab, "push");
     return;
@@ -166,7 +173,7 @@ on(document, "keydown", (e) => {
   const to = target(list, list.indexOf(tab), e.key, arrows(tablist(root), get(root, "data-orientation") === "vertical"));
   if (!to) return;
   e.preventDefault();
-  if (get(root, "data-activation") === "manual") rove(root, to);
+  if (get(root, "data-activation") === "manual" || !panelOf(to)) rove(root, to);
   else select(root, to, "replace");
   to.focus();
 });
@@ -188,12 +195,16 @@ function claim() {
     return false;
   }
   const url = new URL(location.href);
+  /** @type {[HTMLElement, HTMLElement][]} */
+  const picks = [];
   for (const root of roots) {
     const key = url.searchParams.get(get(root, "data-ui-tabs") || "tab");
     const tabs = tabsIn(root);
     const tab = tabs.find((t) => get(t, "data-key") === key && enabled(t)) || tabs.find(enabled);
-    if (tab) select(root, tab);
+    if (tab && !panelOf(tab)) return false;
+    if (tab) picks.push([root, tab]);
   }
+  for (const [root, tab] of picks) select(root, tab);
   return true;
 }
 // With the core runtime, the page's own handler asks first; without it nothing else would answer.

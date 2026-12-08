@@ -16577,7 +16577,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -16613,7 +16613,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -28628,7 +28628,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -28684,7 +28684,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -28709,7 +28709,7 @@
             {
               "slot": "tabs-panel",
               "tag": "div",
-              "count": 4,
+              "count": 3,
               "children": [
                 {
                   "slot": "text",
@@ -28740,7 +28740,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -28796,7 +28796,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -28852,7 +28852,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [
         "Small",
@@ -28878,7 +28878,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -28947,7 +28947,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29003,7 +29003,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29039,7 +29039,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29082,7 +29082,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29118,7 +29118,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [
         "Default",
@@ -29145,7 +29145,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29188,7 +29188,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29224,7 +29224,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [
         "One item off",
@@ -29250,7 +29250,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29300,7 +29300,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29388,7 +29388,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29501,7 +29501,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29609,7 +29609,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29730,7 +29730,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -29799,7 +29799,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -30089,7 +30089,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30152,7 +30152,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30267,7 +30267,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30410,7 +30410,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30520,7 +30520,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30629,7 +30629,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30714,7 +30714,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30779,7 +30779,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30869,7 +30869,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -30959,7 +30959,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -31076,7 +31076,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "menubar-d4b0cf48a645.js"
       ],
       "captions": [],
@@ -34175,7 +34175,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "toolbar-35e1b7d3763b.js"
       ],
       "captions": [],
@@ -34280,7 +34280,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "toolbar-35e1b7d3763b.js"
       ],
       "captions": [],
@@ -34455,7 +34455,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "toolbar-35e1b7d3763b.js"
       ],
       "captions": [],
@@ -34610,7 +34610,7 @@
       "fit": true,
       "scripts": [
         "overlay-5789c3ee1778.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "toolbar-35e1b7d3763b.js"
       ],
       "captions": [],
@@ -36219,7 +36219,7 @@
       "scripts": [
         "overlay-5789c3ee1778.js",
         "table-4818c62c0060.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -38955,7 +38955,7 @@
       "scripts": [
         "overlay-5789c3ee1778.js",
         "table-4818c62c0060.js",
-        "menus-a3553608f59a.js"
+        "menus-52dc2d6f625e.js"
       ],
       "captions": [],
       "slots": [
@@ -74056,7 +74056,7 @@
       "width": null,
       "fit": true,
       "scripts": [
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "charts-90b2ab2fedca.js"
       ],
       "captions": [],
@@ -79797,7 +79797,7 @@
         "select-9799dd37022f.js",
         "dates-b35d213fc86d.js",
         "date-text-fd7f0c79110f.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "split-0a946ba1bf02.js",
         "keys-ab4b8bf6e1ad.js",
         "lazy-faab130b2866.js"
@@ -81739,7 +81739,7 @@
         "select-9799dd37022f.js",
         "dates-b35d213fc86d.js",
         "date-text-fd7f0c79110f.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "split-0a946ba1bf02.js",
         "keys-ab4b8bf6e1ad.js",
         "lazy-faab130b2866.js"
@@ -83311,7 +83311,7 @@
         "select-9799dd37022f.js",
         "dates-b35d213fc86d.js",
         "date-text-fd7f0c79110f.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "split-0a946ba1bf02.js",
         "keys-ab4b8bf6e1ad.js",
         "lazy-faab130b2866.js"
@@ -85447,7 +85447,7 @@
         "sidebar-6c3b6992498d.js",
         "overlay-5789c3ee1778.js",
         "select-9799dd37022f.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "sortable-e3871427c647.js"
       ],
       "captions": [],
@@ -86505,7 +86505,7 @@
         "sidebar-6c3b6992498d.js",
         "overlay-5789c3ee1778.js",
         "select-9799dd37022f.js",
-        "menus-a3553608f59a.js",
+        "menus-52dc2d6f625e.js",
         "sortable-e3871427c647.js"
       ],
       "captions": [],

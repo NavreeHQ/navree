@@ -5,14 +5,14 @@
  * 6px corners and the app rules are Navree's own. See THIRD_PARTY.md.
  */
 [data-slot=select],[data-slot=combobox],[data-slot=multiselect]{--ctl:var(--field-md,2rem);position:relative;display:block;width:100%;min-width:0;
-  &[data-size=xs]{--ctl:var(--field-xs,1.5rem)}&[data-size=sm]{--ctl:var(--field-sm,1.75rem)}&[data-size=lg]{--ctl:var(--field-lg,2.25rem)}
+  &[data-size=xs]{--ctl:var(--field-xs,1.5rem);--ctl-fs:12px}&[data-size=sm]{--ctl:var(--field-sm,1.75rem);--ctl-fs:13px}&[data-size=lg]{--ctl:var(--field-lg,2.25rem)}
 }
 [data-slot=select-native]{display:none}
 [data-slot=select-control]{position:relative;display:block}
 [data-slot=select-status]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* The control: a button, or a box holding an input. */
-[data-slot=select-trigger],[data-slot=combobox-control],[data-slot=multiselect-control]{display:flex;align-items:center;gap:.5rem;width:100%;min-height:var(--ctl);border:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius));background:var(--field,var(--ink-1));color:var(--fg);font-size:var(--text-input-size,14px);line-height:1.25;text-align:start;transition:border-color .1s;
+[data-slot=select-trigger],[data-slot=combobox-control],[data-slot=multiselect-control]{display:flex;align-items:center;gap:.5rem;width:100%;min-height:var(--ctl);border:1px solid var(--line-2);border-radius:var(--radius-field,var(--radius));background:var(--field,var(--ink-1));color:var(--fg);font-size:var(--ctl-fs,var(--text-input-size,14px));line-height:1.25;text-align:start;transition:border-color .1s;
   &:hover{border-color:var(--line-3)}
   & > [data-slot=icon]{color:var(--fg-3)}
 }
@@ -34,6 +34,7 @@
   &:focus-within{outline:var(--field-focus-outline,2px solid var(--ring));outline-offset:var(--focus-offset,-1px);border-color:var(--field-focus-line,var(--field-focus-border,var(--focus-border,transparent)));box-shadow:var(--field-focus-shadow)}
   &:has([aria-invalid=true]):focus-within{outline-color:var(--invalid-ring,var(--ring));box-shadow:var(--field-invalid-focus-shadow,var(--field-focus-shadow,none))}
 }
+[data-slot=combobox-control]{height:var(--ctl)}
 [data-slot=combobox-input],[data-slot=multiselect-input]{flex:1 1 6rem;min-width:0;height:calc(var(--ctl) - 2px);padding:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;outline:0;
   &:focus,&:focus-visible{outline:0;box-shadow:none}
   &::placeholder{color:var(--placeholder,var(--fg-3))}

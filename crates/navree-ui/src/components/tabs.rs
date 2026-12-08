@@ -367,15 +367,18 @@ impl Tabs {
             let selected = open == Some(at);
             let tab_id = format!("{}-tab-{slug}", self.id);
             let panel_id = format!("{}-panel-{slug}", self.id);
+            let lazy = tab.src.is_some();
+            let has_content = !tab.panel.is_empty();
+            let has_panel = lazy || has_content;
             let mut button = el("a")
                 .slot("tab")
                 .attr("role", "tab")
                 .attr("id", tab_id.clone())
                 .attr("aria-selected", if selected { "true" } else { "false" })
-                .attr("aria-controls", panel_id.clone())
+                .attr_opt("aria-controls", has_panel.then(|| panel_id.clone()))
                 .attr("data-key", tab.key.clone())
                 .flag("data-active", selected)
-                .flag("data-ui-noboost", true);
+                .flag("data-ui-noboost", has_panel);
             if tab.disabled {
                 button = button
                     .attr("aria-disabled", "true")
@@ -395,8 +398,9 @@ impl Tabs {
                 ));
             buttons.push(button);
 
-            let lazy = tab.src.is_some();
-            let has_content = !tab.panel.is_empty();
+            if !has_panel {
+                continue;
+            }
             let mut panel = el("div")
                 .slot("tabs-panel")
                 .attr("role", "tabpanel")
@@ -738,5 +742,25 @@ mod tests {
         let out = html(Tabs::new("t", "T"));
         assert!(out.contains(r#"role="tablist""#), "{out}");
         assert!(!out.contains("tabpanel"), "{out}");
+    }
+
+    #[test]
+    fn panelless_tabs_stay_server_links_without_empty_panels() {
+        let out = html(
+            Tabs::new("record", "Record sections")
+                .active("activity")
+                .tab(Tab::new("activity", "Activity").panel("Feed"))
+                .tab(Tab::new("workflow", "Workflow"))
+                .tab(Tab::new("details", "Details")),
+        );
+        assert_eq!(out.matches(r#"role="tabpanel""#).count(), 1, "{out}");
+        assert!(out.contains(r#"id="record-panel-activity""#), "{out}");
+        assert!(!out.contains(r#"id="record-panel-workflow""#), "{out}");
+        assert!(!out.contains(r#"id="record-panel-details""#), "{out}");
+        let workflow = out.split(r#"id="record-tab-workflow""#).nth(1).unwrap();
+        let tag = workflow.split('>').next().unwrap();
+        assert!(tag.contains(r#"href="?tab=workflow""#), "{tag}");
+        assert!(!tag.contains("data-ui-noboost"), "{tag}");
+        assert!(!tag.contains("aria-controls"), "{tag}");
     }
 }
