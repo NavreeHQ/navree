@@ -113,13 +113,19 @@ function same(a, b) {
 function morphAttrs(a, b) {
   const keep = (attr(a, "data-ui-keep-attrs") || "").split(" ");
   const focused = !resetting && a === activeElement();
+  const tag = nameOf(a);
+  const openState = OPEN_STATE.has(tag);
   for (const { name, value } of attrsOf(b)) {
-    if (keep.includes(name) || (focused && name === "value") || (name === "open" && OPEN_STATE.has(nameOf(a)))) continue;
+    if (keep.includes(name) || (focused && name === "value") || (name === "open" && openState)) continue;
     if (attr(a, name) !== value) set(a, name, value);
   }
   for (const { name } of [...attrsOf(a)]) {
     // The server never writes `style`: on a live element it is what the runtime placed.
-    if (has(b, name) || name === "style" || keep.includes(name) || (name === "open" && OPEN_STATE.has(nameOf(a)))) continue;
+    if (has(b, name) || name === "style" || keep.includes(name)) continue;
+    if (name === "open" && openState) {
+      if (resetting && tag === "DIALOG" && !has(a, "data-ui-palette")) /** @type {any} */ (a).close?.();
+      continue;
+    }
     unset(a, name);
   }
 }

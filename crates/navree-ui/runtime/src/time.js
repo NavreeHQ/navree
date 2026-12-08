@@ -179,7 +179,7 @@ on(document, "keydown", (e) => {
         stepTime(h, e.key === "ArrowDown" ? -1 : 1);
       } else if (e.key === "ArrowDown" && !/** @type {any} */ (open).disabled) {
         e.preventDefault();
-        try { /** @type {HTMLElement | null} */ (q(h, "[popover]"))?.showPopover(); } catch {}
+        try { const pop = /** @type {HTMLElement | null} */ (q(h, "[popover]")); pop?.showPopover(); pop?.dispatchEvent(new Event("ui:place")); } catch {}
       }
     }
   }

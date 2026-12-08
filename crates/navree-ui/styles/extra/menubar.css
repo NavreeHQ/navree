@@ -30,10 +30,8 @@
   &[aria-expanded=true] > [data-slot=icon]{rotate:180deg}
 }
 /* The panel is a popover that the overlay module places under its button. */
-[data-slot=navigation-menu-content]{position:fixed;inset:auto;margin:0;padding:.5rem;width:max-content;min-width:14rem;max-width:min(26rem,calc(100vw - 1rem));max-height:calc(100dvh - 1rem);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line-2);border-radius:var(--radius-lg);background:var(--ink-1);color:var(--fg-1);
-  &:popover-open{animation:ui-in .1s ease-out}
-  &:not([style]){margin:auto;inset:0;height:fit-content}
-}
+[data-slot=navigation-menu-content]{position:fixed;inset:auto;margin:0;padding:.5rem;width:max-content;min-width:14rem;max-width:min(26rem,calc(100vw - 1rem));max-height:calc(100dvh - 1rem);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line-2);border-radius:var(--radius-lg);background:var(--ink-1);color:var(--fg-1)}
+@media (scripting:none){[data-slot=navigation-menu-content]:not([style]){margin:auto;inset:0;height:fit-content}}
 [data-slot=navigation-menu-featured]{margin-bottom:.5rem;padding:.75rem;border-radius:var(--radius);background:var(--ink-2)}
 [data-slot=navigation-menu-links]{display:grid;gap:.125rem;margin:0;padding:0;list-style:none}
 [data-slot=navigation-menu-link]{display:flex;flex-direction:column;gap:.125rem;padding:.5rem .625rem;border-radius:var(--radius);color:var(--fg-1);text-decoration:none;

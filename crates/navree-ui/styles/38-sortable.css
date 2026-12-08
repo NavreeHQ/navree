@@ -53,7 +53,7 @@
   [data-slot=sortable-handle]{opacity:.5}
   [data-slot=sortable-item]:hover > [data-slot=sortable-handle],[data-slot=sortable-handle]:focus-visible,[data-slot=sortable-item][data-lifted] > [data-slot=sortable-handle]{opacity:1}
 }
-[data-slot=sortable][data-dragging]{user-select:none;-webkit-user-select:none;& *{cursor:grabbing}}
+[data-slot=sortable][data-dragging]{user-select:none;& *{cursor:grabbing}}
 
 /* With JavaScript off, each item moves by its own form; with it on, by dragging or the keys. */
 [data-slot=sortable-move]{margin-top:.5rem;font-size:13px;

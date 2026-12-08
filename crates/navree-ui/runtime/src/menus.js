@@ -371,6 +371,7 @@ function openSub(trigger, focusIn) {
     want = "";
     try { sub.showPopover(); } catch {}
     if (!isOpen(sub)) return;
+    sub.dispatchEvent(new Event("ui:place"));
   }
   // The menu is showing as soon as showPopover returns, so keys that follow find focus inside.
   if (focusIn) reachable(sub)[0]?.focus();
@@ -460,6 +461,7 @@ on(document, "keydown", (e) => {
       if (!isOpen(menu)) {
         want = "";
         try { menu.showPopover(); } catch {}
+        if (isOpen(menu)) menu.dispatchEvent(new Event("ui:place"));
       }
       const items = reachable(menu);
       (e.key === "ArrowUp" ? items[items.length - 1] : items[0])?.focus();

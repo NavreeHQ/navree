@@ -570,7 +570,7 @@ on(document, "keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp" || (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       e.preventDefault();
       if (e.key.length === 1) set(list, "data-typed", e.key);
-      try { list.showPopover(); } catch {}
+      try { list.showPopover(); list.dispatchEvent(new Event("ui:place")); } catch {}
     }
     return;
   }

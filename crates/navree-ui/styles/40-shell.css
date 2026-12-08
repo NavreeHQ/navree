@@ -6,7 +6,8 @@
  */
 /* The app shell: sidebar 16rem wide, 3rem collapsed to icons, top bar 48px. */
 [data-slot=sidebar-wrapper]{display:flex;min-height:100dvh}
-[data-slot=sidebar]{position:sticky;top:0;display:flex;flex:none;flex-direction:column;width:var(--sidebar-w);height:100dvh;border-inline-end:1px solid var(--sidebar-line,var(--line));background:var(--ink-1);overflow:hidden;transition:width .1s}
+[data-slot=sidebar]{position:sticky;top:0;display:flex;flex:none;flex-direction:column;width:var(--sidebar-w);height:100dvh;border-inline-end:1px solid var(--sidebar-line,var(--line));background:var(--ink-1);overflow:hidden;transition:width .32s var(--ease-out)}
+[data-slot=subnav]{animation:ui-in-l .28s var(--ease-out)}
 [data-slot=sidebar-header]{padding:var(--sidebar-pad-y,.5rem) var(--sidebar-pad-x,.5rem) calc(var(--sidebar-gap,1rem)/2)}
 [data-slot=sidebar-brand]{display:flex;align-items:center;gap:.5rem;padding:.25rem;border-radius:var(--radius-nav,var(--radius));color:inherit;text-decoration:none;&:hover{background:var(--ink-2)}}
 [data-slot=sidebar-logo]{display:flex;align-items:center;justify-content:center;flex:none;width:2rem;height:2rem;border-radius:var(--radius);background:var(--ink-3);color:var(--fg);& svg,& img{width:1.25rem;height:1.25rem}& img{object-fit:contain}}
@@ -43,31 +44,12 @@
 /* A page's own part in the middle of the bar: three columns, the outer two of equal width. */
 [data-slot=topbar][data-centred]{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 [data-slot=topbar-start],[data-slot=topbar-end]{display:flex;align-items:center;gap:inherit;min-width:0}
-/* On a phone the middle needs the room: the app's mark stays, its name goes. */
-@media (max-width:767px){[data-centred] [data-slot=topbar-brand] [data-slot=sidebar-brand-text]{display:none}}
 [data-slot=topbar-end]{justify-content:flex-end}
 [data-slot=topbar-center]{display:flex;align-items:center;justify-content:center;min-width:0}
 [data-slot=page]{flex:1;min-width:0;padding:var(--page-pad-top,var(--page-pad)) var(--page-pad-x,var(--page-pad)) var(--page-pad-bottom,var(--page-pad));margin-inline:max(0px,(100% - var(--page-max,100%))/2);display:flex;flex-direction:column;gap:var(--page-gap,1rem)}
 [data-slot=page-header]{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
 [data-slot=page-title]{color:var(--fg);font-size:var(--text-page-title-size,1.25rem);font-weight:var(--text-page-title-weight,600);line-height:var(--text-page-title-line,1.25);letter-spacing:var(--text-page-title-tracking,-.01em);font-family:var(--text-page-title-face,var(--font-display))}
 [data-slot=page-actions]{display:flex;flex-wrap:wrap;gap:.5rem}
-
-/* Collapsed to icons. */
-@media (min-width:768px){
-  [data-collapsed] > [data-slot=sidebar]{width:var(--sidebar-w-icon);
-    & [data-slot=sidebar-brand-text],& [data-slot=sidebar-header-slot],& [data-slot=sidebar-user-text],& [data-slot=sidebar-label],& [data-slot=sidebar-count],& [data-slot=sidebar-sub],& [data-slot=sidebar-group-label],& [data-slot=sidebar-user] > [data-slot=icon]{display:none}
-    & [data-slot=sidebar-item]{justify-content:center;padding:0}
-    & [data-slot=sidebar-brand],& [data-slot=sidebar-user]{justify-content:center;padding:0}
-    & [data-slot=sidebar-group],& [data-slot=sidebar-header],& [data-slot=sidebar-footer]{padding-inline:.5rem}
-  }
-}
-/* An off-canvas sheet on phones. */
-@media (max-width:767px){
-  [data-slot=topbar]{height:var(--topbar-h-phone,var(--topbar-h))}
-  [data-slot=sidebar]{position:fixed;inset:0 auto 0 0;z-index:30;translate:-100%;width:18rem;visibility:hidden;transition:translate .1s,visibility .1s}
-  [data-mobile-open] > [data-slot=sidebar]{translate:0;visibility:visible}
-  [data-mobile-open] > [data-slot=sidebar-overlay]{display:block;position:fixed;inset:0;z-index:20;background:var(--scrim)}
-}
 
 /* Layouts, on wide screens: inset, floating, the links in the top bar; and what folding does. */
 [data-slot=topnav],[data-slot=topbar-brand]{display:none}
@@ -82,7 +64,16 @@
 [data-slot=topnav-sub]{display:flex;flex-direction:column;gap:.125rem;min-width:12rem;& [aria-current=page]{background:var(--ink-3);color:var(--fg)}& [data-nested] [data-slot=menu-link]{padding-inline-start:2.125rem}}
 [data-slot=popover-content]:has([data-slot=topnav-sub]){padding:.25rem}
 [data-slot=topbar-user] [data-slot=sidebar-user]{width:auto;height:auto;padding:.125rem;& [data-slot=sidebar-user-text],& > [data-slot=icon]{display:none}}
+/* Semantic shell skins (always-dark inverse sidebar and mobile bottom-dock clearance) */
+[data-slot=sidebar][data-inverse]{color-scheme:dark;background:var(--ink-0);color:var(--fg-1);border-inline-end-color:var(--line)}
+[data-mode=dark] [data-slot=sidebar][data-inverse]{background:var(--ink-1)}
+
 @media (min-width:768px){
+  [data-collapsed] > [data-slot=sidebar]{width:var(--sidebar-w-icon);
+    & :is([data-slot=sidebar-brand-text],[data-slot=sidebar-header-slot],[data-slot=sidebar-user-text],[data-slot=sidebar-label],[data-slot=sidebar-count],[data-slot=sidebar-sub],[data-slot=sidebar-group-label]),& [data-slot=sidebar-user] > [data-slot=icon]{display:none}
+    & :is([data-slot=sidebar-item],[data-slot=sidebar-brand],[data-slot=sidebar-user]){justify-content:center;padding:0}
+    & :is([data-slot=sidebar-group],[data-slot=sidebar-header],[data-slot=sidebar-footer]){padding-inline:.5rem}
+  }
   [data-layout=header]{
     & > [data-slot=sidebar],& [data-ui-sidebar-trigger]{display:none}
     & [data-slot=topnav]{display:flex;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -99,16 +90,15 @@
   }
   [data-collapse=never] :is([data-ui-sidebar-trigger],[data-ui-sidebar-trigger] + [data-slot=separator]){display:none}
   [data-collapse=offcanvas][data-collapsed] > [data-slot=sidebar]{width:0;border-width:0;margin:0;visibility:hidden}
+  [data-phone-only]{display:none}
+  [data-pane]{position:sticky;top:calc(var(--topbar-h) + var(--page-pad));align-self:start;max-height:calc(100dvh - var(--topbar-h) - 2 * var(--page-pad));overflow:auto;scrollbar-width:thin}
 }
-
-/* What a page keeps for wide screens only: a table column, one pane of two. */
-@media (max-width:767px){[data-hide-mobile]{display:none}}
-/* What a page keeps for phones only: the top bar and its fold button when the sidebar has a head. */
-@media (min-width:768px){[data-phone-only]{display:none}}
-/* A pane of a page with two: on wide screens it stays in view and scrolls on its own. */
-@media (min-width:768px){[data-pane]{position:sticky;top:calc(var(--topbar-h) + var(--page-pad));align-self:start;max-height:calc(100dvh - var(--topbar-h) - 2 * var(--page-pad));overflow:auto;scrollbar-width:thin}}
-
-/* Semantic shell skins (always-dark inverse sidebar and mobile bottom-dock clearance) */
-[data-slot=sidebar][data-inverse]{color-scheme:dark;background:var(--ink-0);color:var(--fg-1);border-inline-end-color:var(--line)}
-[data-mode=dark] [data-slot=sidebar][data-inverse]{background:var(--ink-1)}
-[data-shell-skin=student]{@media (max-width:767px){& [data-slot=page]{padding-bottom:5.5rem}& [data-ui-sidebar-trigger]{display:none}}}
+@media (max-width:767px){
+  [data-centred] [data-slot=topbar-brand] [data-slot=sidebar-brand-text],[data-hide-mobile],[data-shell-skin=student] [data-ui-sidebar-trigger]{display:none}
+  [data-slot=topbar]{height:var(--topbar-h-phone,var(--topbar-h))}
+  [data-slot=sidebar]{position:fixed;inset:0 auto 0 0;z-index:30;translate:-100%;width:18rem;visibility:hidden;transition:translate .3s var(--ease-out),visibility 0s linear .3s}
+  [data-slot=sidebar-overlay]{display:block;position:fixed;inset:0;z-index:20;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .34s var(--ease-out)}
+  [data-mobile-open] > [data-slot=sidebar]{translate:0;visibility:visible;transition:translate .38s var(--ease-out),visibility 0s}
+  [data-mobile-open] > [data-slot=sidebar-overlay]{opacity:1;pointer-events:auto}
+  [data-shell-skin=student] [data-slot=page]{padding-bottom:5.5rem}
+}

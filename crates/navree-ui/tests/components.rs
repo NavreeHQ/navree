@@ -425,6 +425,18 @@ fn a_sheet_dims_the_page_behind_unless_asked_to_keep_it_readable() {
         ),
         "the light backdrop is part of the same scrim, in light and dark"
     );
+    for needle in [
+        "&::backdrop{opacity:0;transition:opacity .22s var(--ease-out)",
+        "&[data-side=right]{--_tx:100%",
+        "&[data-side=left]{--_tx:-100%",
+        "allow-discrete",
+        "@starting-style{",
+    ] {
+        assert!(
+            css.contains(needle),
+            "missing overlay motion contract: {needle}"
+        );
+    }
 }
 
 #[test]
