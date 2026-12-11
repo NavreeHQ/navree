@@ -393,6 +393,7 @@ on(document, "beforetoggle", (e) => {
   // before that frame, so the first one drawn has it inside.
   if (e.newState === "open") {
     opening.add(menu);
+    queueMicrotask(() => arrive(menu));
     requestAnimationFrame(() => arrive(menu));
   }
   const trigger = byId(get(menu, "aria-labelledby"));

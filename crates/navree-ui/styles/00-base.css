@@ -29,8 +29,8 @@ main:focus,main:focus-visible{outline:0;box-shadow:none}
 @keyframes ui-load{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(.9);transform-origin:left}}
 @keyframes ui-spin{to{rotate:360deg}}
 @keyframes ui-pulse{50%{opacity:.5}}
-@keyframes ui-rise{from{opacity:0;translate:0 .25rem}}
-@keyframes ui-in-l{from{opacity:0;translate:-.5rem 0}}
+@keyframes ui-rise{from{translate:0 .25rem}}
+@keyframes ui-in-l{from{translate:-.5rem 0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media (forced-colors:active){[data-slot=button],[data-slot=input],[data-slot=textarea],[data-slot=native-select],[data-slot=card],[data-slot=badge]{border:1px solid ButtonText}[aria-current=page]{forced-color-adjust:none;background:Highlight;color:HighlightText}}
 

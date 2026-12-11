@@ -5,21 +5,21 @@
  * Navree's own. See THIRD_PARTY.md.
  */
 /* Dialogs: the browser's <dialog>. Closed ones stay display:none by default. */
-[data-slot=dialog],[data-slot=alert-dialog],[data-slot=command-dialog],[data-slot=sheet],[data-slot=drawer]{padding:0;border:1px solid var(--line-2);background:var(--card,var(--ink-1));color:var(--fg-1);overflow:auto;box-shadow:var(--shadow-floating);pointer-events:none;translate:var(--_tx,0) var(--_ty,0);
+[data-slot=dialog],[data-slot=alert-dialog],[data-slot=command-dialog],[data-slot=sheet],[data-slot=drawer]{padding:0;border:1px solid var(--line-2);background:var(--card,var(--ink-1));color:var(--fg-1);overflow:auto;box-shadow:var(--shadow-floating);translate:var(--_tx,0) var(--_ty,0);
   &::backdrop{background:var(--scrim,rgb(1 3 2/.72))}
   &::backdrop{opacity:0;transition:opacity .22s var(--ease-out),overlay .22s allow-discrete,display .22s allow-discrete}
   &[open]{display:flex;flex-direction:column;opacity:1;scale:1;translate:0 0;pointer-events:auto}
   &[open]::backdrop{opacity:1;transition-duration:.3s}
 }
-[data-slot=dialog],[data-slot=alert-dialog],[data-slot=command-dialog]{--_d:.22s;pointer-events:none;transition:opacity var(--_d) var(--ease-out),scale var(--_d) var(--ease-spring),translate var(--_d) var(--ease-spring),overlay var(--_d) allow-discrete,display var(--_d) allow-discrete}
-[data-slot=dialog],[data-slot=alert-dialog]{--_tx:0px;--_ty:.5rem;--_d:.22s;opacity:0;scale:.94;transform-origin:center;width:calc(100% - 2rem);max-width:32rem;max-height:calc(100dvh - 2rem);margin:auto;border-radius:var(--radius-overlay,var(--radius-lg));&[open]{--_d:.3s}}
+[data-slot=dialog],[data-slot=alert-dialog],[data-slot=command-dialog]{--_d:.22s;transition:opacity var(--_d) var(--ease-out),scale var(--_d) var(--ease-spring),translate var(--_d) var(--ease-spring)}
+[data-slot=dialog],[data-slot=alert-dialog]{--_tx:0px;--_ty:.5rem;--_d:.22s;transform-origin:center;width:calc(100% - 2rem);max-width:32rem;max-height:calc(100dvh - 2rem);margin:auto;border-radius:var(--radius-overlay,var(--radius-lg));&[open]{--_d:.3s}}
 [data-slot=alert-dialog]{max-width:26rem}
-[data-slot=command-dialog]{--_tx:0px;--_ty:-.375rem;--_d:.2s;opacity:0;scale:.95;transform-origin:top center;
+[data-slot=command-dialog]{--_tx:0px;--_ty:-.375rem;--_d:.2s;transform-origin:top center;
   &::backdrop{transition-duration:.2s}
   &[open]{--_d:.28s}
   &[open]::backdrop{transition-duration:.28s}
 }
-[data-slot=sheet],[data-slot=drawer]{opacity:1;scale:1;transition:translate .3s var(--ease-out),overlay .3s allow-discrete,display .3s allow-discrete;
+[data-slot=sheet],[data-slot=drawer]{opacity:1;scale:1;transition:translate .3s var(--ease-out);
   &::backdrop{transition-duration:.3s}
   &[open]::backdrop{transition-duration:.34s}
 }

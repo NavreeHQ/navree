@@ -3,7 +3,7 @@
 use crate::assets::Asset;
 
 /// The hash of all the assets: the build a page and an ops response belong to.
-pub const BUILD: &str = "9ab1a11c4f29";
+pub const BUILD: &str = "190db90f86ce";
 
 /// The URL of `core.js`.
 pub const CORE_URL: &str = "/_navree/ui/core-b712779d81db.js";
@@ -33,7 +33,7 @@ pub const DATE_TEXT_URL: &str = "/_navree/ui/date-text-73f56fd702d2.js";
 pub const TIME_URL: &str = "/_navree/ui/time-6095d22d6336.js";
 
 /// The URL of `menus.js`.
-pub const MENUS_URL: &str = "/_navree/ui/menus-b5502cc39f91.js";
+pub const MENUS_URL: &str = "/_navree/ui/menus-ff8142dfabe6.js";
 
 /// The URL of `slider.js`.
 pub const SLIDER_URL: &str = "/_navree/ui/slider-6880e79e9c0d.js";
@@ -101,7 +101,7 @@ pub const PHONE_URL: &str = "/_navree/ui/phone-2a0e33a8a102.js";
 pub const PHONE_DATA_URL: &str = "/_navree/ui/phone-data-648e01c2d20f.json";
 
 /// The URL of `navree-ui.css`.
-pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-1b7261688723.css";
+pub const NAVREE_UI_URL: &str = "/_navree/ui/navree-ui-bde2febfeb2f.css";
 
 /// The URL of `speculation.json`.
 pub const SPECULATION_URL: &str = "/_navree/ui/speculation-8769afc1b5fc.json";
@@ -319,7 +319,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "menus",
         ext: "js",
-        hash: "b5502cc39f91",
+        hash: "ff8142dfabe6",
         content_type: "text/javascript; charset=utf-8",
         bytes: include_bytes!("../dist/menus.js"),
         gzip: Some(include_bytes!("../dist/menus.js.gz")),
@@ -519,7 +519,7 @@ pub static FILES: &[Asset] = &[
     Asset {
         name: "navree-ui",
         ext: "css",
-        hash: "1b7261688723",
+        hash: "bde2febfeb2f",
         content_type: "text/css; charset=utf-8",
         bytes: include_bytes!("../dist/navree-ui.css"),
         gzip: Some(include_bytes!("../dist/navree-ui.css.gz")),
