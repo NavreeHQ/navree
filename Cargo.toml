@@ -235,8 +235,8 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 tracing-appender = "0.2.5"
 # `log` records into tracing (navree-log installs the bridge with its subscriber).
 tracing-log = { version = "0.2.0", default-features = false, features = ["log-tracer", "std"] }
-metrics = "0.24.6"
-metrics-exporter-prometheus = { version = "0.18.3", default-features = false }
+metrics = "0.25.1"
+metrics-exporter-prometheus = { version = "0.19.0", default-features = false }
 # OTLP export of spans (navree-observe's optional `otel` feature): gRPC on
 # tonic with rustls + ring, HTTP/protobuf on reqwest. Never `tls-aws-lc`.
 opentelemetry = { version = "0.33.1", default-features = false, features = ["trace"] }
@@ -338,7 +338,7 @@ zip = { version = "9.1.2", default-features = false, features = ["deflate-flate2
 # feature, which builds C), and encoding detection for uploaded CSV files
 # (encoding_rs decodes, chardetng guesses). XLSX, XLSB, ODS and XLS are read
 # by navree-sheets itself, with zip, quick-xml and encoding_rs.
-rust_xlsxwriter = { version = "0.104.0", default-features = false, features = ["constant_memory"] }
+rust_xlsxwriter = { version = "0.105.0", default-features = false, features = ["constant_memory"] }
 encoding_rs = "0.8.42"
 chardetng = "1.0.0"
 # Embedded full-text index (navree-search, `search-tantivy`): no zstd (C), pure Rust.

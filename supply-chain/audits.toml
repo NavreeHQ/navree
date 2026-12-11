@@ -49,6 +49,18 @@ criteria = "safe-to-deploy"
 delta = "9.1.1 -> 9.1.3"
 notes = "Diff reviewed. The encoder checks minimum copy length after fix_unbroken_len truncates a match at a custom dictionary boundary; BrotliEncoderVersion is checked at compile time against CARGO_PKG_VERSION; BrotliEncoderMallocUsize uses checked_mul before calling a custom allocator; boundary test added. No build script, no new dependencies, no I/O in changed code. Same publisher as 9.1.1."
 
+[[audits.brotli]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "9.1.3 -> 9.1.5"
+notes = "Diff read. Checked allocation and OOM error propagation across encoder backward references, block splitting, metablock building, worker threads and optional C FFI wrappers, plus dictionary boundary and worker allocation tests. No build script, no new dependencies. Published from github:dropbox/rust-brotli."
+
+[[audits.brotli]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "9.1.3 -> 9.1.5"
+notes = "Diff read. Checked allocation and OOM error propagation across encoder backward references, block splitting, metablock building, worker threads and optional C FFI wrappers, plus dictionary boundary and worker allocation tests. No build script, no new dependencies. Published from github:dropbox/rust-brotli."
+
 [[audits.bytes]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -102,6 +114,18 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.4.2 -> 0.4.3"
 notes = "Diff reviewed. Body encoding no longer picks 7bit or 8bit for input with a NUL, or a CR or LF outside a CRLF (a bare LF in a str is still taken as a line ending), so such bytes go out as quoted-printable or base64. RFC 2231 parameter encoding writes at least one character per line, so a 62-character key can no longer stall it or underflow. Header folding never leaves a line of white space only. Tests added. No new dependencies, no build script, no unsafe (forbid(unsafe_code)), no I/O. Published from github:lettre/email-encoding."
+
+[[audits.email-encoding]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.4.3 -> 0.4.4"
+notes = "Diff read. Linear-time CRLF line-ending normalization via memchr in body/crlf.rs and header writer validation fixes. Bumps memchr floor to 2.3; no new dependencies, no build script, forbid(unsafe_code). Published from github:lettre/email-encoding."
+
+[[audits.email-encoding]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.4.3 -> 0.4.4"
+notes = "Diff read. Linear-time CRLF line-ending normalization via memchr in body/crlf.rs and header writer validation fixes. Bumps memchr floor to 2.3; no new dependencies, no build script, forbid(unsafe_code). Published from github:lettre/email-encoding."
 
 [[audits.fast_image_resize]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -169,6 +193,18 @@ criteria = "safe-to-deploy"
 delta = "1.12.0 -> 1.13.0"
 notes = "Diff read. Seeds the HTTP/1 client dispatch readiness channel once and tracks wanting state alongside Receiver::poll_close draining in-flight envelopes, omits Connection: close on 101 Switching Protocols responses when keep-alive is disabled, returns an error instead of panicking in write_body_and_end when a body stream is not at EOF, rejects bare LF in HTTP/1 chunked trailers, and exposes client::conn::http2::Builder::executor. No build script, no new runtime dependencies, no new unsafe."
 
+[[audits.instant-acme]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.8.5 -> 0.8.6"
+notes = "Diff read. Tightens ACME order state handling in src/order.rs and updates pebble integration test assertions. No new dependencies, no unsafe, no build script. Published from github:djc/instant-acme."
+
+[[audits.instant-acme]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.8.5 -> 0.8.6"
+notes = "Diff read. Tightens ACME order state handling in src/order.rs and updates pebble integration test assertions. No new dependencies, no unsafe, no build script. Published from github:djc/instant-acme."
+
 [[audits.ipnet]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -187,6 +223,18 @@ criteria = "safe-to-deploy"
 delta = "0.11.23 -> 0.11.24"
 notes = "Diff reviewed. SMTP client: the connection is closed if bytes are already buffered after the STARTTLS reply; dot-stuffing also applies after a bare CR or LF; replies are read under a 100,000-byte cap and parsed once per line, only CRLF ending a line; a white-space EHLO line no longer panics; DATA and message replies must have the expected class. A quoted local part is kept as written and addresses reject non-ASCII white space. Debug hides DKIM keys and AUTH credentials. No new dependencies or build script, forbid(unsafe_code), I/O only on the SMTP socket. Published from github:lettre/lettre."
 
+[[audits.lettre]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.11.24 -> 0.11.26"
+notes = "Diff read. Validates file transport envelope IDs against path separators, switches line-ending conversion to linear scans via email-encoding 0.4.4, enables fastrand/js under the web feature for unpredictable MIME boundaries on wasm32, rejects CR and LF in custom header names, and rejects CR and LF in SMTP command arguments and addresses. Bumps email-encoding to 0.4.4 and email_address to 0.2.5; no build script, forbid(unsafe_code). Published from github:lettre/lettre."
+
+[[audits.lettre]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.11.24 -> 0.11.26"
+notes = "Diff read. Validates file transport envelope IDs against path separators, switches line-ending conversion to linear scans via email-encoding 0.4.4, enables fastrand/js under the web feature for unpredictable MIME boundaries on wasm32, rejects CR and LF in custom header names, and rejects CR and LF in SMTP command arguments and addresses. Bumps email-encoding to 0.4.4 and email_address to 0.2.5; no build script, forbid(unsafe_code). Published from github:lettre/lettre."
+
 [[audits.libredox]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -198,6 +246,42 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.37.0 -> 0.40.0"
 notes = "Diff read. The bundled SQLite goes from 3.51.3 to 3.54.1: sqlite3.c, sqlite3.h and sqlite3ext.h are byte for byte the 3.54.1 amalgamation published by sqlite.org (SHA-256 compared), taken as SQLite's own release and not read line by line. The pregenerated bindings are bindgen 0.73 output for it and for SQLite 3.45.3, the oldest system SQLite now accepted: extern declarations, constants, and the call-through wrappers of the loadable_extension feature. build.rs takes the SQLCipher source from the optional sqlcipher-src crate (feature bundled-sqlcipher only, not in this tree) in place of a copy in the crate, no longer sets SQLITE_ENABLE_MEMORY_MANAGEMENT, prints rerun-if-env-changed for the variables it reads, and marks env::set_var of PKG_CONFIG_PATH unsafe for edition 2024; what it runs is unchanged (the C compiler through cc, pkg-config or vcpkg for a system SQLite) and it fetches nothing. src changes one import order. Published by gwenn, as 0.37.0 was."
+
+[[audits.metrics]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.24.6 -> 0.25.1"
+notes = "Diff read. Adds shared label set and shared prefix macro support, Cow pointer-metadata borrowing helpers and key hashing improvements; bumps MSRV to 1.85. No build script, no network or filesystem I/O. Published from github:metrics-rs/metrics."
+
+[[audits.metrics]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.24.6 -> 0.25.1"
+notes = "Diff read. Adds shared label set and shared prefix macro support, Cow pointer-metadata borrowing helpers and key hashing improvements; bumps MSRV to 1.85. No build script, no network or filesystem I/O. Published from github:metrics-rs/metrics."
+
+[[audits.metrics-exporter-prometheus]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.18.3 -> 0.19.0"
+notes = "Diff read. Updates to metrics 0.25 and metrics-util 0.21, refines recorder histogram and push-gateway error reporting, and bumps MSRV to 1.85. Optional protobuf and push-gateway features remain disabled in this tree. Published from github:metrics-rs/metrics."
+
+[[audits.metrics-exporter-prometheus]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.18.3 -> 0.19.0"
+notes = "Diff read. Updates to metrics 0.25 and metrics-util 0.21, refines recorder histogram and push-gateway error reporting, and bumps MSRV to 1.85. Optional protobuf and push-gateway features remain disabled in this tree. Published from github:metrics-rs/metrics."
+
+[[audits.metrics-util]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.20.4 -> 0.21.0"
+notes = "Diff read. Replaces crossbeam-epoch in AtomicBucket with self-contained atomic block allocation, updates to metrics 0.25 and rand_xoshiro 0.8, removes old sketches-ddsketch 0.3 dependency, and bumps MSRV to 1.85. No build script, no I/O. Published from github:metrics-rs/metrics."
+
+[[audits.metrics-util]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.20.4 -> 0.21.0"
+notes = "Diff read. Replaces crossbeam-epoch in AtomicBucket with self-contained atomic block allocation, updates to metrics 0.25 and rand_xoshiro 0.8, removes old sketches-ddsketch 0.3 dependency, and bumps MSRV to 1.85. No build script, no I/O. Published from github:metrics-rs/metrics."
 
 [[audits.mongodb]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -289,11 +373,35 @@ criteria = "safe-to-deploy"
 delta = "0.10.3 -> 0.10.4"
 notes = "Checked the diff from 0.10.3 to 0.10.4. Replaces derived Deserialize on UniformDuration with a manual impl (and switches UniformDurationMode::Large::secs from Uniform<u64> to UniformInt<u64>) that validates offset < 1_000_000_000, checked_add carry bounds in Small and Large modes, and secs.max() == max_secs && secs.range != 1 in Large mode so sampling a deserialized Uniform<Duration> cannot panic on Duration::new overflow or stall in rejection sampling; unaliases chacha20::ChaCha12Rng in StdRng and expands StdRng and ThreadRng fork and snapshot doc comments; adds deserialization tests. No new dependencies, no build script, no unsafe added, no I/O. Published from github:rust-random/rand."
 
+[[audits.rand_xoshiro]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.7.0 -> 0.8.2"
+notes = "Diff read. Edition 2024 and MSRV 1.85 update, adds GF(2) jump polynomial helpers in f2x.rs and shared RNG macros in common.rs. No unsafe, no build script, no I/O. Published from github:rust-random/rngs."
+
+[[audits.rand_xoshiro]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.7.0 -> 0.8.2"
+notes = "Diff read. Edition 2024 and MSRV 1.85 update, adds GF(2) jump polynomial helpers in f2x.rs and shared RNG macros in common.rs. No unsafe, no build script, no I/O. Published from github:rust-random/rngs."
+
 [[audits.rc4]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 version = "0.2.0"
 notes = "Read in full: RC4 in safe Rust (forbid(unsafe_code)), no build script, no I/O; depends only on cipher."
+
+[[audits.rcgen]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.14.10 -> 0.14.12"
+notes = "Diff read. Certificate generation and X.509 extension encoding maintenance updates across 0.14.11 and 0.14.12. No unsafe, no build script, no I/O. Published from github:rustls/rcgen."
+
+[[audits.rcgen]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.14.10 -> 0.14.12"
+notes = "Diff read. Certificate generation and X.509 extension encoding maintenance updates across 0.14.11 and 0.14.12. No unsafe, no build script, no I/O. Published from github:rustls/rcgen."
 
 [[audits.read-fonts]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -343,6 +451,30 @@ criteria = "safe-to-deploy"
 delta = "7.5.4 -> 7.5.5"
 notes = "Diff reviewed. Extracts restore_terminal_configuration on Unix (tcsetattr) and Windows (SetConsoleMode) and calls it before raise(SIGINT) or GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0) in send_signal_sigint so terminal echo and mode flags are restored when the default signal action exits before Drop. No new dependencies, no build script. Same publisher as 7.5.4."
 
+[[audits.rust_xlsxwriter]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.104.0 -> 0.105.0"
+notes = "Diff read. Worksheet, shared string table, conditional format and drawing XML generation refinements and unit tests. No new dependencies, no unsafe, no build script. Published from github:jmcnamara/rust_xlsxwriter."
+
+[[audits.rust_xlsxwriter]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.104.0 -> 0.105.0"
+notes = "Diff read. Worksheet, shared string table, conditional format and drawing XML generation refinements and unit tests. No new dependencies, no unsafe, no build script. Published from github:jmcnamara/rust_xlsxwriter."
+
+[[audits.rustls]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.23.46 -> 0.23.48"
+notes = "Diff read. TLS 1.2/1.3 handshake state, QUIC key schedule and connection state maintenance fixes across 0.23.47 and 0.23.48. Ring remains our configured crypto provider. Published from github:rustls/rustls."
+
+[[audits.rustls]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.23.46 -> 0.23.48"
+notes = "Diff read. TLS 1.2/1.3 handshake state, QUIC key schedule and connection state maintenance fixes across 0.23.47 and 0.23.48. Ring remains our configured crypto provider. Published from github:rustls/rustls."
+
 [[audits.rustls-connector]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -354,6 +486,42 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.41.0 -> 0.43.0"
 notes = "Diff read. Element must be Copy and is passed by value through matching, with the clones removed; the Parser methods take &str names; the unsafe OpaqueElement::as_const_ptr gives way to a safe to_ptr; a subtree filter hashes into a 64-bit mask with shifts below the word size; FxHashMap is hashbrown's map with the same Fx hasher (new dependency hashbrown 0.17); servo_arc 0.6. No unsafe added, no build script, no I/O. Published by Loirooriol, as 0.41.0 was."
+
+[[audits.serde]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Bumps MSRV to 1.71, removes legacy pre-1.71 build.rs cfg probes and aligns with serde_core 1.0.230 after 1.0.229 yank. Published from github:serde-rs/serde."
+
+[[audits.serde]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Bumps MSRV to 1.71, removes legacy pre-1.71 build.rs cfg probes and aligns with serde_core 1.0.230 after 1.0.229 yank. Published from github:serde-rs/serde."
+
+[[audits.serde_core]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Bumps MSRV to 1.71 and removes legacy pre-1.71 build.rs compiler probes after 1.0.229 yank. Published from github:serde-rs/serde."
+
+[[audits.serde_core]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Bumps MSRV to 1.71 and removes legacy pre-1.71 build.rs compiler probes after 1.0.229 yank. Published from github:serde-rs/serde."
+
+[[audits.serde_derive]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Version alignment with serde 1.0.230 and MSRV 1.71 cleanup; no build script, no unsafe. Published from github:serde-rs/serde."
+
+[[audits.serde_derive]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Version alignment with serde 1.0.230 and MSRV 1.71 cleanup; no build script, no unsafe. Published from github:serde-rs/serde."
 
 [[audits.serde_json]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"

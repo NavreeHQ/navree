@@ -18,6 +18,7 @@ include = [
     "styles/extra/app-blocks.css",
     "styles/extra/auth-layout.css",
     "styles/extra/marketing.css",
+    "styles/extra/side-parts.css",
     "THIRD_PARTY.md",
     "README.md",
     "LICENSE-*",
