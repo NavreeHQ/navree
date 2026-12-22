@@ -13,7 +13,7 @@
     "smoke": "pnpm build && pnpm --filter @navree/next --filter @navree/nuxt smoke"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }
