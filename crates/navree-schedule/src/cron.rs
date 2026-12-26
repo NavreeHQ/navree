@@ -732,10 +732,9 @@ impl CronExpression {
     }
 
     /// The first wall-clock time at or after `from` (seconds are ignored)
-    /// that matches, looking at most [`SEARCH_YEARS`] ahead.
-    fn next_local(&self, from: DateTime) -> Option<DateTime> {
+    /// that matches, up to the end of `last_year`.
+    fn next_local(&self, from: DateTime, last_year: i32) -> Option<DateTime> {
         let mut date = from.date();
-        let last_year = date.year().checked_add(SEARCH_YEARS)?;
         let time = from.time();
         let mut earliest = Some((u32::from(time.hour()), u32::from(time.minute())));
         while date.year() <= last_year {
@@ -798,6 +797,8 @@ impl CronExpression {
 
     fn next_fixed_time<Z: CronZone>(&self, after: Timestamp, zone: &Z) -> Option<Timestamp> {
         let local = zone.local_at(after);
+        // One limit for the whole search, not one for every step of it.
+        let last_year = local.date().year().checked_add(SEARCH_YEARS)?;
         let time = local.time();
         let mut from = DateTime::new(
             local.date(),
@@ -807,7 +808,7 @@ impl CronExpression {
         // repeated hour or among times skipped by one gap, so a few
         // hundred steps are far more than ever needed.
         for _ in 0..4096 {
-            let candidate = self.next_local(from)?;
+            let candidate = self.next_local(from, last_year)?;
             let instant = instant_of(zone, candidate)?;
             if instant > after {
                 return Some(instant);
@@ -826,11 +827,18 @@ impl CronExpression {
             let utc = Timestamp::from_secs(seconds).ok()?;
             Some(zone.offset_seconds_at(utc))
         };
+        // One limit for the whole search: a time that only ever falls into a
+        // gap is looked for again after every clock change.
+        let last_year = zone
+            .local_at(after)
+            .date()
+            .year()
+            .checked_add(SEARCH_YEARS)?;
         let mut t = after.as_secs().div_euclid(60) * 60 + 60;
         // A jump never crosses a day, so a clock change is never skipped.
         let day = 24 * 3600;
-        // Each pass either returns, moves to a clock change, or gives up
-        // after the 400 years `next_local` looks at.
+        // Each pass either returns, moves to a clock change, or gives up at
+        // the end of `last_year`.
         for _ in 0..1_000_000 {
             let offset = offset_at(t)?;
             let local = Timestamp::from_secs(t.checked_add(offset)?)
@@ -839,7 +847,7 @@ impl CronExpression {
             if self.matches_local(local) {
                 return Timestamp::from_secs(t).ok();
             }
-            let target = self.next_local(local)?;
+            let target = self.next_local(local, last_year)?;
             let target_t = t.checked_add((target.in_utc() - local.in_utc()).as_seconds())?;
             let mut cursor = t;
             loop {

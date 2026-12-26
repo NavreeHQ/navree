@@ -165,6 +165,24 @@ fn the_search_is_bounded() {
     assert!(CronExpression::parse(&"1,".repeat(MAX_EXPRESSION_LEN)).is_err());
 }
 
+/// The search looks 400 years ahead once, not again after every clock change
+/// and every time that turns out to be in the past.
+#[test]
+fn a_time_that_only_falls_into_a_gap_ends_the_search() {
+    // The clocks in London go forward at 01:00 on the last Sunday of March,
+    // so 01:00 to 01:59 on a fifth Sunday of March never happens.
+    let london: Tz = "Europe/London".parse().unwrap();
+    let cron = CronExpression::parse("* 1 * 3 0#5").unwrap();
+    let start = Timestamp::from_secs(1_800_000_000).unwrap();
+    let began = std::time::Instant::now();
+    assert_eq!(cron.next_after(start, &london), None);
+    assert!(
+        began.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        began.elapsed()
+    );
+}
+
 /// Starts within three hours of a clock change, in zones that have them.
 fn near_a_clock_change() -> impl Strategy<Value = (Tz, Timestamp)> {
     const CHANGES: &[(&str, i64)] = &[

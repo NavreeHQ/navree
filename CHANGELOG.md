@@ -35,6 +35,9 @@ every `@navree/*` package carries the same version.
 - `navree-testing`: a `TestApp` with `app.strict_config` boots again when no module of it reads
   `hashing` or `logbook`. The cheap password hashing it sets since 1.8.1 was reported as a section
   that nothing reads, and logged as a warning without `strict_config`.
+- `navree-schedule`: the search for a cron expression's next run ends after 400 years. For a time
+  that only ever falls into the hour a clock change skips, such as `* 1 * 3 0#5` in Europe/London,
+  it looked 400 years ahead again after every clock change, and one call took most of a minute.
 
 ### Security
 
