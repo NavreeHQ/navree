@@ -295,13 +295,15 @@ mod tests {
             .expect("boots");
         let declared = declared_access(app.ctx()).await.expect("declarations");
         let portal = Some(ModuleId::of::<PortalModule>());
-        let summary: Vec<(
-            &str,
+        /// What declares it, its module and the module's name, its permissions, its `can`.
+        type Summary<'a> = (
+            &'a str,
             Option<ModuleId>,
-            &str,
-            Vec<&str>,
-            Option<(&str, &str)>,
-        )> = declared
+            &'a str,
+            Vec<&'a str>,
+            Option<(&'a str, &'a str)>,
+        );
+        let summary: Vec<Summary<'_>> = declared
             .iter()
             .map(|entry| {
                 let permissions = entry

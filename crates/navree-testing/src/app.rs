@@ -4,11 +4,11 @@ use std::any::Any;
 use std::sync::Arc;
 
 use http::HeaderValue;
-use navree_config::{ConfigModule, ConfigSources};
+use navree_config::{ConfigModule, ConfigSources, ModuleBuilderConfigExt};
 use navree_contracts::Principal;
 use navree_http::{HttpModule, HttpServer, build_router};
 use navree_kernel::__private::PassedModule;
-use navree_kernel::{App, AppBuilder, AppContext, BoxError, Module};
+use navree_kernel::{App, AppBuilder, AppContext, BoxError, Module, ModuleBuilder};
 
 use crate::auth::TestAuthenticator;
 use crate::client::Target;
@@ -302,6 +302,17 @@ impl TestAppBuilder {
 
     /// Boots the app, returning the boot error instead of panicking.
     pub async fn try_build(self) -> Result<TestApp, BoxError> {
+        let sets = |section: &str| {
+            self.sources.sets(section)
+                || self.config.iter().any(|(key, _)| {
+                    key.strip_prefix(section)
+                        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+                })
+        };
+        let harness = HarnessSettings {
+            logbook: !self.custom_sources && !sets("logbook"),
+            hashing: !sets("hashing"),
+        };
         let base = if self.custom_sources {
             self.sources
         } else {
@@ -312,17 +323,12 @@ impl TestAppBuilder {
         // run in parallel without each holding the production memory cost: Argon2's smallest
         // memory, one pass and one lane. A test that sets any `hashing.*` itself, as a config
         // value or in its sources, keeps exactly what it set. Only the test harness does this.
-        let hashing_set = base.sets("hashing")
-            || self
-                .config
-                .iter()
-                .any(|(key, _)| key == "hashing" || key.starts_with("hashing."));
-        let base = if hashing_set {
-            base
-        } else {
+        let base = if harness.hashing {
             base.set("hashing.memory_kib", CHEAP_HASHING_MEMORY_KIB)
                 .set("hashing.iterations", 1)
                 .set("hashing.parallelism", 1)
+        } else {
+            base
         };
         let sources = self
             .config
@@ -331,6 +337,7 @@ impl TestAppBuilder {
         let mut builder = self
             .app
             .module(ConfigModule::for_root(sources))
+            .module(harness)
             .module(HttpModule);
         for module in self.modules {
             builder = builder.passed_module(module);
@@ -342,6 +349,26 @@ impl TestAppBuilder {
         app.temp = self.temp;
         app.held = self.held;
         Ok(app)
+    }
+}
+
+/// Claims the sections the harness itself set and the test did not, so an app whose modules do
+/// not read them is not told that it set something nothing reads (which stops the boot under
+/// `app.strict_config`). A section the test sets is not claimed: a misspelled one is reported.
+#[derive(Clone, Copy)]
+struct HarnessSettings {
+    logbook: bool,
+    hashing: bool,
+}
+
+impl Module for HarnessSettings {
+    fn register(&self, m: &mut ModuleBuilder) {
+        if self.logbook {
+            m.config_claim("logbook");
+        }
+        if self.hashing {
+            m.config_claim("hashing");
+        }
     }
 }
 

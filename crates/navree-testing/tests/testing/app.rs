@@ -344,3 +344,34 @@ async fn logbook_is_off_unless_a_test_turns_it_on() {
         None
     );
 }
+
+/// What the harness sets for every test app is not reported as a setting nobody reads when no
+/// module of the app reads it: with `app.strict_config` that report stops the boot.
+#[tokio::test]
+async fn the_harness_settings_are_never_reported_as_unread() {
+    for custom_sources in [false, true] {
+        let mut builder = TestApp::builder().config("app.strict_config", true);
+        if custom_sources {
+            builder = builder.sources(ConfigSources::new());
+        }
+        let app = builder.try_build().await;
+        assert!(app.is_ok(), "{}", app.err().expect("an error"));
+    }
+
+    // What the test sets itself still is.
+    for key in ["hashing.memory_kib", "logbook.enabled"] {
+        let error = TestApp::builder()
+            .config("app.strict_config", true)
+            .config(key, 64)
+            .try_build()
+            .await
+            .err()
+            .unwrap_or_else(|| panic!("{key}: the app booted"))
+            .to_string();
+        let section = key.split('.').next().expect("a section");
+        assert!(
+            error.contains(&format!("unknown configuration section `{section}`")),
+            "{error}"
+        );
+    }
+}
