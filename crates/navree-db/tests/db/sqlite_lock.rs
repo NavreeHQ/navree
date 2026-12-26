@@ -67,6 +67,8 @@ impl Module for Lookers {
 /// (`BEGIN IMMEDIATE`), holds it for a moment, and lets go for a moment.
 struct Writer {
     stop: Arc<AtomicBool>,
+    /// True while a transaction of the writer holds the write lock.
+    holds: Arc<AtomicBool>,
     commits: Arc<AtomicU32>,
     task: tokio::task::JoinHandle<()>,
 }
@@ -79,19 +81,23 @@ impl Writer {
         .await
         .expect("creates the table the writer fills");
         let stop = Arc::new(AtomicBool::new(false));
+        let holds = Arc::new(AtomicBool::new(false));
         let commits = Arc::new(AtomicU32::new(0));
         let task = tokio::spawn({
-            let (db, stop, commits) = (db.clone(), stop.clone(), commits.clone());
+            let (db, stop) = (db.clone(), stop.clone());
+            let (holds, commits) = (holds.clone(), commits.clone());
             async move {
                 while !stop.load(Ordering::SeqCst) {
                     let tx = db
                         .begin_with(TxOptions::new().immediate())
                         .await
                         .expect("the writer takes the write lock");
+                    holds.store(true, Ordering::SeqCst);
                     tx.execute(&Statement::text("INSERT INTO noise (n) VALUES (1)"))
                         .await
                         .expect("writes");
                     tokio::time::sleep(Duration::from_millis(30)).await;
+                    holds.store(false, Ordering::SeqCst);
                     tx.commit().await.expect("commits");
                     commits.fetch_add(1, Ordering::SeqCst);
                     tokio::time::sleep(Duration::from_millis(15)).await;
@@ -104,9 +110,20 @@ impl Writer {
         }
         Writer {
             stop,
+            holds,
             commits,
             task,
         }
+    }
+
+    /// Waits until the writer holds the write lock, and says how many commits
+    /// came before that: the one it is about to make is not among them.
+    async fn holding(&self) -> u32 {
+        let before = self.commits.load(Ordering::SeqCst);
+        while !self.holds.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        before
     }
 
     /// Stops, and says how many times it committed.
@@ -132,7 +149,9 @@ async fn migrations_queue_on_the_write_lock_instead_of_failing() {
     let app = app(&temp).await;
     let db = (*app.ctx().get::<Db>().await.expect("Db")).clone();
     let writer = Writer::start(&db).await;
-    let before = writer.commits.load(Ordering::SeqCst);
+    // The migrations start while the writer holds the lock, so they have to
+    // wait for at least that commit, however busy the machine is.
+    let before = writer.holding().await;
 
     let up = Migrator::run(app.ctx(), &MigrateOptions::default()).await;
     let reset = Migrator::reset(app.ctx(), false).await;
@@ -145,9 +164,8 @@ async fn migrations_queue_on_the_write_lock_instead_of_failing() {
         reset.expect("and so do their rollbacks").migrations.len(),
         MIGRATIONS
     );
-    // The writer held the write lock at least once while the migrations ran
-    // (how often depends on the machine's load); the migrations above
-    // succeeding beside it is what the test proves.
+    // The migrations above succeeding beside the writer is what the test
+    // proves; this says the writer was there.
     assert!(
         commits > before,
         "the writer kept writing through the migrations ({before} -> {commits} commits)"
