@@ -21,7 +21,7 @@ use prost_reflect::DescriptorPool;
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
-use crate::call::{Runtime, ServiceRuntime, UndeclaredAudits};
+use crate::call::{MethodNames, Runtime, ServiceRuntime, UndeclaredAudits};
 use crate::connect::Connect;
 use crate::edge::{Edge, EdgeParts, GrpcCore};
 use crate::health::ReadinessHealth;
@@ -31,6 +31,12 @@ use crate::{GrpcOptions, Routes};
 
 /// The name of the health service.
 const HEALTH: &str = "grpc.health.v1.Health";
+
+/// The services of `grpc.reflection`.
+const REFLECTION: [&str; 2] = [
+    "grpc.reflection.v1.ServerReflection",
+    "grpc.reflection.v1alpha.ServerReflection",
+];
 
 /// The gRPC server state: the options, the services assembled at boot and
 /// the address of the separate listener while it runs. Registered and
@@ -325,8 +331,32 @@ async fn build(
                     .build_v1alpha()
                     .map_err(|error| format!("server reflection: {error}"))?,
             );
-        known.insert("grpc.reflection.v1.ServerReflection".to_owned());
-        known.insert("grpc.reflection.v1alpha.ServerReflection".to_owned());
+        known.extend(REFLECTION.map(str::to_owned));
+    }
+
+    // What each service is counted by, from the first call on where a
+    // descriptor says it.
+    let mut method_names: HashMap<&'static str, Arc<MethodNames>> = services
+        .iter()
+        .map(|(name, service)| (*name, service.names.clone()))
+        .collect();
+    if options.health {
+        method_names.entry(HEALTH).or_default();
+    }
+    if options.reflection {
+        for name in REFLECTION {
+            method_names
+                .entry(name)
+                .or_default()
+                .add("ServerReflectionInfo");
+        }
+    }
+    for (name, names) in &method_names {
+        if let Some(described) = pool.get_service_by_name(name) {
+            for method in described.methods() {
+                names.add(method.name());
+            }
+        }
     }
 
     let runtime = Arc::new(Runtime {
@@ -345,7 +375,7 @@ async fn build(
         ipv6_prefix: http.rate_limit_ipv6_prefix,
         undeclared_audits: UndeclaredAudits::default(),
     });
-    let core = GrpcCore::new(runtime.clone(), services, routes);
+    let core = GrpcCore::new(runtime.clone(), services, method_names, routes);
     let connect = options.connect.then(|| {
         Arc::new(Connect {
             pool,

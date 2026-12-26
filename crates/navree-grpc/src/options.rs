@@ -84,7 +84,9 @@ impl GrpcOptions {
     /// The deadline of calls without `grpc-timeout`, and the longest one
     /// that header can ask for: `timeout_secs`, else `http_timeout_secs`.
     pub fn default_timeout(&self, http_timeout_secs: u64) -> Duration {
-        Duration::from_secs(self.timeout_secs.unwrap_or(http_timeout_secs))
+        at_most_a_year(Duration::from_secs(
+            self.timeout_secs.unwrap_or(http_timeout_secs),
+        ))
     }
 
     /// Every problem with the values, each naming its key.
@@ -108,6 +110,12 @@ impl GrpcOptions {
             Err(problems)
         }
     }
+}
+
+/// `timeout`, or a year: a deadline that far off already means never, and one
+/// much further cannot be added to the time.
+pub(crate) fn at_most_a_year(timeout: Duration) -> Duration {
+    timeout.min(Duration::from_secs(365 * 24 * 60 * 60))
 }
 
 /// One gRPC service the app calls (`grpc.clients.<name>`).

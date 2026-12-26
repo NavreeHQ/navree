@@ -479,6 +479,7 @@ where
         }
     };
     info.in_the_pipeline.store(true, Ordering::Relaxed);
+    let (names, path) = (info.service.names.clone(), info.path.clone());
     let Some(ctx) = info.runtime.ctx.upgrade() else {
         return Status::unavailable("the server is shutting down").into_http();
     };
@@ -515,9 +516,15 @@ where
                 .oneshot(forwarded)
                 .await
                 .unwrap_or_else(|never| match never {});
+            let status = Status::from_header_map(response.headers());
+            // Any other answer comes from a method the server has.
+            let code = status.as_ref().map(Status::code);
+            if response.status() == StatusCode::OK && code != Some(Code::Unimplemented) {
+                names.add_called(&path);
+            }
             // The unit of work commits only on HTTP 200 with no error
             // `grpc-status` in the head.
-            match Status::from_header_map(response.headers()) {
+            match status {
                 Some(status) if status.code() != Code::Ok => Err(CallError::Status(status)),
                 _ if response.status() != StatusCode::OK => Err(CallError::Status(Status::new(
                     code_of_http_status(response.status()),

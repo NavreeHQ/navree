@@ -17,6 +17,7 @@ use http::header::{CONTENT_TYPE, HeaderName, HeaderValue};
 use http::{HeaderMap, Method, Request, Response, StatusCode};
 use http_body::Frame;
 use navree_contracts::RequestId;
+use navree_http::__private::GivesWay;
 use navree_http::body::Body;
 use navree_http::middleware::{Next, State, from_fn_with_state};
 use navree_http::{ClientIp, CorsLayer, GlobalLayer, HttpOptions, LayerSlot};
@@ -30,10 +31,15 @@ use tower::{Service, ServiceBuilder, ServiceExt};
 use tracing::Instrument;
 
 use crate::Routes;
-use crate::call::{CallInfo, Runtime, ServiceRuntime};
+use crate::call::{CallInfo, MethodNames, Runtime, ServiceRuntime};
 use crate::connect::{self, Codec, Connect};
 use crate::context::{TRACEPARENT, TRACESTATE, X_WORKSPACE};
 use crate::server::GrpcServer;
+
+/// A stream open for as long as its client cares to know, with no
+/// credentials: its connection is there for whoever needs it more, and the
+/// client watches again on the next one.
+const HEALTH_WATCH: &str = "/grpc.health.v1.Health/Watch";
 
 /// The request id header.
 static X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
@@ -119,6 +125,8 @@ pub(crate) struct GrpcCore {
 struct CoreInner {
     runtime: Arc<Runtime>,
     services: std::collections::HashMap<&'static str, Arc<ServiceRuntime>>,
+    /// The methods of every service served, health and reflection included.
+    names: std::collections::HashMap<&'static str, Arc<MethodNames>>,
     routes: Routes,
 }
 
@@ -126,12 +134,14 @@ impl GrpcCore {
     pub(crate) fn new(
         runtime: Arc<Runtime>,
         services: std::collections::HashMap<&'static str, Arc<ServiceRuntime>>,
+        names: std::collections::HashMap<&'static str, Arc<MethodNames>>,
         routes: Routes,
     ) -> Self {
         Self {
             inner: Arc::new(CoreInner {
                 runtime,
                 services,
+                names,
                 routes,
             }),
         }
@@ -186,8 +196,10 @@ impl Service<Request<tonic::body::Body>> for GrpcCore {
             let routed = inner.routes.clone().oneshot(request);
             let response = until_the_head(routed, deadline, &in_the_pipeline).await;
             let header_code = Status::from_header_map(response.headers()).map(|s| s.code());
+            let names = service_of(&path).and_then(|name| inner.names.get(name));
             let log = CallLog {
                 start: now,
+                names: names.cloned(),
                 path,
                 request_id,
                 code: header_code,
@@ -197,6 +209,7 @@ impl Service<Request<tonic::body::Body>> for GrpcCore {
                     inner: body,
                     shutdown: inner.runtime.shutdown.clone().cancelled_owned(),
                     deadline: client_deadline.map(tokio::time::sleep_until),
+                    sent: false,
                     log: Some(log),
                     done: false,
                 })
@@ -227,23 +240,35 @@ async fn until_the_head(
     response.unwrap_or_else(|never| match never {})
 }
 
+/// The label of a service or a method nobody serves: a client can call any
+/// name, and each would be a series of its own for good.
+const NOT_SERVED: &str = "unknown";
+
 /// What the log line of a finished call reports.
 struct CallLog {
     start: Instant,
     path: Arc<str>,
+    /// The methods of the service called, if the app serves it.
+    names: Option<Arc<MethodNames>>,
     request_id: Option<String>,
     code: Option<Code>,
 }
 
 impl CallLog {
+    /// The service and method the call is counted under.
+    fn labels(&self) -> (&str, &str) {
+        let called = self.path.strip_prefix('/').and_then(|p| p.split_once('/'));
+        match (&self.names, called) {
+            (Some(names), Some((service, method))) if names.has(method) => (service, method),
+            (Some(_), Some((service, _))) => (service, NOT_SERVED),
+            _ => (NOT_SERVED, NOT_SERVED),
+        }
+    }
+
     fn finish(self) {
         let code = self.code.map_or("UNKNOWN".to_owned(), code_label);
         let latency = self.start.elapsed();
-        let (service, method) = self
-            .path
-            .trim_start_matches('/')
-            .split_once('/')
-            .unwrap_or(("", &self.path));
+        let (service, method) = self.labels();
         tracing::info!(
             target: "navree::grpc",
             path = %self.path,
@@ -287,6 +312,8 @@ pin_project_lite::pin_project! {
         shutdown: WaitForCancellationFutureOwned,
         #[pin]
         deadline: Option<Sleep>,
+        // Whether a message has gone out.
+        sent: bool,
         log: Option<CallLog>,
         done: bool,
     }
@@ -313,6 +340,21 @@ impl http_body::Body for CallBody {
             return Poll::Ready(None);
         }
         match this.inner.as_mut().poll_frame(cx) {
+            // A stream that always has more never waits, which is where the
+            // deadline is polled. The first message is let through: it is the
+            // whole answer of a unary call that made it in time.
+            Poll::Ready(Some(Ok(frame)))
+                if frame.is_data()
+                    && std::mem::replace(this.sent, true)
+                    && let Some(deadline) = this.deadline.as_ref().as_pin_ref()
+                    && Instant::now() >= deadline.deadline() =>
+            {
+                Poll::Ready(Some(Ok(cut(
+                    Status::deadline_exceeded("Deadline exceeded"),
+                    this.log,
+                    this.done,
+                ))))
+            }
             Poll::Ready(Some(Ok(frame))) => {
                 if let Some(trailers) = frame.trailers_ref() {
                     *this.done = true;
@@ -335,7 +377,7 @@ impl http_body::Body for CallBody {
                 Poll::Ready(None)
             }
             Poll::Pending => {
-                let cut = if this.shutdown.as_mut().poll(cx).is_ready() {
+                let ended = if this.shutdown.as_mut().poll(cx).is_ready() {
                     Some(Status::unavailable("the server is shutting down"))
                 } else if let Some(deadline) = this.deadline.as_mut().as_pin_mut()
                     && deadline.poll(cx).is_ready()
@@ -344,20 +386,23 @@ impl http_body::Body for CallBody {
                 } else {
                     None
                 };
-                match cut {
-                    Some(status) => {
-                        *this.done = true;
-                        if let Some(mut log) = this.log.take() {
-                            log.code = Some(status.code());
-                            log.finish();
-                        }
-                        Poll::Ready(Some(Ok(Frame::trailers(status_trailers(&status)))))
-                    }
+                match ended {
+                    Some(status) => Poll::Ready(Some(Ok(cut(status, this.log, this.done)))),
                     None => Poll::Pending,
                 }
             }
         }
     }
+}
+
+/// Ends an open stream with `status`: its last frame, the call logged.
+fn cut(status: Status, log: &mut Option<CallLog>, done: &mut bool) -> Frame<bytes::Bytes> {
+    *done = true;
+    if let Some(mut log) = log.take() {
+        log.code = Some(status.code());
+        log.finish();
+    }
+    Frame::trailers(status_trailers(&status))
 }
 
 /// Sends each request to its protocol.
@@ -504,6 +549,7 @@ impl Edge {
                 .get(&TRACEPARENT)
                 .and_then(|v| v.to_str().ok()),
         );
+        let watches_health = request.uri().path() == HEALTH_WATCH;
         let extensions = request.extensions_mut();
         extensions.insert(request_id);
         extensions.insert(ip);
@@ -517,6 +563,9 @@ impl Edge {
             .await
             .unwrap_or_else(|never| match never {});
         response.headers_mut().insert(X_REQUEST_ID.clone(), header);
+        if watches_health {
+            response.extensions_mut().insert(GivesWay);
+        }
         response
     }
 

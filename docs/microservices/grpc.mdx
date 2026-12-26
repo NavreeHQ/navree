@@ -264,7 +264,7 @@ Inject `GrpcServer` to see what runs: `services()` lists the registered service 
 
 Every call, unary or streaming, goes through these steps before your method runs:
 
-1. **Request id and tracing.** `x-request-id` from the metadata, or a new one, returned in the response metadata; the call runs in a `grpc` span with its path, request id, user and the caller's `traceparent`. Each finished call is logged with its code and latency, and counted in the `grpc_server_handled_total` and `grpc_server_handling_seconds` metrics.
+1. **Request id and tracing.** `x-request-id` from the metadata, or a new one, returned in the response metadata; the call runs in a `grpc` span with its path, request id, user and the caller's `traceparent`. Each finished call is logged with its code and latency, and counted in the `grpc_server_handled_total` and `grpc_server_handling_seconds` metrics, by service, method and code. A service or method the app doesn't serve is counted as `unknown`, and so is a method with no registered descriptor until a first call has reached it.
 2. **The deadline**: the client's `grpc-timeout`, up to `grpc.timeout_secs`, counted from the call's arrival, so reading a unary message is inside it.
 3. **Interceptors** you attached to the service, if any.
 4. **Authentication** of the `authorization` metadata, by the app's `dyn Authenticator`: a bearer token works exactly as on HTTP. Invalid credentials end the call with `UNAUTHENTICATED`, and so does a missing one on a method that isn't `#[public]`.
@@ -505,7 +505,7 @@ grpcurl -plaintext -H "authorization: Bearer $TOKEN" \
   localhost:8081 crm.deals.v1.Deals/GetDeal
 ```
 
-`grpc.health.v1.Health` answers `SERVING` while the app's [readiness checks](/docs/digging-deeper/health-and-metrics/) pass and `NOT_SERVING` otherwise, for the server as a whole (the empty service name) and for each registered service, for load balancers and orchestrators that probe over gRPC; `Watch` sends the status again whenever it changes. Both are public; turn reflection off in production with `grpc.reflection = false` (the default in release builds) if your contract isn't public.
+`grpc.health.v1.Health` answers `SERVING` while the app's [readiness checks](/docs/digging-deeper/health-and-metrics/) pass and `NOT_SERVING` otherwise, for the server as a whole (the empty service name) and for each registered service, for load balancers and orchestrators that probe over gRPC; `Watch` sends the status again whenever it changes, on a stream no timeout ends. When the server is at its connection limit, a connection with nothing open but a `Watch` closes for a client that waits, and its own client watches again on a new one. Both are public; turn reflection off in production with `grpc.reflection = false` (the default in release builds) if your contract isn't public.
 
 ## Calling other gRPC services
 

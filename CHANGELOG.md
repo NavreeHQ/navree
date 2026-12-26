@@ -25,6 +25,28 @@ every `@navree/*` package carries the same version.
   - `Pool::close` can no longer wait forever for one set aside as it began.
 
   On 1.8.1, `test_before_acquire = true` under `[database]` turns the feature off.
+- `http.timeout_secs`, `grpc.timeout_secs`, a route's timeout and `grpc.clients.<name>.timeout_ms`
+  take any number: one too large to add to the time answered every request with a 500. More than
+  a year counts as a year.
+
+### Security
+
+- `navree-http`: an HTTP/2 connection that was told to close (a GOAWAY, at its idle timeout or to
+  make way for a client waiting at `http.server.max_connections`) closes also when its client goes
+  on sending requests. Each one put the close off for another second, so a client that ignored the
+  GOAWAY kept its slot, and with it held up every other connection from making way. Requests that
+  cross the GOAWAY are still answered, however long they take; the connection does not wait for
+  those that start more than a second after it.
+- `navree-grpc`:
+  - calls to a service or method the app does not serve are counted under `unknown` in
+    `grpc_server_handled_total` and `grpc_server_handling_seconds`. Each name a client made up
+    became a series of its own, kept for the life of the process. A method with no descriptor
+    registered through `m.grpc_descriptors(..)` counts as `unknown` until a first call reaches it;
+  - a connection with nothing open but a `Health.Watch`, which needs no credentials, counts as idle
+    when another client waits for a connection. It held its slot for good;
+  - a response stream that always has another message ready ends with `DEADLINE_EXCEEDED` when the
+    client's `grpc-timeout` passes. The deadline was only looked at while the stream had nothing to
+    send.
 
 ## [1.8.1] - 2026-12-05
 

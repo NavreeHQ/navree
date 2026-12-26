@@ -2,12 +2,12 @@
 //! authentication, the access check, guards, the deadline and the unit of
 //! work, then the extractors and the method.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
 use http::header::USER_AGENT;
@@ -90,9 +90,45 @@ fn log_chain(error: &AppError) -> String {
     out
 }
 
+/// The most methods of one service that are named in the metrics.
+const NAMED_METHODS: usize = 1000;
+
+/// The methods a service is known to have, by the names clients call them.
+/// A call's path is the client's to choose, and a metric label stays for the
+/// life of the process, so only these become labels. They come from the
+/// registered descriptors, and from the calls that reached a method.
+#[derive(Default)]
+pub(crate) struct MethodNames(RwLock<HashSet<Box<str>>>);
+
+impl MethodNames {
+    pub(crate) fn has(&self, method: &str) -> bool {
+        let names = self.0.read().unwrap_or_else(PoisonError::into_inner);
+        names.contains(method)
+    }
+
+    /// The service has `method`.
+    pub(crate) fn add(&self, method: &str) {
+        if self.has(method) {
+            return;
+        }
+        let mut names = self.0.write().unwrap_or_else(PoisonError::into_inner);
+        if names.len() < NAMED_METHODS {
+            names.insert(method.into());
+        }
+    }
+
+    /// The service has the method `path` calls.
+    pub(crate) fn add_called(&self, path: &str) {
+        if let Some((_, method)) = path.rsplit_once('/') {
+            self.add(method);
+        }
+    }
+}
+
 /// One registered service at run time.
 pub(crate) struct ServiceRuntime {
     pub(crate) name: &'static str,
+    pub(crate) names: Arc<MethodNames>,
     pub(crate) methods: HashMap<&'static str, MethodRuntime>,
     /// The access and guards of every method without its own: a wrapped
     /// tonic server's service default. `None` for a `#[grpc_service]`.
@@ -123,6 +159,7 @@ impl ServiceRuntime {
             .collect();
         Self {
             name,
+            names: Arc::default(),
             methods,
             default: None,
         }
@@ -177,6 +214,7 @@ impl ServiceRuntime {
     fn meta(&self, method: &str, path: &str) -> Option<Arc<RouteMeta>> {
         let runtime = self.methods.get(method)?;
         let meta = runtime.resolved.get_or_init(|| {
+            self.names.add_called(path);
             let mut meta = runtime.template.clone();
             meta.full_path = path.to_owned();
             Arc::new(meta)

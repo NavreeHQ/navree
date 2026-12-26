@@ -15,6 +15,7 @@ use tonic::transport::{Certificate, Channel, ClientTlsConfig, Endpoint, Identity
 
 use crate::context::{CallContext, TRACEPARENT, TRACESTATE, X_WORKSPACE};
 use crate::edge::grpc_timeout;
+use crate::options::at_most_a_year;
 use crate::{ClientOptions, GrpcOptions};
 
 static X_REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
@@ -106,7 +107,7 @@ impl GrpcChannel {
     fn connect_lazy(name: &str, options: &ClientOptions) -> Result<Self, String> {
         let key = format!("grpc.clients.{name}");
         let url = options.url.trim().to_owned();
-        let timeout = Duration::from_millis(options.timeout_ms);
+        let timeout = at_most_a_year(Duration::from_millis(options.timeout_ms));
         let mut endpoint = Endpoint::from_shared(url.clone())
             .map_err(|error| format!("{key}.url `{url}`: {error}"))?
             .connect_timeout(timeout)

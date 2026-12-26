@@ -16,6 +16,8 @@ use navree_kernel::AppContext;
 use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
+use crate::options::at_most_a_year;
+
 /// `x-workspace`, the workspace header navree-workspace resolves.
 pub(crate) static X_WORKSPACE: HeaderName = HeaderName::from_static("x-workspace");
 /// The W3C trace context headers.
@@ -89,7 +91,7 @@ async fn record_http_context(
                         Some(options) => options.timeout_secs,
                         None => HttpOptions::default().timeout_secs,
                     };
-                    Duration::from_secs(secs)
+                    at_most_a_year(Duration::from_secs(secs))
                 })
                 .await,
         ),
