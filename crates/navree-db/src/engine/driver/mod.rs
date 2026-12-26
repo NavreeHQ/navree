@@ -340,20 +340,26 @@ impl DriverPool {
     }
 
     /// Runs a query whose rows arrive one by one, on a connection of the
-    /// stream's own (taken from the pool until the stream ends or is
-    /// dropped).
+    /// stream's own until it ends or is dropped: `conn`, or without one the
+    /// next the pool has.
     pub(crate) fn fetch_stream(
         &self,
         sql: String,
         values: &[Value],
+        conn: Option<DriverConn>,
         on_connected: Box<dyn FnOnce() + Send>,
     ) -> Result<BoxStream<'static, Result<DriverRow, DbError>>, DbError> {
         on_driver!(self, DriverPool, |pool, driver, BACKEND| {
             let (sql, args) = driver::statement(&sql, values)?;
             let pool = pool.clone();
+            let conn = conn.and_then(|conn| PoolConnection::try_from(conn).ok());
             let (sender, receiver) = tokio::sync::mpsc::channel(STREAM_BUFFER);
             tokio::spawn(async move {
-                let mut conn = match pool.acquire().await {
+                let conn = match conn {
+                    Some(conn) => Ok(conn),
+                    None => pool.acquire().await,
+                };
+                let mut conn = match conn {
                     Ok(conn) => conn,
                     Err(error) => {
                         let _ = sender
@@ -636,6 +642,20 @@ macro_rules! conversions {
             impl From<PoolConnection<$db>> for DriverConn {
                 fn from(conn: PoolConnection<$db>) -> Self {
                     DriverConn::$variant(conn)
+                }
+            }
+
+            #[cfg(feature = $feature)]
+            impl TryFrom<DriverConn> for PoolConnection<$db> {
+                /// The connection, when it is another backend's.
+                type Error = DriverConn;
+
+                fn try_from(conn: DriverConn) -> Result<Self, DriverConn> {
+                    match conn {
+                        DriverConn::$variant(conn) => Ok(conn),
+                        #[allow(unreachable_patterns)]
+                        other => Err(other),
+                    }
                 }
             }
 

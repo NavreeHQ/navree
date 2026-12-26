@@ -7,6 +7,25 @@ every `@navree/*` package carries the same version.
 
 ## [Unreleased]
 
+### Fixed
+
+- `navree-db`: the connections a pool sets aside between statements, new in 1.8.1, on PostgreSQL,
+  MySQL and MariaDB (SQLite sets none aside):
+  - a streamed query (`Executor::fetch`) takes one of them. It waited for another instead, and
+    failed with a pool timeout while the database had nothing to do: always on a pool of one,
+    and on a larger pool once every connection had been used;
+  - a pool dropped after its runtime has ended, or where none is running, drops them without a
+    panic (`this functionality requires a Tokio context`), which with more than one of them
+    ended the process;
+  - they go back to the pool's own list after a second also when no statement follows, so
+    `idle_timeout_secs` closes them, and at least every 30 seconds under steady use, so
+    `max_lifetime_secs` replaces them;
+  - a stream that gets no connection in time stops counting in `PoolStats::waiting`, which
+    kept every connection after it from being set aside;
+  - `Pool::close` can no longer wait forever for one set aside as it began.
+
+  On 1.8.1, `test_before_acquire = true` under `[database]` turns the feature off.
+
 ## [1.8.1] - 2026-12-05
 
 ### Added

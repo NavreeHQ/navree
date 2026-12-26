@@ -1,7 +1,8 @@
 //! [`Pool`]: a pool of connections to one database server.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::ops::{Deref, DerefMut};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 use navree_config::ConfigSection;
@@ -22,9 +23,46 @@ const PARK_SHARDS: usize = 8;
 /// How long a clean connection may sit parked before going back to SQLx.
 const PARK_TTL: Duration = Duration::from_secs(1);
 
-struct ParkedConn {
+/// How long a connection may go from statement to statement without passing
+/// through SQLx, which is what replaces the ones past `max_lifetime_secs`.
+/// Half the shortest lifetime a pool that parks may have.
+const PARK_REUSE: Duration = Duration::from_secs(30);
+
+/// A connection out of SQLx's pool: running a statement or a transaction, or
+/// parked between two.
+pub(crate) struct PooledConn {
     conn: DriverConn,
-    parked_at: Instant,
+    /// When SQLx handed it out.
+    since: Instant,
+}
+
+impl PooledConn {
+    fn new(conn: DriverConn) -> PooledConn {
+        PooledConn {
+            conn,
+            since: Instant::now(),
+        }
+    }
+}
+
+impl Deref for PooledConn {
+    type Target = DriverConn;
+
+    fn deref(&self) -> &DriverConn {
+        &self.conn
+    }
+}
+
+impl DerefMut for PooledConn {
+    fn deref_mut(&mut self) -> &mut DriverConn {
+        &mut self.conn
+    }
+}
+
+struct ParkedConn {
+    conn: PooledConn,
+    /// On Tokio's clock, the one [`Sweep`] sleeps on.
+    parked_at: tokio::time::Instant,
 }
 
 /// A pool of connections to one database server, opened with the settings
@@ -64,16 +102,23 @@ pub(crate) struct PoolInner {
     park_enabled: bool,
     park_cursor: AtomicUsize,
     parked: [Mutex<Vec<ParkedConn>>; PARK_SHARDS],
+    /// Whether a [`Sweep`] is looking after the parked connections.
+    sweeping: AtomicBool,
+    /// Whether [`Pool::close`] was called: nothing is parked from then on.
+    closing: AtomicBool,
+    /// The runtime the pool was opened on, for the connections given back
+    /// where none is running.
+    runtime: tokio::runtime::Handle,
     /// The server's MariaDB version, once asked.
     mariadb: tokio::sync::OnceCell<Option<(u16, u16)>>,
 }
 
 impl PoolInner {
-    fn take_parked(&self) -> Option<DriverConn> {
+    fn take_parked(&self) -> Option<PooledConn> {
         if !self.park_enabled || self.driver.is_closed() {
             return None;
         }
-        let now = Instant::now();
+        let now = tokio::time::Instant::now();
         let start = self.park_cursor.fetch_add(1, Ordering::Relaxed) % PARK_SHARDS;
         for offset in 0..PARK_SHARDS {
             let shard = &self.parked[(start + offset) % PARK_SHARDS];
@@ -82,15 +127,16 @@ impl PoolInner {
                 let mut guard = shard.lock().unwrap_or_else(PoisonError::into_inner);
                 let mut picked = None;
                 while let Some(entry) = guard.pop() {
-                    if now.saturating_duration_since(entry.parked_at) < PARK_TTL {
+                    if entry.is_expired(now) {
+                        expired.push(entry);
+                    } else {
                         picked = Some(entry.conn);
                         break;
                     }
-                    expired.push(entry.conn);
                 }
                 picked
             };
-            drop(expired);
+            self.release(expired);
             if found.is_some() {
                 return found;
             }
@@ -98,10 +144,14 @@ impl PoolInner {
         None
     }
 
-    pub(crate) fn return_clean(&self, conn: DriverConn) {
+    /// Parks `conn` for the next statement, or gives it back to SQLx when
+    /// someone waits for one, the pool closes, or it is due a look at its
+    /// lifetime.
+    pub(crate) fn return_clean(self: &Arc<Self>, conn: PooledConn) {
         if !self.park_enabled
             || self.driver.is_closed()
             || conn.depth() != 0
+            || conn.since.elapsed() >= PARK_REUSE
             || self.waiting.load(Ordering::SeqCst) > 0
         {
             drop(conn);
@@ -114,15 +164,18 @@ impl PoolInner {
                 .unwrap_or_else(PoisonError::into_inner);
             guard.push(ParkedConn {
                 conn,
-                parked_at: Instant::now(),
+                parked_at: tokio::time::Instant::now(),
             });
         }
+        // Each of these is set before its side looks at the parked
+        // connections, so one of the two sees this one.
         if self.waiting.load(Ordering::SeqCst) > 0 {
             drop(self.take_parked());
         }
-        if self.driver.is_closed() {
+        if self.closing.load(Ordering::SeqCst) || self.driver.is_closed() {
             self.clear_parked();
         }
+        self.sweep();
     }
 
     fn parked_len(&self) -> usize {
@@ -136,15 +189,94 @@ impl PoolInner {
     }
 
     fn clear_parked(&self) {
+        self.release_parked(|_| true);
+    }
+
+    /// Gives the parked connections `due` picks back to SQLx.
+    fn release_parked(&self, due: impl Fn(&ParkedConn) -> bool) {
         if !self.park_enabled {
             return;
         }
-        let mut drained = Vec::new();
+        let mut released = Vec::new();
         for shard in &self.parked {
             let mut guard = shard.lock().unwrap_or_else(PoisonError::into_inner);
-            drained.append(&mut *guard);
+            released.extend(guard.extract_if(.., |entry| due(entry)));
         }
-        drop(drained);
+        self.release(released);
+    }
+
+    /// Gives `conns` back to SQLx. It spawns a task for each, on the pool's
+    /// own runtime when none is running here (a pool dropped after its
+    /// runtime ended, say, which then drops the connections).
+    fn release(&self, conns: Vec<ParkedConn>) {
+        if conns.is_empty() {
+            return;
+        }
+        let _runtime = tokio::runtime::Handle::try_current()
+            .is_err()
+            .then(|| self.runtime.enter());
+        drop(conns);
+    }
+
+    /// Sees to it that parked connections go back to SQLx once they expire,
+    /// also when no statement comes to look at them: SQLx then closes the
+    /// ones unused for `idle_timeout_secs`.
+    fn sweep(self: &Arc<Self>) {
+        if self.sweeping.load(Ordering::SeqCst) || self.sweeping.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let sweep = Sweep(Arc::downgrade(self));
+        match tokio::runtime::Handle::try_current() {
+            Ok(runtime) => runtime.spawn(sweep.run()),
+            Err(_) => self.runtime.spawn(sweep.run()),
+        };
+    }
+}
+
+impl Drop for PoolInner {
+    fn drop(&mut self) {
+        self.clear_parked();
+    }
+}
+
+impl ParkedConn {
+    fn is_expired(&self, now: tokio::time::Instant) -> bool {
+        now.saturating_duration_since(self.parked_at) >= PARK_TTL
+    }
+}
+
+/// The task that releases expired parked connections, alive while there are
+/// parked ones. It holds no pool open.
+struct Sweep(Weak<PoolInner>);
+
+impl Sweep {
+    async fn run(self) {
+        loop {
+            tokio::time::sleep(PARK_TTL).await;
+            let Some(pool) = self.0.upgrade() else {
+                return;
+            };
+            let now = tokio::time::Instant::now();
+            pool.release_parked(|entry| entry.is_expired(now));
+            if pool.parked_len() == 0 {
+                drop(self);
+                // One parked just before that found a sweep running.
+                if pool.parked_len() > 0 {
+                    pool.sweep();
+                }
+                return;
+            }
+        }
+    }
+}
+
+impl Drop for Sweep {
+    /// Also when its runtime ends first: the next connection parked starts
+    /// another.
+    fn drop(&mut self) {
+        if let Some(pool) = self.0.upgrade() {
+            pool.sweeping.store(false, Ordering::SeqCst);
+        }
     }
 }
 
@@ -192,6 +324,9 @@ impl Pool {
                 park_enabled,
                 park_cursor: AtomicUsize::new(0),
                 parked: std::array::from_fn(|_| Mutex::new(Vec::new())),
+                sweeping: AtomicBool::new(false),
+                closing: AtomicBool::new(false),
+                runtime: tokio::runtime::Handle::current(),
                 mariadb: tokio::sync::OnceCell::new(),
             }),
         };
@@ -274,9 +409,9 @@ impl Pool {
     /// Closes the pool: statements fail from then on. (A pool replaces a
     /// connection it lost by itself; there is no reconnecting by hand.)
     pub async fn close(&self) {
+        self.inner.closing.store(true, Ordering::SeqCst);
         self.inner.clear_parked();
         self.inner.driver.close().await;
-        self.inner.clear_parked();
     }
 
     /// Whether the pool is closed.
@@ -316,15 +451,15 @@ impl Pool {
 
     /// A connection from the pool, counted in [`PoolStats::waiting`] until it
     /// comes.
-    async fn take_connection(&self) -> Result<DriverConn, DbError> {
+    async fn take_connection(&self) -> Result<PooledConn, DbError> {
         if let Some(conn) = self.inner.take_parked() {
             return Ok(conn);
         }
-        let _waiting = Waiting::new(&self.inner.waiting);
+        let _waiting = Waiting::new(&*self.inner);
         if let Some(conn) = self.inner.take_parked() {
             return Ok(conn);
         }
-        self.inner.driver.acquire().await
+        self.inner.driver.acquire().await.map(PooledConn::new)
     }
 
     /// Runs `op` for `statement` (rewritten for this backend), timing and
@@ -386,19 +521,21 @@ enum PoolOut {
     Row(Option<DriverRow>),
 }
 
-/// Counts one in [`PoolStats::waiting`] while it lives.
-struct Waiting<'a>(&'a AtomicUsize);
+/// Counts one in [`PoolStats::waiting`] while it lives. Connections that
+/// come back meanwhile go to SQLx, where the wait is, instead of being
+/// parked: take what is parked already after this.
+struct Waiting<P: Deref<Target = PoolInner>>(P);
 
-impl<'a> Waiting<'a> {
-    fn new(count: &'a AtomicUsize) -> Waiting<'a> {
-        count.fetch_add(1, Ordering::SeqCst);
-        Waiting(count)
+impl<P: Deref<Target = PoolInner>> Waiting<P> {
+    fn new(pool: P) -> Waiting<P> {
+        pool.waiting.fetch_add(1, Ordering::SeqCst);
+        Waiting(pool)
     }
 }
 
-impl Drop for Waiting<'_> {
+impl<P: Deref<Target = PoolInner>> Drop for Waiting<P> {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::SeqCst);
+        self.0.waiting.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -472,27 +609,22 @@ impl Executor for Pool {
             let statement = statement.for_backend(backend)?;
             self.inner.reporter.before(statement.sql());
             let connected = Arc::new(OnceLock::new());
-            let inner = self.inner.clone();
-            inner.waiting.fetch_add(1, Ordering::SeqCst);
+            // Dropped with `on_connected`, whether or not a connection came.
+            let waiting = Waiting::new(self.inner.clone());
+            let parked = self.inner.take_parked().map(|parked| parked.conn);
             let on_connected = {
                 let connected = connected.clone();
                 Box::new(move || {
                     let _ = connected.set(Instant::now());
-                    inner.waiting.fetch_sub(1, Ordering::SeqCst);
+                    drop(waiting);
                 })
             };
-            let rows = match self.inner.driver.fetch_stream(
+            let rows = self.inner.driver.fetch_stream(
                 statement.sql().to_owned(),
                 statement.values(),
+                parked,
                 on_connected,
-            ) {
-                Ok(rows) => rows,
-                Err(error) => {
-                    // `on_connected` was dropped without running when binding failed.
-                    self.inner.waiting.fetch_sub(1, Ordering::SeqCst);
-                    return Err(error);
-                }
-            };
+            )?;
             Ok(ReportingStream::new(
                 rows,
                 self.inner.reporter.clone(),

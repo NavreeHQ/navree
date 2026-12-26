@@ -10,7 +10,7 @@ use navree_kernel::BoxFuture;
 use crate::IsolationLevel;
 use crate::engine::driver::{DriverConn, DriverRow, Executed, RowStream};
 use crate::engine::executor::ReportingStream;
-use crate::engine::pool::PoolInner;
+use crate::engine::pool::{PoolInner, PooledConn};
 use crate::engine::report::{Reporter, Timing};
 use crate::engine::{Backend, DbError, Executor, Row, Statement};
 
@@ -116,18 +116,18 @@ impl TxOptions {
 /// when the last handle on it is dropped without finishing (the rollback
 /// is queued, and sent when the connection goes back to the pool).
 pub(crate) struct TxConn {
-    conn: Option<DriverConn>,
+    conn: Option<PooledConn>,
 }
 
 impl TxConn {
     pub(crate) fn conn(&self) -> &DriverConn {
         self.conn
-            .as_ref()
+            .as_deref()
             .expect("open transaction holds a connection")
     }
 
     pub(crate) fn conn_mut_opt(&mut self) -> Option<&mut DriverConn> {
-        self.conn.as_mut()
+        self.conn.as_deref_mut()
     }
 }
 
@@ -187,7 +187,7 @@ pub struct Transaction {
 impl Transaction {
     /// Begins a transaction on `conn`.
     pub(crate) async fn begin(
-        mut conn: DriverConn,
+        mut conn: PooledConn,
         pool: Weak<PoolInner>,
         reporter: Reporter,
         options: TxOptions,

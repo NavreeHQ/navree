@@ -9,6 +9,7 @@
 //! `cargo test -p navree-db --features postgres,mysql --test engine`
 
 mod placeholder_types;
+mod pooling;
 mod records;
 mod statements;
 mod support;
@@ -22,6 +23,10 @@ use placeholder_types::{
     changing_value_types_in_units_of_work, changing_value_types_on_one_connection,
     every_kind_after_every_other, logs_show_the_sql_as_written, stable_types_timing,
     typed_nulls_then_other_kinds,
+};
+use pooling::{
+    a_pool_closes_under_load, a_pool_drops_outside_its_runtime, streams_take_unused_connections,
+    streams_without_a_connection_stop_waiting, unused_connections_close_after_the_idle_timeout,
 };
 use records::{
     read_executor_follows_the_unit_of_work, records_in_units_of_work, records_round_trip,
@@ -64,6 +69,11 @@ on_every_server!(
     every_kind_after_every_other,
     logs_show_the_sql_as_written,
     changing_value_types_in_units_of_work,
+    streams_take_unused_connections,
+    streams_without_a_connection_stop_waiting,
+    unused_connections_close_after_the_idle_timeout,
+    a_pool_closes_under_load,
+    a_pool_drops_outside_its_runtime,
 );
 
 #[test]
