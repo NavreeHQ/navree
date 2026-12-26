@@ -30,8 +30,9 @@
 //!   the same way. A TLS handshake gets the same timeout before that.
 //! - **Between requests.** [`idle_timeout_ms`](ServerOptions::idle_timeout_ms)
 //!   closes a connection with nothing in flight (a GOAWAY first on HTTP/2,
-//!   which nothing the client sends can postpone, a flood of frames included),
-//!   and the next head on an HTTP/1 connection has the header timeout from its
+//!   which nothing the client sends can postpone, a flood of frames included;
+//!   requests that cross it are answered, and the connection does not wait for
+//!   those that start more than a second after it), and the next head on an HTTP/1 connection has the header timeout from its
 //!   first byte. A head that starts in the same read as a request without a
 //!   body is timed from the end of that response; one that follows a request
 //!   with a body has the idle timeout instead, because the server cannot see
@@ -146,6 +147,13 @@ pub use body::{BodyReadLimit, BodyReadTimeout};
 pub use listener::{Listener, poll_tcp_sent};
 pub(crate) use unread::UnreadLimit;
 
+/// In the extensions of a response that only waits for news, on a stream its
+/// client opens again when it ends (a gRPC health watch): a connection with
+/// nothing else in flight counts as idle for a client waiting for a slot, and
+/// for no timeout.
+#[derive(Clone, Copy, Debug)]
+pub struct GivesWay;
+
 use body::{Pace, PacedBody, ResponseBody};
 use clock::{Clock, InFlight, Timer, Watched};
 use gate::{Gate, Slot};
@@ -162,7 +170,7 @@ const HYPER_STACK_HEADERS: usize = 100;
 
 /// The longest time limit. `HttpOptions` takes any number, and a deadline
 /// this far off already means never.
-const LONGEST_LIMIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
+pub(crate) const LONGEST_LIMIT: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 
 /// The peer of a connection, in the extensions of each of its requests:
 /// `ConnectInfo<SocketAddr>` for a TCP listener. It is also an extractor.
@@ -446,7 +454,7 @@ async fn connection<H, I, A, S, B>(
         let max_headers = limits.server.max_headers;
         service_fn(move |request: Request<Incoming>| {
             let bodiless = HttpBody::is_end_stream(request.body());
-            let in_flight = clock.request(request.version(), bodiless);
+            let mut in_flight = clock.request(request.version(), bodiless);
             let progress = (request.version() == Version::HTTP_2).then(Progress::announce);
             let upgrades = request.method() == Method::CONNECT;
             // hyper holds HTTP/1 to this itself.
@@ -474,6 +482,12 @@ async fn connection<H, I, A, S, B>(
                 }
                 if upgraded(upgrades, response.status()) {
                     in_flight.upgraded();
+                }
+                if response.extensions().get::<GivesWay>().is_some() {
+                    in_flight.gives_way();
+                    if let Some(progress) = &progress {
+                        progress.gives_way();
+                    }
                 }
                 Ok::<_, S::Error>(finishing(response.map(Some), in_flight, progress))
             }

@@ -33,6 +33,14 @@
 //!   (see [`unread`](super::unread)), what it reads is that body's, not the
 //!   next head: `idle` stands until the body has ended.
 //!
+//! - A closing connection waits for what it owes: the requests that had
+//!   started when it said goodbye, or within a [`LINGER`] of that, since they
+//!   crossed the goodbye on their way. A request that starts later is served
+//!   for as long as the connection is there, and keeps it no longer.
+//! - A response that only waits for news (a gRPC health watch) is not owed
+//!   either: see [`InFlight::gives_way`]. The connection stays open for it
+//!   until a client that waits needs the slot.
+//!
 //! The state changes on the connection's task, in the middle of polling
 //! hyper, which is why [`Clock::poll_expired`] is polled right after hyper:
 //! it sees every change with no wake-up, and a keep-alive request costs a
@@ -94,9 +102,12 @@ struct State {
     in_flight: usize,
     /// How many of those are upgraded HTTP/2 streams.
     tunnels: usize,
-    /// Since when the connection has had nothing in flight, for as long as a
-    /// client that waits may have its slot: from the end of a request to the
-    /// end of the next head, because a head that has only started has earned
+    /// How many of those the connection does not wait for: they started
+    /// after its farewell, or they give way.
+    unowed: usize,
+    /// Since when the connection has owed nothing, for as long as a client
+    /// that waits may have its slot: from the end of a request to the end of
+    /// the next head, because a head that has only started has earned
     /// nothing.
     reclaimable_since: Option<Instant>,
     /// The last HTTP/1 request had no body.
@@ -109,10 +120,11 @@ struct State {
     upgraded: bool,
     /// Shutting down: nothing extends the deadline any more.
     closing: bool,
-    /// The deadline of a closing connection with nothing in flight is its
-    /// [`LINGER`], counted from the first time it was idle: a client that
-    /// goes on sending requests meanwhile does not get it again.
-    farewell: bool,
+    /// When the [`LINGER`] of a closing connection ends, counted from its
+    /// goodbye or the first time it was idle: a client that goes on sending
+    /// requests does not get it again, and is owed nothing for those that
+    /// start later.
+    farewell: Option<Instant>,
     /// A client that waits took this connection's slot and it has not heard
     /// yet: a request that arrives first does not undo that.
     reclaimed: bool,
@@ -124,6 +136,47 @@ struct State {
     lingers: bool,
     /// The connection's task, for what happens on a task of its own.
     waker: Option<Waker>,
+}
+
+impl State {
+    /// Whether nothing in flight is owed an end.
+    fn owes_nothing(&self) -> bool {
+        self.in_flight == self.unowed
+    }
+
+    /// Something in flight starts; whether it is owed its end.
+    fn starts(&mut self, tunnel: bool) -> bool {
+        let owed = self.farewell.is_none_or(|end| Instant::now() < end);
+        self.in_flight += 1;
+        self.tunnels += usize::from(tunnel);
+        self.unowed += usize::from(!owed);
+        if owed && !self.reclaimed {
+            self.deadline = None;
+        }
+        self.reclaimable_since = None;
+        owed
+    }
+
+    /// Nothing is owed on a closing connection: it closes after a
+    /// [`LINGER`], and a deadline it already has only gets sooner.
+    fn linger(&mut self) {
+        let linger = Instant::now() + LINGER;
+        let first = self.farewell.is_none();
+        self.farewell.get_or_insert(linger);
+        self.deadline = Some(match self.deadline {
+            Some(due) if !first => due.min(linger),
+            _ => linger,
+        });
+    }
+
+    /// Nothing is owed, and something is still in flight.
+    fn owes_no_more(&mut self) {
+        if self.closing {
+            self.linger();
+        } else {
+            self.reclaimable_since = Some(Instant::now());
+        }
+    }
 }
 
 /// Whether `bytes`, a read from the socket, end where a request head ends. The
@@ -148,13 +201,14 @@ impl Clock {
                 deadline: header_read.map(|limit| Instant::now() + limit),
                 in_flight: 0,
                 tunnels: 0,
+                unowed: 0,
                 reclaimable_since: None,
                 bodiless: false,
                 answered_on_http1: false,
                 multiplexed: false,
                 upgraded: false,
                 closing: false,
-                farewell: false,
+                farewell: None,
                 reclaimed: false,
                 draining: false,
                 lingers: false,
@@ -191,11 +245,7 @@ impl Clock {
     /// A request head is complete: the service is about to run.
     pub(super) fn request(self: &Arc<Self>, version: Version, bodiless: bool) -> InFlight {
         let mut state = self.lock();
-        state.in_flight += 1;
-        if !state.reclaimed {
-            state.deadline = None;
-        }
-        state.reclaimable_since = None;
+        let owed = state.starts(false);
         state.bodiless = bodiless;
         state.lingers = false;
         state.multiplexed |= version == Version::HTTP_2;
@@ -206,36 +256,41 @@ impl Clock {
         InFlight {
             clock: self.clone(),
             tunnel: false,
+            owed,
         }
     }
 
     /// A task of an HTTP/2 stream started; a `tunnel` is an upgraded stream.
     /// It stays in flight until the task ends, which is when the stream does.
     pub(super) fn stream(self: &Arc<Self>, tunnel: bool) -> InFlight {
-        let mut state = self.lock();
-        state.in_flight += 1;
-        state.tunnels += usize::from(tunnel);
-        if !state.reclaimed {
-            state.deadline = None;
-        }
-        state.reclaimable_since = None;
+        let owed = self.lock().starts(tunnel);
         InFlight {
             clock: self.clone(),
             tunnel,
+            owed,
         }
     }
 
     /// Something in flight ended: with nothing left, back to waiting for a
     /// request.
-    fn finished(&self, tunnel: bool) {
+    fn finished(&self, tunnel: bool, owed: bool) {
         let waker = {
             let mut state = self.lock();
             state.in_flight -= 1;
             state.tunnels -= usize::from(tunnel);
-            if state.upgraded || state.in_flight > state.tunnels {
+            state.unowed -= usize::from(!owed);
+            if state.upgraded {
                 return;
             }
-            if state.in_flight > 0 {
+            let the_last_owed = owed && state.in_flight > 0 && state.owes_nothing();
+            if the_last_owed {
+                state.owes_no_more();
+            }
+            if state.in_flight > state.tunnels {
+                if !the_last_owed {
+                    return;
+                }
+            } else if state.in_flight > 0 {
                 self.only_upgraded.store(true, Ordering::Relaxed);
             } else {
                 self.only_upgraded.store(false, Ordering::Relaxed);
@@ -263,14 +318,11 @@ impl Clock {
             Ordering::Relaxed,
         );
         state.reclaimable_since = (!state.closing).then_some(now);
-        state.deadline = if state.closing {
-            let linger = now + LINGER;
-            let first = !std::mem::replace(&mut state.farewell, true);
-            Some(match state.deadline {
-                Some(due) if !first => due.min(linger),
-                _ => linger,
-            })
-        } else if head_started {
+        if state.closing {
+            state.linger();
+            return;
+        }
+        state.deadline = if head_started {
             self.header_read.or(self.idle).map(|limit| now + limit)
         } else {
             self.idle.map(|limit| now + limit)
@@ -319,28 +371,29 @@ impl Clock {
         let mut state = self.lock();
         state.closing = true;
         state.reclaimable_since = None;
-        if state.in_flight == 0 && !state.upgraded {
+        if state.owes_nothing() && !state.upgraded {
             let linger = Instant::now() + LINGER;
             state.deadline = Some(state.deadline.map_or(linger, |at| at.min(linger)));
-            state.farewell = true;
+            state.farewell.get_or_insert(linger);
         }
     }
 
     /// The deadline passed and the connection is saying goodbye: [`LINGER`]
     /// more for its GOAWAY to go out, after whatever a reclaim found in
-    /// flight.
+    /// flight, and for the requests that cross it.
     pub(super) fn say_goodbye(&self) {
         let mut state = self.lock();
         state.closing = true;
         state.reclaimed = false;
         state.reclaimable_since = None;
-        state.deadline = (state.in_flight == 0).then(|| Instant::now() + LINGER);
-        state.farewell = true;
+        let linger = Instant::now() + LINGER;
+        state.deadline = state.owes_nothing().then_some(linger);
+        state.farewell = Some(linger);
     }
 
     /// Since when a client that waits may have this connection's slot, if it
-    /// may: it has finished a request, has nothing in flight and nothing on
-    /// its way to the socket, and is not closing already. A connection that
+    /// may: it has finished a request, owes no other and has nothing on its
+    /// way to the socket, and is not closing already. A connection that
     /// has not finished one has `header_read` to do it instead, and loses the
     /// slot then.
     pub(super) fn reclaimable_since(&self) -> Option<Instant> {
@@ -368,11 +421,11 @@ impl Clock {
         true
     }
 
-    /// Whether a reclaimed connection is only finishing: nothing is left in
-    /// flight on it, so its slot is on its way.
+    /// Whether a reclaimed connection is only finishing: nothing is owed on
+    /// it any more, so its slot is on its way.
     pub(super) fn lingering(&self) -> bool {
         let state = self.lock();
-        state.in_flight == 0 && !state.upgraded
+        state.owes_nothing() && !state.upgraded
     }
 
     /// Whether a connection whose deadline passed has to say goodbye first:
@@ -462,9 +515,31 @@ impl Clock {
 pub(super) struct InFlight {
     clock: Arc<Clock>,
     tunnel: bool,
+    /// Whether a closing connection waits for its end.
+    owed: bool,
 }
 
 impl InFlight {
+    /// This only waits for news, and its client asks again when the
+    /// connection closes: with nothing else in flight, a client that waits
+    /// for a slot may have the connection's.
+    pub(super) fn gives_way(&mut self) {
+        if !std::mem::take(&mut self.owed) {
+            return;
+        }
+        let waker = {
+            let mut state = self.clock.lock();
+            state.unowed += 1;
+            if state.owes_nothing() && !state.upgraded {
+                state.owes_no_more();
+            }
+            state.waker.take()
+        };
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    }
+
     /// The response hands an HTTP/1 connection to another protocol: the
     /// socket goes with it, to the upgrade or to its end, and no more HTTP
     /// runs on it. On HTTP/2 only a stream is upgraded, and only the end of
@@ -480,7 +555,7 @@ impl InFlight {
 
 impl Drop for InFlight {
     fn drop(&mut self) {
-        self.clock.finished(self.tunnel);
+        self.clock.finished(self.tunnel, self.owed);
     }
 }
 
@@ -1124,6 +1199,63 @@ mod tests {
             !pending(&clock),
             "a client that keeps asking cannot keep the slot"
         );
+    }
+
+    /// Nor after the goodbye, on HTTP/2, where nothing makes a client stop
+    /// opening streams: the ones that crossed the GOAWAY are answered, and the
+    /// connection does not wait for the ones after that, however they overlap.
+    #[tokio::test(start_paused = true)]
+    async fn requests_after_the_goodbye_do_not_keep_an_http2_connection() {
+        let clock = clock();
+        served(&clock, Version::HTTP_2);
+        assert_eq!(runs_for(&clock).await, IDLE);
+        clock.say_goodbye();
+        let crossed = clock.request(Version::HTTP_2, true);
+        tokio::time::advance(LINGER * 3).await;
+        assert!(pending(&clock), "a request that crossed it is answered");
+        assert!(!clock.lingering());
+
+        let later = clock.request(Version::HTTP_2, true);
+        drop(crossed);
+        assert!(clock.lingering(), "nothing is owed");
+        tokio::time::advance(LINGER / 2).await;
+        let latest = clock.request(Version::HTTP_2, true);
+        drop(later);
+        assert_eq!(runs_for(&clock).await, LINGER / 2);
+        drop(latest);
+        assert!(!pending(&clock), "its end changes nothing");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_response_that_gives_way_keeps_a_connection_open_until_its_slot_is_needed() {
+        for version in [Version::HTTP_11, Version::HTTP_2] {
+            let clock = clock();
+            clock.read(HEAD);
+            let mut watch = clock.request(version, true);
+            assert!(!clock.reclaim(), "a request like any other");
+            watch.gives_way();
+            clock.flushed();
+            tokio::time::advance(IDLE * 100).await;
+            assert!(pending(&clock), "it is not idle");
+
+            let request = clock.request(version, true);
+            assert!(!clock.reclaim(), "another request is in flight");
+            drop(request);
+            assert!(clock.reclaim());
+            assert!(clock.says_goodbye(), "the client hears of it");
+            clock.say_goodbye();
+            assert_eq!(runs_for(&clock).await, LINGER);
+            drop(watch);
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_shutdown_does_not_wait_for_a_response_that_gives_way() {
+        let clock = clock();
+        let mut watch = clock.request(Version::HTTP_2, true);
+        watch.gives_way();
+        clock.close_soon();
+        assert_eq!(runs_for(&clock).await, LINGER);
     }
 
     /// What a connection reads while it reads the rest of a body is that

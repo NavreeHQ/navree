@@ -24,7 +24,7 @@ use std::cell::Cell;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
@@ -54,6 +54,8 @@ pub(super) struct Progress {
     /// Milliseconds from `started` to when the wait began, plus one, or
     /// [`NOT_WAITING`].
     since: AtomicU64,
+    /// The response [gives way](InFlight::gives_way), and so does its task.
+    gives_way: AtomicBool,
 }
 
 impl Progress {
@@ -63,6 +65,7 @@ impl Progress {
         let progress = Arc::new(Self {
             started: Instant::now(),
             since: AtomicU64::new(NOT_WAITING),
+            gives_way: AtomicBool::new(false),
         });
         ANNOUNCED.set(Some(progress.clone()));
         progress
@@ -78,6 +81,11 @@ impl Progress {
     /// The client took it, and the response is the one to make the next move.
     pub(super) fn busy(&self) {
         self.since.store(NOT_WAITING, Ordering::Relaxed);
+    }
+
+    /// The response only waits for news.
+    pub(super) fn gives_way(&self) {
+        self.gives_way.store(true, Ordering::Relaxed);
     }
 
     /// When the wait in progress runs out of `limit`.
@@ -111,6 +119,7 @@ where
         let announced = ANNOUNCED.take();
         let in_flight = self.clock.stream(announced.is_none());
         let stall = announced
+            .clone()
             .zip(self.write_stall)
             .map(|(progress, limit)| Stall {
                 progress,
@@ -120,7 +129,8 @@ where
         tokio::spawn(StreamTask {
             task,
             stall,
-            _in_flight: in_flight,
+            progress: announced,
+            in_flight,
         });
     }
 }
@@ -132,7 +142,8 @@ pin_project! {
         #[pin]
         task: F,
         stall: Option<Stall>,
-        _in_flight: InFlight,
+        progress: Option<Arc<Progress>>,
+        in_flight: InFlight,
     }
 }
 
@@ -143,6 +154,11 @@ impl<F: Future> Future for StreamTask<F> {
         let this = self.project();
         if this.task.poll(cx).is_ready() {
             return Poll::Ready(());
+        }
+        if let Some(progress) = this.progress
+            && progress.gives_way.load(Ordering::Relaxed)
+        {
+            this.in_flight.gives_way();
         }
         match this.stall {
             Some(stall) => stall.poll(cx),

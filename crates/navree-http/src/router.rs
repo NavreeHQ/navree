@@ -35,7 +35,7 @@ use crate::pipeline::{
 };
 use crate::response::{IntoResponse, Response};
 use crate::routing::PathPattern;
-use crate::serve::UnreadLimit;
+use crate::serve::{LONGEST_LIMIT, UnreadLimit};
 use crate::{
     AppError, AppRouter, Authenticator, ClientIp, CompressionLayer, CorsLayer, CorsOptions,
     ErrorMapper, GlobalLayer, HttpOptions, HttpServer, LayerSlot, RouteAuthorizer, RouteDef,
@@ -165,7 +165,7 @@ pub async fn build_router(ctx: &AppContext) -> Result<AppRouter, BoxError> {
         router = with_stages(router, &mut stages).layer(CompressionLayer::new());
     }
     stages.guard = Some(GuardStages {
-        timeout: Duration::from_secs(options.timeout_secs),
+        timeout: Duration::from_secs(options.timeout_secs).min(LONGEST_LIMIT),
         security_headers: options.security_headers,
         format,
         pages: pages.clone(),

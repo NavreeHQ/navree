@@ -19,8 +19,9 @@
 //!   [`WAITERS_AT_MOST`], and past that the one silent the longest makes way.
 //!   It has until `header_read`, like any new connection.
 //!
-//! A connection with a request in flight is never reclaimed, and one still on
-//! its first request has `header_read` to finish it. One that is only sending
+//! A connection with a request in flight is never reclaimed, unless its
+//! response [gives way](super::GivesWay), and one still on its first request
+//! has `header_read` to finish it. One that is only sending
 //! its next head counts as idle: a client must not keep its slot by starting
 //! a head with each request.
 //!

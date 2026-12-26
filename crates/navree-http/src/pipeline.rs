@@ -43,6 +43,7 @@ use crate::maintenance::MaintenanceMode;
 use crate::middleware::{Next, State};
 use crate::network::rate_limit_key;
 use crate::response::{IntoResponse, Response};
+use crate::serve::LONGEST_LIMIT;
 use crate::{AppError, Authenticator, ClientIp, ErrorMapper, RouteMeta};
 
 /// The request id header.
@@ -514,7 +515,7 @@ where
             response = &mut run => return response,
             () = tokio::time::sleep_until(deadline) => {
                 if let Some(route) = frame.timeout_override.get() {
-                    let extended = start + *route;
+                    let extended = start + (*route).min(LONGEST_LIMIT);
                     if extended > deadline {
                         deadline = extended;
                         continue;

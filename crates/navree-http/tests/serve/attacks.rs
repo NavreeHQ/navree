@@ -18,9 +18,7 @@ use navree_http::routing::Router;
 use navree_http::ws::{Message, WebSocket, WebSocketUpgrade};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
 use tokio::net::{TcpSocket, TcpStream};
-#[cfg(windows)]
-use tokio::sync::Notify;
-use tokio::sync::Semaphore;
+use tokio::sync::{Notify, Semaphore};
 use tokio::time::{sleep, timeout};
 
 use crate::support::{
@@ -2700,4 +2698,249 @@ async fn memory_of_requests(headers: usize) -> (u64, u64) {
     let held = working_set().saturating_sub(before);
     release.notify_waiters();
     (sent, held)
+}
+
+// A client that is told to go and stays.
+
+/// h2 takes new streams until a client acknowledges the PING that comes with
+/// a graceful GOAWAY, and this one never does. It sends `requests(stream)`
+/// every so often until the connection ends. `answered` counts the responses
+/// it gets after the GOAWAY.
+async fn stays_after_the_goaway(
+    client: TcpStream,
+    every: Duration,
+    answered: Arc<AtomicU64>,
+    requests: impl Fn(u32) -> Vec<u8>,
+) {
+    let (mut reader, mut writer) = client.into_split();
+    let told = Arc::new(Notify::new());
+    let reading = {
+        let told = told.clone();
+        tokio::spawn(async move {
+            let mut gone = false;
+            loop {
+                let mut head = [0_u8; 9];
+                if reader.read_exact(&mut head).await.is_err() {
+                    return;
+                }
+                let length = u32::from_be_bytes([0, head[0], head[1], head[2]]) as usize;
+                let mut payload = vec![0_u8; length];
+                if reader.read_exact(&mut payload).await.is_err() {
+                    return;
+                }
+                if head[3] == GOAWAY {
+                    gone = true;
+                    told.notify_one();
+                }
+                if gone && head[3] == HEADERS {
+                    answered.fetch_add(1, Ordering::SeqCst);
+                }
+            }
+        })
+    };
+    told.notified().await;
+    let mut stream = 3_u32;
+    while !reading.is_finished() {
+        if writer.write_all(&requests(stream)).await.is_err() {
+            return;
+        }
+        stream += 2;
+        sleep(every).await;
+    }
+}
+
+/// A whole `GET /`.
+fn get_root(stream: u32) -> Vec<u8> {
+    frame(HEADERS, END_STREAM | END_HEADERS, stream, GET_ROOT)
+}
+
+/// An HTTP/2 connection with a finished request, the kind a reclaim closes.
+async fn finished_a_request(addr: SocketAddr) -> TcpStream {
+    let mut client = raw(addr).await;
+    client.write_all(&get_root(1)).await.unwrap();
+    loop {
+        let (kind, _, _) = timeout(PATIENCE, next_frame(&mut client))
+            .await
+            .expect("a frame")
+            .expect("the connection stays");
+        if kind == DATA {
+            return client;
+        }
+    }
+}
+
+/// Every limit is on, and none of them ends this client: a request every
+/// 100 ms is neither idle nor a dead peer. The slot was given to the client
+/// that waits, and must reach it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_http2_client_ignoring_the_goaway_gives_a_reclaimed_slot_back() {
+    let server = start(
+        echo_app(),
+        ServerOptions {
+            header_read_timeout_ms: Some(LIMIT_MS),
+            idle_timeout_ms: Some(LIMIT_MS),
+            body_read_timeout_ms: Some(LIMIT_MS),
+            write_stall_timeout_ms: Some(LIMIT_MS),
+            http2_keep_alive_interval_ms: Some(LIMIT_MS),
+            http2_keep_alive_timeout_ms: LIMIT_MS,
+            max_connections: Some(1),
+            ..no_limits()
+        },
+    )
+    .await;
+    let client = finished_a_request(server.addr).await;
+    let answered = Arc::new(AtomicU64::new(0));
+    let staying = tokio::spawn(stays_after_the_goaway(
+        client,
+        LIMIT / 3,
+        answered.clone(),
+        get_root,
+    ));
+    let mut honest = connect(server.addr).await;
+    honest.write_all(GET).await.unwrap();
+    let served = timeout(WELL_PAST, honest.read_u8()).await;
+    staying.abort();
+    assert!(
+        served.is_ok(),
+        "an honest client waited {WELL_PAST:?}, and the client told to go was answered \
+         {answered:?} more times"
+    );
+}
+
+/// Requests that overlap leave the connection no moment with nothing in
+/// flight: here an upload whose body never comes starts every 100 ms, and
+/// each has a second to arrive.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_http2_client_ignoring_the_goaway_cannot_hold_a_slot_with_overlapping_requests() {
+    let server = start(
+        echo_app(),
+        ServerOptions {
+            body_read_timeout_ms: Some(1000),
+            ..capped(1)
+        },
+    )
+    .await;
+    let client = finished_a_request(server.addr).await;
+    let answered = Arc::new(AtomicU64::new(0));
+    let staying = tokio::spawn(stays_after_the_goaway(
+        client,
+        LIMIT / 3,
+        answered.clone(),
+        |stream| frame(HEADERS, END_HEADERS, stream, &post_echo()),
+    ));
+    let mut honest = connect(server.addr).await;
+    honest.write_all(GET).await.unwrap();
+    let served = timeout(WELL_PAST, honest.read_u8()).await;
+    staying.abort();
+    assert!(
+        served.is_ok(),
+        "an honest client waited {WELL_PAST:?}, and the client told to go was answered \
+         {answered:?} more times"
+    );
+}
+
+/// The same with an idle connection right there. The honest client has had
+/// its one reclaim, spent on a connection that stays, so without an end to
+/// that it waits on with a slot it could have had standing idle.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_http2_client_ignoring_the_goaway_leaves_nobody_waiting_behind_an_idle_slot() {
+    let server = start(echo_app(), capped(2)).await;
+    let oldest = finished_a_request(server.addr).await;
+    let answered = Arc::new(AtomicU64::new(0));
+    let staying = tokio::spawn(stays_after_the_goaway(
+        oldest,
+        LIMIT / 3,
+        answered.clone(),
+        get_root,
+    ));
+    sleep(Duration::from_millis(20)).await;
+    let _idle = finished_a_request(server.addr).await;
+    let mut honest = connect(server.addr).await;
+    honest.write_all(GET).await.unwrap();
+    let served = timeout(WELL_PAST, honest.read_u8()).await;
+    staying.abort();
+    assert!(
+        served.is_ok(),
+        "an honest client waited {WELL_PAST:?}, and the client told to go was answered \
+         {answered:?} more times"
+    );
+}
+
+/// No reclaim happens while the last connection reclaimed is lingering, and
+/// between two requests this one always is: one connection and two requests a
+/// second must not turn the reclaim off for the whole server.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_http2_client_ignoring_the_goaway_holds_up_no_other_reclaim() {
+    let server = start(
+        echo_app(),
+        ServerOptions {
+            header_read_timeout_ms: Some(30_000),
+            ..capped(2)
+        },
+    )
+    .await;
+    let oldest = finished_a_request(server.addr).await;
+    let answered = Arc::new(AtomicU64::new(0));
+    let staying = tokio::spawn(stays_after_the_goaway(
+        oldest,
+        Duration::from_millis(500),
+        answered.clone(),
+        get_root,
+    ));
+    sleep(Duration::from_millis(20)).await;
+    let _idle = finished_a_request(server.addr).await;
+    // Both at the door before either says anything, so the second is seen.
+    let mut first = connect(server.addr).await;
+    let mut second = connect(server.addr).await;
+    sleep(LIMIT).await;
+    first.write_all(GET).await.unwrap();
+    second.write_all(GET).await.unwrap();
+    let served = timeout(WELL_PAST, async {
+        tokio::select! {
+            _ = first.read_u8() => {}
+            _ = second.read_u8() => {}
+        }
+    })
+    .await;
+    staying.abort();
+    assert!(
+        served.is_ok(),
+        "two clients waited {WELL_PAST:?} with a connection idle all along, and the client \
+         told to go was answered {answered:?} more times"
+    );
+}
+
+/// A request that crosses the goodbye is answered, however long it takes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_request_that_crosses_the_goaway_is_answered() {
+    let app = Router::new()
+        .route(Method::GET, "/", || async { "hello" })
+        .route(Method::GET, "/slow", || async {
+            sleep(Duration::from_millis(2500)).await;
+            "slow"
+        });
+    let server = start(app, capped(1)).await;
+    let mut client = finished_a_request(server.addr).await;
+    let mut honest = connect(server.addr).await;
+    honest.write_all(GET).await.unwrap();
+    until_frame(&mut client, |kind, _, _| kind == GOAWAY).await;
+    let slow = get_path("/slow");
+    client
+        .write_all(&frame(HEADERS, END_STREAM | END_HEADERS, 3, &slow))
+        .await
+        .unwrap();
+    until_frame(&mut client, |kind, _, id| kind == DATA && id == 3).await;
+    timeout(PATIENCE, honest.read_u8())
+        .await
+        .expect("then the slot is free")
+        .unwrap();
+}
+
+/// `GET path` as HPACK literals.
+fn get_path(path: &str) -> Vec<u8> {
+    let mut block = vec![0x82, 0x86, 0x04, path.len() as u8];
+    block.extend_from_slice(path.as_bytes());
+    block.extend_from_slice(&[0x01, 0x04]);
+    block.extend_from_slice(b"test");
+    block
 }
