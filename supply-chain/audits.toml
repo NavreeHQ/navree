@@ -55,6 +55,12 @@ criteria = "safe-to-deploy"
 delta = "0.4.2 -> 0.4.3"
 notes = "Diff reviewed. Body encoding no longer picks 7bit or 8bit for input with a NUL, or a CR or LF outside a CRLF (a bare LF in a str is still taken as a line ending), so such bytes go out as quoted-printable or base64. RFC 2231 parameter encoding writes at least one character per line, so a 62-character key can no longer stall it or underflow. Header folding never leaves a line of white space only. Tests added. No new dependencies, no build script, no unsafe (forbid(unsafe_code)), no I/O. Published from github:lettre/email-encoding."
 
+[[audits.email-encoding]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.4.3 -> 0.4.4"
+notes = "Diff read. Linear-time CRLF line-ending normalization via memchr in body/crlf.rs and header writer validation fixes. Bumps memchr floor to 2.3; no new dependencies, no build script, forbid(unsafe_code). Published from github:lettre/email-encoding."
+
 [[audits.fast_image_resize]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
@@ -79,11 +85,23 @@ criteria = "safe-to-deploy"
 delta = "0.16.0 -> 0.16.1"
 notes = "Diff read. Follows HarfBuzz 15.2.0. AAT state machines record which glyphs can trigger an action (a walk over the reachable states, each visited once) and skip a subtable when the buffer holds none of them; kern format 0 gets a pair filter; kerx and GPOS may run together; skipped glyphs are charged one unit per 32, and the work and length budgets are raised (up to 65536 operations per glyph, a buffer up to 512 times its input); the Arabic stretch pass counts copies in i64 and caps a run at 256 glyphs; vowel constraints look across default ignorables; the USE and Arabic PUA tables are regenerated; Buffer gains push_latin1, push_utf16 and a not-found glyph. Indexes and counts taken from font data stay checked. forbid(unsafe_code), no dependency change, no build script, no I/O (font files are included by tests only). Published by dfrg, as 0.16.0 was."
 
+[[audits.http]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.5.0 -> 1.6.0"
+notes = "Diff read. Rejects non-ASCII bytes (>= 0x80) in HeaderValue::from_str and TryFrom<String> while keeping obs-text in HeaderValue::from_bytes, rejects double quotes in HeaderName::from_lowercase and from_static, validates long string header names during HeaderMap lookups, rejects trailing bytes in Authority::from_static, matches http and https schemes case-insensitively and omits an asterisk path when scheme or authority is set, drains extra values before unlinking in OccupiedEntry::insert_mult, fixes iterator size_hint, boxes cold HeaderMap fields and adds HeaderMap::retain. No build script, no new dependencies, no I/O."
+
 [[audits.lettre]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.11.23 -> 0.11.24"
 notes = "Diff reviewed. SMTP client: the connection is closed if bytes are already buffered after the STARTTLS reply; dot-stuffing also applies after a bare CR or LF; replies are read under a 100,000-byte cap and parsed once per line, only CRLF ending a line; a white-space EHLO line no longer panics; DATA and message replies must have the expected class. A quoted local part is kept as written and addresses reject non-ASCII white space. Debug hides DKIM keys and AUTH credentials. No new dependencies or build script, forbid(unsafe_code), I/O only on the SMTP socket. Published from github:lettre/lettre."
+
+[[audits.lettre]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "0.11.24 -> 0.11.26"
+notes = "Diff read. Validates file transport envelope IDs against path separators, switches line-ending conversion to linear scans via email-encoding 0.4.4, enables fastrand/js under the web feature for unpredictable MIME boundaries on wasm32, rejects CR and LF in custom header names, and rejects CR and LF in SMTP command arguments and addresses. Bumps email-encoding to 0.4.4 and email_address to 0.2.5; no build script, forbid(unsafe_code). Published from github:lettre/lettre."
 
 [[audits.libredox]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"
@@ -234,6 +252,30 @@ who = "Amritpal Singh <boparaiamrit@gmail.com>"
 criteria = "safe-to-deploy"
 delta = "0.41.0 -> 0.43.0"
 notes = "Diff read. Element must be Copy and is passed by value through matching, with the clones removed; the Parser methods take &str names; the unsafe OpaqueElement::as_const_ptr gives way to a safe to_ptr; a subtree filter hashes into a 64-bit mask with shifts below the word size; FxHashMap is hashbrown's map with the same Fx hasher (new dependency hashbrown 0.17); servo_arc 0.6. No unsafe added, no build script, no I/O. Published by Loirooriol, as 0.41.0 was."
+
+[[audits.serde]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Bumps MSRV to 1.71, removes legacy pre-1.71 build.rs cfg probes and aligns with serde_core 1.0.230 after 1.0.229 yank. Published from github:serde-rs/serde."
+
+[[audits.serde_core]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Bumps MSRV to 1.71 and removes legacy pre-1.71 build.rs compiler probes after 1.0.229 yank. Published from github:serde-rs/serde."
+
+[[audits.serde_derive]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Diff read. Version alignment with serde 1.0.230 and MSRV 1.71 cleanup; no build script, no unsafe. Published from github:serde-rs/serde."
+
+[[audits.serde_json]]
+who = "Amritpal Singh <boparaiamrit@gmail.com>"
+criteria = "safe-to-deploy"
+delta = "1.0.154 -> 1.0.157"
+notes = "Diff read. Validates RawValue::from_borrowed and RawValue::from_owned so deserializing RawValue through Map or non-string deserializers rejects leading or trailing whitespace, trailing tokens or multiple values, and nested $serde_json::private::RawValue keys including hex-escaped forms; peeks before consuming boolean map keys so invalid multibyte keys stay intact in error reports; drops the f.to_string() fallback after zmij in arbitrary_precision Number formatting; buffers small writes in a 128-byte stack array in Display for Value (str::from_utf8_unchecked over complete UTF-8 serializer writes); build.rs writes a version-suffixed doc-hidden test trait alias into OUT_DIR/private.rs. No new runtime dependencies, no network or process I/O."
 
 [[audits.servo_arc]]
 who = "Amritpal Singh <boparaiamrit@gmail.com>"

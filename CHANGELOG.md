@@ -54,6 +54,15 @@ every `@navree/*` package carries the same version.
   - a response stream that always has another message ready ends with `DEADLINE_EXCEEDED` when the
     client's `grpc-timeout` passes. The deadline was only looked at while the stream had nothing to
     send.
+- `serde_json` 1.0.157 is the oldest version Navree takes (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+  RUSTSEC-2026-0659). With an older one, an app that has the PostgreSQL driver could be stopped by
+  one small JSON body: nested raw values overflow the stack. `cargo update -p serde_json` brings
+  the fix to an app on an earlier Navree.
+- `lettre` 0.11.26 is the oldest version Navree takes (RUSTSEC-2026-0665 to RUSTSEC-2026-0669).
+- The web templates start on Next.js 16.5.3, and the web kit's lock file on Vite 8.3.8, parse5 8.1.1
+  and semver 7.8.6 and 6.3.2, each with published fixes. An existing app updates them itself: in
+  `web/`, `pnpm add next@16.5.3`, then delete `pnpm-lock.yaml` and `node_modules` and run
+  `pnpm install`.
 
 ## [1.8.1] - 2026-12-05
 
