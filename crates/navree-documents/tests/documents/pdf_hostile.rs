@@ -1073,6 +1073,10 @@ mod repeated_inputs {
 
     #[cfg(unix)]
     #[test]
+    #[cfg_attr(
+        target_os = "macos",
+        ignore = "macOS sets no limit on a process's address space"
+    )]
     fn an_output_that_doesnt_fit_the_address_space_is_refused_and_doesnt_abort() {
         under_limit("past_the_memory", 384 * 1024);
     }

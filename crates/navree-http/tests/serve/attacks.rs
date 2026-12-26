@@ -1817,6 +1817,10 @@ async fn connect_from(ip: &str, addr: SocketAddr) -> TcpStream {
 /// `max_connections_per_ip`, must not fill the server: a head that has only
 /// started has not earned its slot.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "macOS answers on 127.0.0.1 alone: `sudo ifconfig lo0 alias 127.0.0.2` adds one"
+)]
 async fn a_few_addresses_cannot_keep_every_slot_by_starting_the_next_head() {
     const ADDRESSES: u8 = 4;
     const PER_ADDRESS: usize = 2;
@@ -1888,6 +1892,10 @@ async fn a_few_addresses_cannot_keep_every_slot_by_starting_the_next_head() {
 /// request's head, the connection is still idle from the request before, and
 /// a new connection from its address may take its place.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "macOS answers on 127.0.0.1 alone: `sudo ifconfig lo0 alias 127.0.0.2` adds one"
+)]
 async fn a_storm_over_the_address_limit_leaves_no_count_behind() {
     let running = Arc::new(Semaphore::new(0));
     let app = {
