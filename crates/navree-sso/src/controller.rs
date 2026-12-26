@@ -105,7 +105,7 @@ fn sso_error(error: SsoError) -> AppError {
 }
 
 fn redirect(status: StatusCode, url: &str) -> Response {
-    match HeaderValue::from_str(url) {
+    match HeaderValue::from_bytes(url.as_bytes()) {
         Ok(location) => (
             status,
             [

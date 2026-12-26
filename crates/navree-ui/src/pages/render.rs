@@ -545,7 +545,7 @@ async fn document(
                 || Href::from(options.sign_in.as_str()),
                 |back| back.sign_in_href(&options.sign_in),
             );
-        if let Ok(location) = HeaderValue::from_str(target.as_str()) {
+        if let Ok(location) = HeaderValue::from_bytes(target.as_str().as_bytes()) {
             let mut response = StatusCode::SEE_OTHER.into_response();
             response.headers_mut().insert(LOCATION, location);
             return response;

@@ -180,7 +180,8 @@ async fn switch(
     let location = safe_next(input.next.as_deref());
     response.headers_mut().insert(
         LOCATION,
-        HeaderValue::from_str(&location).unwrap_or_else(|_| HeaderValue::from_static("/")),
+        HeaderValue::from_bytes(location.as_bytes())
+            .unwrap_or_else(|_| HeaderValue::from_static("/")),
     );
     Ok(response)
 }

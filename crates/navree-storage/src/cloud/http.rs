@@ -308,7 +308,7 @@ impl Request {
 fn header(name: &str, value: &str) -> Result<(HeaderName, HeaderValue)> {
     let parsed = HeaderName::from_bytes(name.as_bytes())
         .map_err(|_| Error::new(ErrorKind::Refused, "a header's name cannot be sent"))?;
-    let value = HeaderValue::from_str(value).map_err(|_| {
+    let value = HeaderValue::from_bytes(value.as_bytes()).map_err(|_| {
         Error::new(
             ErrorKind::Refused,
             format!("the value of the `{parsed}` header cannot be sent"),

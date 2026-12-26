@@ -178,7 +178,7 @@ async fn browser_errors(
 /// A `303 See Other` to `location`.
 pub(crate) fn redirect(location: &str) -> Response {
     let mut response = StatusCode::SEE_OTHER.into_response();
-    if let Ok(value) = HeaderValue::from_str(location) {
+    if let Ok(value) = HeaderValue::from_bytes(location.as_bytes()) {
         response.headers_mut().insert(LOCATION, value);
     }
     response

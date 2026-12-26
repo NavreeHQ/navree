@@ -222,13 +222,15 @@ async fn roles_guards_and_authentication_work_as_on_routes() {
         .await
         .assert_error(403, "Forbidden");
     assert!(audit.actions().contains(&"access.denied".to_owned()));
-    let ok: String = micro
-        .client()
-        .send("deals.internal", &())
-        .header("x-service-key", "s3cret")
-        .await
-        .unwrap();
-    assert_eq!(ok, "internal");
+    for key in ["s3cret", "ਗੁਪਤ ਕੁੰਜੀ"] {
+        let ok: String = micro
+            .client()
+            .send("deals.internal", &())
+            .header("x-service-key", key)
+            .await
+            .unwrap();
+        assert_eq!(ok, "internal");
+    }
     app.shutdown().await.unwrap();
 }
 

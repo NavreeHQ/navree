@@ -28,6 +28,10 @@ every `@navree/*` package carries the same version.
 - `http.timeout_secs`, `grpc.timeout_secs`, a route's timeout and `grpc.clients.<name>.timeout_ms`
   take any number: one too large to add to the time answered every request with a 500. More than
   a year counts as a year.
+- With `http` 1.6, which a new app gets, a value with letters outside ASCII works again where Navree
+  writes a header from text. `Redirect` and `Created` answered 500, and so did a tracked link in a
+  mail; the other redirects (sign-in pages, OAuth, SSO, the workspace switch) lost their `Location`
+  or went to `/`, `navree-micro` dropped the message header, and `navree-storage` refused it.
 - `navree-testing`: a `TestApp` with `app.strict_config` boots again when no module of it reads
   `hashing` or `logbook`. The cheap password hashing it sets since 1.8.1 was reported as a section
   that nothing reads, and logged as a warning without `strict_config`.

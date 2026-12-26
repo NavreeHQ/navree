@@ -412,7 +412,8 @@ pub(crate) fn decide(
 pub(crate) fn respond_setting(headers: &HeaderMap, body: &[u8]) -> Response {
     match decide(headers, body) {
         Ok((setting, back)) => {
-            let location = HeaderValue::from_str(&back).unwrap_or(HeaderValue::from_static("/"));
+            let location =
+                HeaderValue::from_bytes(back.as_bytes()).unwrap_or(HeaderValue::from_static("/"));
             (
                 StatusCode::SEE_OTHER,
                 [

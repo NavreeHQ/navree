@@ -88,7 +88,8 @@ impl Redirect {
 
 impl IntoResponse for Redirect {
     fn into_response(self) -> Response {
-        match HeaderValue::try_from(self.location) {
+        // As UTF-8 bytes: from `http` 1.6 on, a value made from text is refused when it is not ASCII.
+        match HeaderValue::from_bytes(self.location.as_bytes()) {
             Ok(location) => (self.status, [(LOCATION, location)]).into_response(),
             Err(error) => (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response(),
         }
@@ -102,7 +103,7 @@ pub struct Created<T>(pub String, pub T);
 impl<T: Serialize> IntoResponse for Created<T> {
     fn into_response(self) -> Response {
         let Created(location, body) = self;
-        let location = match HeaderValue::from_str(&location) {
+        let location = match HeaderValue::from_bytes(location.as_bytes()) {
             Ok(value) => value,
             Err(error) => {
                 return AppError::internal(format!("invalid Location header: {error}"))
@@ -158,6 +159,17 @@ mod tests {
             StatusCode::PERMANENT_REDIRECT
         );
         assert_eq!(Redirect::permanent("/p").location(), "/p");
+    }
+
+    #[test]
+    fn a_location_keeps_letters_outside_ascii() {
+        let to = "/ਖੋਜ?q=ਆਗਰਾ";
+        let moved = Redirect::to(to).into_response();
+        assert_eq!(moved.status(), StatusCode::SEE_OTHER);
+        assert_eq!(moved.headers()[LOCATION].as_bytes(), to.as_bytes());
+        let created = Created(to.to_owned(), ()).into_response();
+        assert_eq!(created.status(), StatusCode::CREATED);
+        assert_eq!(created.headers()[LOCATION].as_bytes(), to.as_bytes());
     }
 
     #[test]

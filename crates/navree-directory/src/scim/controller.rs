@@ -198,7 +198,7 @@ fn ok(value: &Value) -> Response {
 fn created(value: &Value) -> Response {
     let mut response = (StatusCode::CREATED, scim_body(value)).into_response();
     if let Some(location) = value.pointer("/meta/location").and_then(Value::as_str)
-        && let Ok(location) = HeaderValue::from_str(location)
+        && let Ok(location) = HeaderValue::from_bytes(location.as_bytes())
     {
         response.headers_mut().insert(header::LOCATION, location);
     }

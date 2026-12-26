@@ -106,6 +106,30 @@ async fn the_redirect_goes_to_the_original_link() {
     );
 }
 
+/// A link may have letters outside ASCII in its path, as an address typed into a mail does.
+#[tokio::test]
+async fn the_redirect_keeps_letters_outside_ascii() {
+    let to = "https://acme.test/ਪੇਸ਼ਕਸ਼";
+    let mail = tracked().await;
+    mail.mailer()
+        .await
+        .send_message(
+            Message::new()
+                .to("anu@example.com")
+                .subject("Spring offer")
+                .html(format!("<p><a href=\"{to}\">See the offer</a></p>")),
+        )
+        .await
+        .unwrap();
+    let html = mail.fake.sent()[0].html.clone().unwrap();
+    let path = attribute(&html, "href").replace("https://links.acme.test", "");
+
+    let response = mail.app.client().get(&path).send().await;
+
+    assert_eq!(response.headers()["location"].as_bytes(), to.as_bytes());
+    response.assert_status(302);
+}
+
 #[tokio::test]
 async fn the_open_image_records_an_open() {
     let mail = tracked().await;

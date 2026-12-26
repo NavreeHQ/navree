@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use http::{HeaderMap, Method, StatusCode, Uri, header};
+use http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use navree_contracts::{Clock, Secret, SystemClock};
 use navree_crypto::sns::SnsMessage;
 use navree_datetime::Timestamp;
@@ -493,6 +493,11 @@ impl MailController {
                 if !(lower.starts_with("http://") || lower.starts_with("https://")) {
                     return Err(AppError::not_found());
                 }
+                // As UTF-8 bytes: from `http` 1.6 on, a value made from text is refused when it
+                // is not ASCII.
+                let Ok(location) = HeaderValue::from_bytes(target.as_bytes()) else {
+                    return Err(AppError::not_found());
+                };
                 this.track(ProviderEvent {
                     delivery_id: Some(id),
                     url: Some(target.clone()),
@@ -503,8 +508,8 @@ impl MailController {
                     (
                         StatusCode::FOUND,
                         [
-                            (header::LOCATION, target.as_str()),
-                            (header::CACHE_CONTROL, "no-store"),
+                            (header::LOCATION, location),
+                            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
                         ],
                     )
                         .into_response(),

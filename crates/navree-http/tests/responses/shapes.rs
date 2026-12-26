@@ -455,7 +455,7 @@ proptest! {
     #[test]
     fn generated_redirects_keep_their_location(location in ".{0,32}") {
         let seen = runtime().block_on(crate::support::seen(Redirect::to(&location).into_response()));
-        match HeaderValue::from_str(&location) {
+        match HeaderValue::from_bytes(location.as_bytes()) {
             Ok(value) => {
                 prop_assert_eq!(seen.status, StatusCode::SEE_OTHER);
                 prop_assert_eq!(seen.headers, vec![(http::header::LOCATION, value)]);

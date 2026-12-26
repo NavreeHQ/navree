@@ -419,7 +419,7 @@ impl MessageRouter {
         for (name, value) in envelope.headers() {
             if let (Ok(name), Ok(value)) = (
                 HeaderName::from_bytes(name.as_bytes()),
-                HeaderValue::from_str(value),
+                HeaderValue::from_bytes(value.as_bytes()),
             ) {
                 request_headers.insert(name, value);
             }

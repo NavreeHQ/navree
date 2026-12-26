@@ -295,7 +295,7 @@ fn insert_header(
     sensitive: bool,
 ) -> Result<()> {
     let header_name = HeaderName::from_static(name);
-    let mut header_value = HeaderValue::from_str(value).map_err(|_| {
+    let mut header_value = HeaderValue::from_bytes(value.as_bytes()).map_err(|_| {
         Error::new(
             ErrorKind::Refused,
             format!("the value of the `{header_name}` header cannot be sent"),

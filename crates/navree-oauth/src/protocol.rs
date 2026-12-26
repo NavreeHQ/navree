@@ -166,7 +166,7 @@ fn error_page(message: &str) -> Response {
 /// A 302 to `location`.
 fn redirect(location: &str) -> Response {
     let mut response = StatusCode::FOUND.into_response();
-    if let Ok(value) = HeaderValue::from_str(location) {
+    if let Ok(value) = HeaderValue::from_bytes(location.as_bytes()) {
         response.headers_mut().insert(LOCATION, value);
     }
     response

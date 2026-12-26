@@ -158,7 +158,10 @@ pub struct NewNote {
     pub body: String,
 }
 
-/// Lets a message through only with `x-service-key: s3cret`.
+/// The keys [`InternalOnly`] takes; a header's value may be any text.
+const SERVICE_KEYS: [&str; 2] = ["s3cret", "ਗੁਪਤ ਕੁੰਜੀ"];
+
+/// Lets a message through only with one of the [`SERVICE_KEYS`] as its `x-service-key`.
 #[derive(Debug, Default)]
 #[injectable]
 pub struct InternalOnly;
@@ -168,10 +171,11 @@ impl Guard for InternalOnly {
         &'a self,
         parts: &'a mut http::request::Parts,
     ) -> BoxFuture<'a, Result<(), AppError>> {
-        let ok = parts
-            .headers
-            .get("x-service-key")
-            .is_some_and(|value| value == "s3cret");
+        let ok = parts.headers.get("x-service-key").is_some_and(|value| {
+            SERVICE_KEYS
+                .iter()
+                .any(|key| value.as_bytes() == key.as_bytes())
+        });
         Box::pin(async move {
             if ok {
                 Ok(())
