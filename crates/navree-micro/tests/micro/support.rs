@@ -36,7 +36,13 @@ use uuid::Uuid;
 pub fn nobody_listens() -> (tokio::net::TcpSocket, std::net::SocketAddr) {
     let socket = tokio::net::TcpSocket::new_v4().unwrap();
     socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
-    let address = socket.local_addr().unwrap();
+    // macOS doesn't refuse a connection to a socket that is bound and never listens: it leaves it
+    // unanswered. Port 1 refuses there: no server has it, and only root can bind it.
+    let address = if cfg!(target_os = "macos") {
+        std::net::SocketAddr::from(([127, 0, 0, 1], 1))
+    } else {
+        socket.local_addr().unwrap()
+    };
     (socket, address)
 }
 
