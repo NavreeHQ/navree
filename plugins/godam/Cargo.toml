@@ -25,7 +25,7 @@ env = []
 bytes = "1.12.1"
 futures-util = "0.3.34"
 navree = { path = "../../crates/navree", default-features = false, features = ["storage"] }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 
 [dev-dependencies]
 http = "1.5.0"
@@ -45,7 +45,7 @@ reqwest = { version = "0.13.5", default-features = false, features = [
     "rustls-no-provider",
     "stream",
 ] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["full"] }
 tower = { version = "0.5.3", features = ["limit", "timeout", "util"] }

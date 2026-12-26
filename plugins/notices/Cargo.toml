@@ -24,12 +24,12 @@ test-mysql = ["navree/mysql"]
 [dependencies]
 http = "1.5.0"
 navree = { path = "../../crates/navree", default-features = false, features = ["helm", "orm", "queue", "schedule", "ui", "view"] }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 uuid = { version = "1.29.0", features = ["serde", "v4", "v7"] }
 
 [dev-dependencies]
 navree = { path = "../../crates/navree", default-features = false, features = ["helm", "orm", "queue", "schedule", "ui", "view", "i18n", "testing", "sqlite"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["full"] }
 toml = "1.1.8"

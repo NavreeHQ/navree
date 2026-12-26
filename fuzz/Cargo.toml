@@ -62,8 +62,8 @@ navree-ui = { path = "../crates/navree-ui" }
 navree-validation = { path = "../crates/navree-validation", features = ["phone", "html", "fuzzing"] }
 navree-webhooks = { path = "../crates/navree-webhooks" }
 rqrr = { version = "0.11.0", default-features = false }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["rt", "io-util", "time", "macros"] }
 tower = { version = "0.5.3", features = ["util"] }
