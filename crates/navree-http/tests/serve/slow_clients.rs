@@ -9,7 +9,7 @@ use http::{Request, Response, StatusCode};
 use navree_http::ServerOptions;
 use navree_http::body::{Body, read_body};
 use navree_http::serve::BodyReadLimit;
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::support::{
     Dribble, GET, OFF_MARGIN, connect, dribble, echo_app, exchange, no_limits, read_until_closed,
@@ -81,6 +81,29 @@ async fn a_client_that_stops_before_the_protocol_is_known_is_cut_off() {
         assert_eq!(read_until_closed(&mut client).await, "", "{prefix:?}");
         assert!(started.elapsed() >= LIMIT, "{prefix:?}");
     }
+}
+
+/// A network may cut the HTTP/2 preface anywhere: the client is served all the same.
+#[tokio::test]
+async fn a_preface_in_two_pieces_is_an_http2_client() {
+    const PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
+    const EMPTY_SETTINGS: &[u8] = &[0, 0, 0, 4, 0, 0, 0, 0, 0];
+    let server = start(echo_app(), no_limits()).await;
+    let addr = server.addr;
+    let mut clients = tokio::task::JoinSet::new();
+    for cut in 1..PREFACE.len() {
+        clients.spawn(async move {
+            let mut client = connect(addr).await;
+            client.write_all(&PREFACE[..cut]).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            client.write_all(&PREFACE[cut..]).await.unwrap();
+            client.write_all(EMPTY_SETTINGS).await.unwrap();
+            let mut frame = [0; 9];
+            client.read_exact(&mut frame).await.unwrap();
+            assert_eq!(frame[3], EMPTY_SETTINGS[3], "cut at {cut}: {frame:?}");
+        });
+    }
+    clients.join_all().await;
 }
 
 #[tokio::test]

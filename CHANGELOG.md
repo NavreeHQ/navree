@@ -28,6 +28,11 @@ every `@navree/*` package carries the same version.
 - `http.timeout_secs`, `grpc.timeout_secs`, a route's timeout and `grpc.clients.<name>.timeout_ms`
   take any number: one too large to add to the time answered every request with a 500. More than
   a year counts as a year.
+- With `hyper-util` 0.1.22, which a new app gets, an HTTP/2 client whose first 24 bytes arrive in
+  pieces is served again. It got a 400.
+- `http.server.max_header_bytes` holds however a request head arrives. A head sent at once could be
+  up to twice the limit on a connection that had served a request, and with `hyper-util` 0.1.22 up to
+  half over it on a new one.
 - With `http` 1.6, which a new app gets, a value with letters outside ASCII works again where Navree
   writes a header from text. `Redirect` and `Created` answered 500, and so did a tracked link in a
   mail; the other redirects (sign-in pages, OAuth, SSO, the workspace switch) lost their `Location`

@@ -144,6 +144,57 @@ async fn a_head_over_the_size_limit_is_a_431() {
     );
 }
 
+/// A `GET` whose head is `size` bytes.
+fn head_of(size: usize) -> Vec<u8> {
+    let mut head = b"GET / HTTP/1.1\r\nhost: test\r\nx-long:".to_vec();
+    head.resize(size - 4, b'v');
+    head.extend_from_slice(b"\r\n\r\n");
+    head
+}
+
+/// The limit holds for a whole head sent at once, on a new connection and on one that has
+/// served a request: how much the server reads in one go makes no difference.
+#[tokio::test]
+async fn a_whole_head_over_the_size_limit_never_reaches_the_app() {
+    for limit in [8 * 1024, 32 * 1024] {
+        let server = start(
+            echo_app(),
+            ServerOptions {
+                max_header_bytes: limit,
+                ..no_limits()
+            },
+        )
+        .await;
+        let addr = server.addr;
+        let mut clients = tokio::task::JoinSet::new();
+        // The space after a header's colon is not counted, so just over is a few bytes over.
+        for size in (0..32).map(|step| limit + 16 + step * limit / 16) {
+            for used in [false, true] {
+                clients.spawn(async move {
+                    let mut client = connect(addr).await;
+                    if used {
+                        exchange(&mut client, GET).await;
+                    }
+                    let _ = client.write_all(&head_of(size)).await;
+                    let response = read_until_closed(&mut client).await;
+                    assert!(
+                        response.is_empty() || response.starts_with("HTTP/1.1 431"),
+                        "{size} bytes, limit {limit}, used {used}: {response}"
+                    );
+                });
+            }
+        }
+        clients.join_all().await;
+
+        // One byte less than the limit is served, first and second.
+        let mut client = connect(addr).await;
+        for _ in 0..2 {
+            let response = exchange(&mut client, &head_of(limit - 1)).await;
+            assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn too_many_headers_are_a_431() {
     for max_headers in [100, 8] {

@@ -140,6 +140,7 @@ mod clock;
 mod frames;
 mod gate;
 mod listener;
+mod opening;
 mod streams;
 mod unread;
 
@@ -157,6 +158,7 @@ pub struct GivesWay;
 use body::{Pace, PacedBody, ResponseBody};
 use clock::{Clock, InFlight, Timer, Watched};
 use gate::{Gate, Slot};
+use opening::Opening;
 use streams::{Progress, Streams};
 use unread::{Drain, Kept, Unread, waits_to_continue};
 
@@ -452,13 +454,21 @@ async fn connection<H, I, A, S, B>(
         let remote = remote.clone();
         let pace = limits.body;
         let max_headers = limits.server.max_headers;
+        let header_bytes = limits.server.max_header_bytes.max(MIN_HEADER_BYTES);
         service_fn(move |request: Request<Incoming>| {
             let bodiless = HttpBody::is_end_stream(request.body());
             let mut in_flight = clock.request(request.version(), bodiless);
             let progress = (request.version() == Version::HTTP_2).then(Progress::announce);
             let upgrades = request.method() == Method::CONNECT;
-            // hyper holds HTTP/1 to this itself.
-            let refused = progress.is_some() && request.headers().len() > max_headers;
+            // hyper counts HTTP/1's headers and HTTP/2's bytes. It looks at the size of
+            // an HTTP/1 head only when a read leaves it unfinished, so one large read
+            // can end a head far over the limit.
+            let http1 = progress.is_none();
+            let refused = if http1 {
+                head_bytes(&request) > header_bytes
+            } else {
+                request.headers().len() > max_headers
+            };
             // One request at a time on HTTP/1: what the last one left is settled.
             let unread = progress.is_none().then(|| {
                 unread.next_request();
@@ -472,6 +482,11 @@ async fn connection<H, I, A, S, B>(
                 let Some(served) = served else {
                     let mut response = Response::new(None);
                     *response.status_mut() = StatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE;
+                    if http1 {
+                        response
+                            .headers_mut()
+                            .insert(CONNECTION, HeaderValue::from_static("close"));
+                    }
                     return Ok(finishing(response, in_flight, progress));
                 };
                 let mut response = served.await?;
@@ -493,13 +508,13 @@ async fn connection<H, I, A, S, B>(
             }
         })
     };
-    let io = TokioIo::new(Watched::new(
+    let io = TokioIo::new(Opening::new(Watched::new(
         io,
         clock.clone(),
         slot,
         limits.write_stall,
         limits.upgraded_idle,
-    ));
+    )));
     let builder = builder(
         &limits.server,
         Streams::new(clock.clone(), limits.write_stall),
@@ -551,6 +566,21 @@ async fn within<T>(
             .unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into())),
         None => future.await,
     }
+}
+
+/// The bytes of an HTTP/1 head, less what the parser drops (spaces around a
+/// value): never more than the client sent.
+fn head_bytes<B>(request: &Request<B>) -> usize {
+    let uri = request.uri();
+    let target = uri.path_and_query().map_or(0, |path| path.as_str().len())
+        + uri.authority().map_or(0, |host| host.as_str().len());
+    let line = request.method().as_str().len() + target + "  HTTP/1.1\r\n".len();
+    let headers: usize = request
+        .headers()
+        .iter()
+        .map(|(name, value)| name.as_str().len() + value.len() + ":\r\n".len())
+        .sum();
+    line + headers + "\r\n".len()
 }
 
 /// The request as a service sees it: its peer, its body at a pace, and on
