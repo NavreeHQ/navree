@@ -7,6 +7,8 @@ every `@navree/*` package carries the same version.
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-26
+
 ### Fixed
 
 - `navree-db`: the connections a pool sets aside between statements, new in 1.8.1, on PostgreSQL,
@@ -22,9 +24,8 @@ every `@navree/*` package carries the same version.
     `max_lifetime_secs` replaces them;
   - a stream that gets no connection in time stops counting in `PoolStats::waiting`, which
     kept every connection after it from being set aside;
-  - `Pool::close` can no longer wait forever for one set aside as it began.
-
-  On 1.8.1, `test_before_acquire = true` under `[database]` turns the feature off.
+  - `Pool::close` can no longer wait forever for one set aside as it began;
+  - on 1.8.1, `test_before_acquire = true` under `[database]` turns the feature off.
 - `http.timeout_secs`, `grpc.timeout_secs`, a route's timeout and `grpc.clients.<name>.timeout_ms`
   take any number: one too large to add to the time answered every request with a 500. More than
   a year counts as a year.
@@ -2149,7 +2150,8 @@ Most apps upgrade with no change. These are the changes that can ask something o
 
 First release. Read what it includes in the [release notes](https://navree.com/docs/prologue/release-notes/).
 
-[Unreleased]: https://github.com/NavreeHQ/navree/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/NavreeHQ/navree/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/NavreeHQ/navree/releases/tag/v1.8.2
 [1.8.1]: https://github.com/NavreeHQ/navree/releases/tag/v1.8.1
 [1.8.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.8.0
 [1.7.0]: https://github.com/NavreeHQ/navree/releases/tag/v1.7.0
