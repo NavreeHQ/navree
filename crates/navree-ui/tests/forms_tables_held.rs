@@ -29,13 +29,26 @@ fn sha(text: &str) -> String {
 /// The day the pins below were taken.
 const PINNED_ON: &str = "2026-11-28";
 
-/// `html` with every date picker's `data-today="YYYY-MM-DD"` set to [`PINNED_ON`]: a picker
-/// writes the day the page is drawn (in UTC, without a day of the page's own), so the pins hold
-/// the markup and not the day a test runs.
+/// `html` with every date picker's `data-today="YYYY-MM-DD"` set to [`PINNED_ON`], and a
+/// calendar that opens on that day's month (`data-month`, when no date is chosen) set to the
+/// pin day's month: a picker writes the day the page is drawn (in UTC, without a day of the
+/// page's own), so the pins hold the markup and not the day a test runs. A month of any other
+/// date (one chosen) is kept.
 fn as_on_pin_day(html: &str) -> String {
     const ATTR: &str = "data-today=\"";
+    let drawn_on = html.split(ATTR).skip(1).find_map(|rest| {
+        let day = rest.split('"').next()?;
+        (day.len() == PINNED_ON.len()).then_some(day)
+    });
+    let html = match drawn_on {
+        Some(day) => html.replace(
+            &format!("data-month=\"{}\"", &day[..7]),
+            &format!("data-month=\"{}\"", &PINNED_ON[..7]),
+        ),
+        None => html.to_owned(),
+    };
     let mut out = String::with_capacity(html.len());
-    let mut rest = html;
+    let mut rest = html.as_str();
     while let Some(at) = rest.find(ATTR) {
         let (head, tail) = rest.split_at(at + ATTR.len());
         out.push_str(head);
@@ -56,6 +69,13 @@ fn a_pickers_day_is_set_to_the_day_the_pins_were_taken() {
     assert_eq!(
         as_on_pin_day(r#"<div data-today="2031-02-03" data-x="1"><td data-today="">"#),
         r#"<div data-today="2026-11-28" data-x="1"><td data-today="">"#
+    );
+    // The calendar opens on the day's month; a chosen date's month stays.
+    assert_eq!(
+        as_on_pin_day(
+            r#"<div data-today="2031-02-03"><div data-month="2031-02"></div><div data-month="2031-05">"#
+        ),
+        r#"<div data-today="2026-11-28"><div data-month="2026-11"></div><div data-month="2031-05">"#
     );
     assert_eq!(as_on_pin_day("no picker"), "no picker");
 }
